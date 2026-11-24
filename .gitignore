@@ -5,3 +5,6 @@ packaging/android-twa/app/build/
 packaging/android-twa/.gradle/
 packaging/android-twa/*.aab
 packaging/android-twa/*.apk
+node_modules/
+.wrangler/
+.dev.vars

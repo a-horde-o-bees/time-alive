@@ -2,7 +2,7 @@
 
 See the time you've been alive, from years down to the current second.
 
-**Live:** https://a-horde-o-bees.github.io/time-alive/
+**Live:** https://time-alive.a-horde-o-bees.workers.dev
 
 ## Views
 
@@ -17,15 +17,30 @@ Settings are in the ⋯ menu: birthday, week start day, time units (Frames or Po
 
 ## How it's built
 
-One static page with no build step and no server. Settings are saved in the browser's local storage, so nothing about you leaves your device.
+A static app with no build step. Settings are saved in the browser's local storage, so nothing about you leaves your device.
 
-| File | Purpose |
+| Path | Purpose |
 |---|---|
-| `index.html` | The whole app |
-| `manifest.webmanifest` | Makes it installable as an app |
-| `sw.js` | Service worker, so it opens offline |
-| `icons/` | App icons, including a maskable one for Android |
+| `public/index.html` | The whole app |
+| `public/manifest.webmanifest` | Makes it installable as an app |
+| `public/sw.js` | Service worker, so it opens offline |
+| `public/icons/` | App icons, including a maskable one for Android |
+| `src/worker.js` | Serves `/.well-known/assetlinks.json` for the Play app; everything else is plain files |
+| `wrangler.toml` | Cloudflare Worker config |
+| `packaging/android-twa/` | Google Play packaging and the planned home-screen widget |
 
-It is hosted on GitHub Pages from the `main` branch. Pushing to `main` updates the live site.
+## Hosting
 
-Google Play packaging and the planned home-screen widget: [`packaging/android-twa`](packaging/android-twa/README.md).
+It runs on [Cloudflare Workers](https://developers.cloudflare.com/workers/static-assets/), the same setup as mind-meld. Static files are free and unlimited on the free plan; the Worker script only runs for the asset-links file.
+
+**Run locally:** `npm install`, then `npm run dev` (http://localhost:8787).
+
+**First deploy**, from your computer:
+
+```bash
+npm install
+npx wrangler login      # opens a browser, no token to store
+npm run deploy
+```
+
+**Deploy on every push:** in the Cloudflare dashboard, Workers & Pages → `time-alive` → Settings → Build → Connect, choose this repo and the `main` branch, and leave the deploy command as `npx wrangler deploy`. After that, pushing to `main` updates the live site.

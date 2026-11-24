@@ -1,0 +1,19 @@
+# Time Alive on Cloudflare Workers.
+# Deploys to https://time-alive.a-horde-o-bees.workers.dev
+name = "time-alive"
+main = "src/worker.js"
+compatibility_date = "2026-09-01"
+
+# The app. Files that exist are served directly without running the Worker,
+# which keeps them free and unlimited; everything else reaches src/worker.js.
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "404-page"
+
+[vars]
+# Android app: package name and signing-key SHA-256 fingerprints (comma
+# separated), published at /.well-known/assetlinks.json. Empty disables it.
+# Fill in once the Play app exists; see packaging/android-twa/README.md.
+ANDROID_PACKAGE = ""
+ANDROID_FINGERPRINTS = ""

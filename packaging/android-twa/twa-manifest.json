@@ -1,6 +1,6 @@
 {
   "packageId": "CHOOSE.YOUR.PACKAGE.ID",
-  "host": "a-horde-o-bees.github.io",
+  "host": "time-alive.a-horde-o-bees.workers.dev",
   "name": "Time Alive",
   "launcherName": "Time Alive",
   "display": "standalone",
@@ -13,9 +13,9 @@
   "navigationDividerColorDark": "#13152A",
   "backgroundColor": "#13152A",
   "enableNotifications": false,
-  "startUrl": "/time-alive/",
-  "iconUrl": "https://a-horde-o-bees.github.io/time-alive/icons/icon-512.png",
-  "maskableIconUrl": "https://a-horde-o-bees.github.io/time-alive/icons/icon-maskable-512.png",
+  "startUrl": "/",
+  "iconUrl": "https://time-alive.a-horde-o-bees.workers.dev/icons/icon-512.png",
+  "maskableIconUrl": "https://time-alive.a-horde-o-bees.workers.dev/icons/icon-maskable-512.png",
   "splashScreenFadeOutDuration": 300,
   "signingKey": {
     "path": "./android.keystore",
@@ -25,7 +25,7 @@
   "appVersionCode": 1,
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
-  "webManifestUrl": "https://a-horde-o-bees.github.io/time-alive/manifest.webmanifest",
+  "webManifestUrl": "https://time-alive.a-horde-o-bees.workers.dev/manifest.webmanifest",
   "fallbackType": "customtabs",
   "features": {},
   "alphaDependencies": {
@@ -34,6 +34,6 @@
   "enableSiteSettingsShortcut": true,
   "isChromeOSOnly": false,
   "isMetaQuest": false,
-  "fullScopeUrl": "https://a-horde-o-bees.github.io/time-alive/",
+  "fullScopeUrl": "https://time-alive.a-horde-o-bees.workers.dev/",
   "minSdkVersion": 23
 }

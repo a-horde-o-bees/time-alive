@@ -1,39 +1,47 @@
 # Google Play packaging (Trusted Web Activity)
 
-Same approach as [mind-meld](https://github.com/a-horde-o-bees/mind-meld/tree/main/packaging/android-twa): a [Trusted Web Activity](https://developer.chrome.com/docs/android/trusted-web-activity) is Chrome showing the live site full-screen under a Play Store listing. Changes to `index.html` reach the app on its next launch once pushed to `main`, with no store review. Time Alive is the first app taken through this path, to prove it out before mind-meld.
+Same approach as [mind-meld](https://github.com/a-horde-o-bees/mind-meld/tree/main/packaging/android-twa): a [Trusted Web Activity](https://developer.chrome.com/docs/android/trusted-web-activity) is Chrome showing the live site full-screen under a Play Store listing. Changes deployed to the Worker reach the app on its next launch, with no store review. Time Alive is the first app taken through this path, to prove it out before mind-meld.
+
+The app is served from `https://time-alive.a-horde-o-bees.workers.dev`. That address is permanent once the Play app ships: the Play app is bound to it, and the birthday a user saves lives in browser storage tied to it.
 
 ## Before the first build
 
-1. **Pages is live** at `https://a-horde-o-bees.github.io/time-alive/`.
-2. **A place for the asset-links file.** Chrome only removes the URL bar if `https://<host>/.well-known/assetlinks.json` exists *at the root of the host*. A Pages project site lives under `/time-alive/`, so it can't serve that file. Either:
-   - create a repo named `a-horde-o-bees.github.io` (your user site) and put the file in it at `.well-known/assetlinks.json`, with an empty `.nojekyll` beside it; or
-   - point a custom domain at this repo and serve the file from there, then update `host` and the URLs in `twa-manifest.json`.
-3. **Choose the package id** and replace `CHOOSE.YOUR.PACKAGE.ID` in `twa-manifest.json`. It's permanent once published. Something like `io.github.ahordeobees.timealive`.
-4. **Play Console account** ($25 one-off). Personal accounts created after 13 November 2023 must run a closed test with at least 12 testers, opted in for 14 days in a row, before production access ([Google's rules](https://support.google.com/googleplay/android-developer/answer/14151465)). Start that test as early as possible; it is the longest step.
-5. **Tools:** Node, a JDK, and [Bubblewrap](https://github.com/GoogleChromeLabs/bubblewrap) (`npm i -g @bubblewrap/cli`). Bubblewrap can download the JDK and Android SDK for you on first run.
+1. **The Worker is deployed** (see the main README) and the site loads.
+2. **Choose the package id** and replace `CHOOSE.YOUR.PACKAGE.ID` in `twa-manifest.json`. It's permanent once published. Something like `io.github.ahordeobees.timealive`.
+3. **Play Console account** ($25 one-off). Personal accounts created after 13 November 2023 must run a closed test with at least 12 testers, opted in for 14 days in a row, before production access ([Google's rules](https://support.google.com/googleplay/android-developer/answer/14151465)). Organization accounts skip this but need a D-U-N-S number. Start the test as early as possible; it's the longest step.
+4. **Tools:** Node, a JDK, and [Bubblewrap](https://github.com/GoogleChromeLabs/bubblewrap) (`npm i -g @bubblewrap/cli`). Bubblewrap can download the JDK and Android SDK for you on first run.
 
 ## Build
 
 ```bash
 cd packaging/android-twa
-bubblewrap init --manifest https://a-horde-o-bees.github.io/time-alive/manifest.webmanifest
+bubblewrap init --manifest https://time-alive.a-horde-o-bees.workers.dev/manifest.webmanifest
 bubblewrap build
 ```
 
-The first build creates `android.keystore`. **Back it up and never commit it** (`.gitignore` already excludes it). Losing it means the listing can never be updated.
+The first build creates `android.keystore`. **Back it up and never commit it** (`.gitignore` excludes it). Losing it means the listing can never be updated.
 
 ## Asset links
 
-```bash
-keytool -list -v -keystore android.keystore -alias android   # copy the SHA256 line
-bubblewrap fingerprint generateAssetLinks                     # or write it by hand
+Chrome only hides the URL bar if the site publishes `/.well-known/assetlinks.json` naming the app. The Worker (`src/worker.js`) builds that file from two values in `wrangler.toml`:
+
+```toml
+[vars]
+ANDROID_PACKAGE = "io.github.ahordeobees.timealive"
+ANDROID_FINGERPRINTS = "AB:CD:..."   # comma-separated SHA-256 fingerprints
 ```
 
-Put the resulting `assetlinks.json` at `/.well-known/assetlinks.json` on the host (step 2). If you use Play App Signing, add Play's app-signing SHA256 too: Play Console → Test and release → App integrity.
+Get the upload key's fingerprint with:
+
+```bash
+keytool -list -v -keystore android.keystore -alias android   # the SHA256 line
+```
+
+If you use Play App Signing (the default), also add Play's app-signing fingerprint: Play Console → Test and release → App integrity. Deploy the Worker, then check `https://time-alive.a-horde-o-bees.workers.dev/.well-known/assetlinks.json`. Until both values are set it returns 404, which is expected.
 
 ## Upload
 
-Upload `app-release-bundle.aab` to a closed testing track, fill in the store listing and data-safety form (Time Alive collects nothing: the birthday stays in the browser), and add your 12+ testers.
+Upload `app-release-bundle.aab` to a closed testing track, fill in the store listing and data-safety form (Time Alive collects nothing: the birthday stays on the device), and add your 12+ testers.
 
 ## Home-screen widget
 
