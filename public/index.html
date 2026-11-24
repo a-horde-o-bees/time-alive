@@ -182,11 +182,11 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
 <script>
 (() => {
   const SPEC = {
-    years:   { name: 'Years',   one: 'Year',   word: 'years lived',   cands: [10, 20, 5, 25] },
-    days:    { name: 'Days',    one: 'Day',    word: 'days lived' },
-    hours:   { name: 'Hours',   one: 'Hour',   word: 'hours lived',   cands: [4, 6, 8, 3, 12, 2] },
-    minutes: { name: 'Minutes', one: 'Minute', word: 'minutes lived', cands: [6, 10, 5, 12, 4, 15] },
-    seconds: { name: 'Seconds', one: 'Second', word: 'seconds lived', cands: [6, 10, 5, 12, 4, 15] },
+    years:   { name: 'Years',   word: 'years lived',   cands: [10, 20, 5, 25] },
+    days:    { name: 'Days',    word: 'days lived' },
+    hours:   { name: 'Hours',   word: 'hours lived',   cands: [4, 6, 8, 3, 12, 2] },
+    minutes: { name: 'Minutes', word: 'minutes lived', cands: [6, 10, 5, 12, 4, 15] },
+    seconds: { name: 'Seconds', word: 'seconds lived', cands: [6, 10, 5, 12, 4, 15] },
   };
   const LEVELS = ['years', 'days', 'hours', 'minutes', 'seconds'];
   const MAXZ = LEVELS.length - 1;
@@ -624,12 +624,11 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     ctx.restore();
   }
 
-  // Each frame is labelled with the units it holds and how many of them have fully passed:
-  // whole years lived, whole days of this year, whole hours of today, and so on.
-  function frameLabel(data, li) {
-    const lv = data.L[li], n = li === 0 ? data.k : lv.cur;
-    return n.toLocaleString() + ' ' + (n === 1 ? lv.one : lv.name);
-  }
+  // Each frame is labelled with the unit it holds and nothing more. A count in the label ("41 Years")
+  // has been tried and dropped twice: the Years boxes are calendar years, so from each January until
+  // your birthday there is one more filled box than your age. A label showing your age disagrees with
+  // the boxes, and a label counting the boxes disagrees with your age. See "Design notes" in the README.
+  const frameLabel = (data, li) => data.L[li].name;
 
   /* ---------- zoom state ---------- */
   let z = 0, anim = null, lastLevel = -1;
