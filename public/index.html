@@ -497,7 +497,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   }
 
   /* ---------- hours and minutes as rings, seconds as an hourglass ---------- */
-  const TAU = Math.PI * 2, K24 = TAU / 24 * 0.8, K60 = TAU / 60 * 0.8;   // ring cell size as a share of ring radius
+  const TAU = Math.PI * 2, K24 = TAU / 24 * 0.7, K60 = TAU / 60 * 0.76;  // ring cell size as a share of ring radius
   const clamp01 = v => Math.max(0, Math.min(1, v));
   function rrPath(x, y, w, h, r) {
     ctx.beginPath();
@@ -709,23 +709,16 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     ctx.restore();
   }
 
-  // A frame label set into a circle's outline, reading clockwise from the upper left
-  function arcLabel(cx, cy, R, text, strong, A) {
-    const fs = Math.min(11, R * 0.11);
+  // A frame label set level into the top of a circle's outline. gap is the clear space on either
+  // side of the line, which the label must stay inside so it never covers a box.
+  function circleLabel(cx, cy, R, text, strong, A, gap) {
+    const fs = Math.min(11, R * 0.11, gap * 1.4);
     if (fs < 6.5) return;
     ctx.save();
     ctx.font = `500 ${fs}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const chars = [...text], widths = chars.map(ch => ctx.measureText(ch).width), total = widths.reduce((a, b) => a + b, 0);
-    const a0 = -Math.PI / 2 - 0.62, padA = 4 / R;
-    ctx.globalAlpha = A; ctx.strokeStyle = C.bg; ctx.lineWidth = fs * 1.25;
-    ctx.beginPath(); ctx.arc(cx, cy, R, a0 - padA, a0 + total / R + padA); ctx.stroke();
-    ctx.fillStyle = strong ? C.ink : C.muted;
-    let a = a0;
-    chars.forEach((ch, i) => {
-      const am = a + widths[i] / 2 / R;
-      ctx.save(); ctx.translate(cx + R * Math.cos(am), cy + R * Math.sin(am)); ctx.rotate(am + Math.PI / 2); ctx.fillText(ch, 0, 0.5); ctx.restore();
-      a += widths[i] / R;
-    });
+    const tw = ctx.measureText(text).width, y = cy - R;
+    ctx.globalAlpha = A; ctx.fillStyle = C.bg; ctx.fillRect(cx - tw / 2 - 4, y - fs * 0.62, tw + 8, fs * 1.24);
+    ctx.fillStyle = strong ? C.ink : C.muted; ctx.fillText(text, cx, y + 0.5);
     ctx.restore();
   }
   // Today as three circular frames, each inside the last: the day's 24 hours, this hour's 60 minutes,
@@ -738,7 +731,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     if (A <= 0.01 || D < 6) return;
     const h = now.getHours(), m = now.getMinutes(), sec = now.getSeconds() + now.getMilliseconds() / 1000;
     const mf = sec / 60, hf = (m + mf) / 60;
-    const cx = Fb.x + Fb.w / 2, cy = Fb.y + Fb.h / 2, gp = D * 0.04;
+    const cx = Fb.x + Fb.w / 2, cy = Fb.y + Fb.h / 2, gp = D * 0.052;
     const w0 = clamp01(1 - e), w2 = clamp01(e - 1), w1 = 1 - w0 - w2;
     const fH = w0 + w1 * 0.76 + w2 * 0.62;                                 // hour cell size as a share of the largest that fits
     const Rh = (D - gp) / (1 + fH * K24 / 2), sH = fH * K24 * Rh;
@@ -762,9 +755,9 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     if (outer) circle(D, w0);
     circle(R1, w1); circle(R2, w2);
     drawHourglass(cx, cy, R2 - gp, sec, A);
-    arcLabel(cx, cy, D, SPEC.hours.name, w0 > 0.5, A);
-    arcLabel(cx, cy, R1, SPEC.minutes.name, w1 > 0.5, A);
-    arcLabel(cx, cy, R2, SPEC.seconds.name, w2 > 0.5, A);
+    circleLabel(cx, cy, D, SPEC.hours.name, w0 > 0.5, A, gp);
+    circleLabel(cx, cy, R1, SPEC.minutes.name, w1 > 0.5, A, gp);
+    circleLabel(cx, cy, R2, SPEC.seconds.name, w2 > 0.5, A, gp);
     ctx.restore();
   }
 
@@ -1062,8 +1055,9 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   const ord = n => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
   const countIntEl = $('countInt'), countDecEl = $('countDec'), unitEl = $('unitword'), sinceEl = $('since');
   const decSep = (() => { try { return new Intl.NumberFormat().formatToParts(1.5).find(q => q.type === 'decimal').value; } catch (e) { return '.'; } })();
-  // Enough decimal places for each unit that the last digit is always visibly ticking, as tenths of a second do
-  const DECIMALS = { years: 8, days: 6, hours: 5, minutes: 3, seconds: 1 };
+  // Two fewer decimal places for each smaller unit, down to whole seconds. The last digit of every
+  // unit still changes at least about once a second.
+  const DECIMALS = { years: 8, days: 6, hours: 4, minutes: 2, seconds: 0 };
   const UNIT_MS = { days: 864e5, hours: 36e5, minutes: 6e4, seconds: 1e3 };
 
   function updateText(level, data, now) {
@@ -1073,7 +1067,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       : (+now - +state.bday) / UNIT_MS[key];
     const whole = Math.floor(v), frac = Math.min(10 ** d - 1, Math.floor((v - whole) * 10 ** d));
     setText(countIntEl, whole.toLocaleString());
-    setText(countDecEl, decSep + String(frac).padStart(d, '0'));
+    setText(countDecEl, d ? decSep + String(frac).padStart(d, '0') : '');
     setText(unitEl, SPEC[key].word + ' ');
   }
 

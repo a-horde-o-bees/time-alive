@@ -14,7 +14,7 @@ Each larger unit becomes a frame around the next smaller one. Earlier time flows
 
 On every screen, the frame of the unit you have selected is drawn in the full frame line with a dark label. Every other frame drops back to the light line used round a month.
 
-The number at the top is your total time lived in the unit on screen, with enough decimal places that the last digit is always ticking.
+The number at the top is your total time lived in the unit on screen, with decimal places that step down by two for each smaller unit: eight for years, six for days, four for hours, two for minutes and none for seconds. The last digit keeps ticking on every screen.
 
 ## Using it
 
