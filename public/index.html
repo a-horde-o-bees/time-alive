@@ -264,19 +264,27 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const key = k + '|' + state.weekStart + '|' + (+b);
     if (dayCache.key !== key) {
       const ws0 = +state.weekStart, nD = dayDiff(yS, yE);
-      const ds = [], de = [], day = [], groups = [];
-      for (let i = 0; i < nD; i++) {
-        const d = addDays(yS, i), y = d.getFullYear(), m = d.getMonth();
-        ds.push(+d); de.push(+addDays(yS, i + 1));
-        let g = groups[groups.length - 1];
-        if (!g || g.ym !== y * 12 + m) { g = { ym: y * 12 + m, label: d.toLocaleDateString(undefined, { month: 'short' }), r0: 9, r1: 0 }; groups.push(g); }
-        // Week row and weekday column within the month, so a month's first day sits under its own weekday
-        const off = (new Date(y, m, 1).getDay() - ws0 + 7) % 7, r = Math.floor((d.getDate() - 1 + off) / 7);
+      const ds = [], de = [], day = [], groups = [], ghosts = [];
+      // Week row and weekday column within the month, so a month's first day sits under its own weekday
+      const place = (d, gi) => {
+        const off = (new Date(d.getFullYear(), d.getMonth(), 1).getDay() - ws0 + 7) % 7, r = Math.floor((d.getDate() - 1 + off) / 7);
+        const g = groups[gi];
         g.r0 = Math.min(g.r0, r); g.r1 = Math.max(g.r1, r);
-        day.push({ g: groups.length - 1, date: d.getDate(), r, c: (d.getDay() - ws0 + 7) % 7 });
+        return { g: gi, date: d.getDate(), r, c: (d.getDay() - ws0 + 7) % 7 };
+      };
+      for (let i = 0; i < nD; i++) {
+        const d = addDays(yS, i), ym = d.getFullYear() * 12 + d.getMonth();
+        ds.push(+d); de.push(+addDays(yS, i + 1));
+        if (!groups.length || groups[groups.length - 1].ym !== ym) groups.push({ ym, label: d.toLocaleDateString(undefined, { month: 'short' }), r0: 9, r1: 0 });
+        day.push(place(d, groups.length - 1));
       }
+      // Ghosts: the rest of the birthday month at each end of the year. Those days belong to the year
+      // before or after, but holding their places keeps the first and last months the shape of a month.
+      for (let d = new Date(yS.getFullYear(), yS.getMonth(), 1); d < yS; d = addDays(d, 1)) ghosts.push(place(d, 0));
+      const lastDay = addDays(yE, -1);
+      for (let d = yE; d.getMonth() === lastDay.getMonth(); d = addDays(d, 1)) ghosts.push(place(d, groups.length - 1));
       groups.forEach(g => { g.rows = g.r1 - g.r0 + 1; });
-      dayCache = { key, val: { n: nD, s: ds, e: de, day, groups } };
+      dayCache = { key, val: { n: nD, s: ds, e: de, day, groups, ghosts } };
     }
     const dv = dayCache.val;
     L.push({ ...dv, key: 'days', ...SPEC.days, cur: Math.max(0, Math.min(dv.n - 1, dayDiff(yS, today))) });
@@ -442,18 +450,19 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const rowY = gi => gi < cg ? R.y + (gi + 0.5) * rowH : F.y + F.h + g + (gi - cg - 0.5) * rowH;
     // In the month box a day sits in its weekday column, so the first week starts wherever the month does.
     // In a row it sits at its day of the month.
-    const cells = lv.day.map(d => d.g === cg
+    const pos = d => d.g === cg
       ? { x: ox + (d.c + 0.5) * q, y: oy + (d.r - cur.r0 + 0.5) * q, s: q * 0.78 }
-      : { x: R.x + labW + (d.date - 0.5) * p, y: rowY(d.g), s: p * 0.8 });
+      : { x: R.x + labW + (d.date - 0.5) * p, y: rowY(d.g), s: p * 0.8 };
+    const cells = lv.day.map(pos);
     const rows = [];
     G.forEach((gr, gi) => { if (gi !== cg) rows.push({ label: gr.label, y: rowY(gi) }); });
-    return { cells, days: { F, fs, r: 8 * k, label: cur.label, rows, x: R.x + 1 } };
+    return { cells, days: { F, fs, r: 8 * k, label: cur.label, rows, x: R.x + 1, ghosts: lv.ghosts.map(pos) } };
   }
   function layoutLevel(L, lv, R, fitR) {
     if (lv.key === 'days') return daysLayout(lv, R);
     return { cells: gridCells(lv.n, R, bestCols(lv.n, fitR, lv.cands)) };
   }
-  // Month names and the light box round the current month. It is deliberately not a unit frame:
+  // Month names, ghost days and the light box round the current month. It is deliberately not a unit frame:
   // the unit on this screen is still days.
   function drawDaysDeco(lay, alpha) {
     const d = lay.days;
@@ -463,6 +472,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     ctx.globalAlpha = alpha; ctx.strokeStyle = C.line; ctx.lineWidth = 1;
     ctx.font = `500 ${fs}px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = C.muted;
     if (text) for (const row of d.rows) ctx.fillText(row.label, d.x, row.y + 0.5);
+    for (const q of d.ghosts) if (q.s >= 2) { rrPath(q.x - q.s / 2, q.y - q.s / 2, q.s, q.s, q.s * 0.19); ctx.stroke(); }
     if (F.h > 2 * r) {
       const gA = F.x + r + 3, gB = gA + ctx.measureText(d.label).width + 9;
       ctx.beginPath();

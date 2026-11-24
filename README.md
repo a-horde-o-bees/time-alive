@@ -24,7 +24,7 @@ Settings are in the ⋯ menu: birthday, week start day (any of the seven), shape
 
 **Years run birthday to birthday.** They used to be calendar years, which let the Days screen be an ordinary January to December calendar but left one more filled box than your age from each January until your birthday. Running birthday to birthday makes the boxes, the number at the top and your age agree.
 
-**Only the current month is a calendar.** A year of life usually touches 13 calendar months, because the birthday month is split between its start and its end, and 13 boxes do not tile. So the current month alone opens into a calendar and the others are rows. The enclosure round the current month is the light month box rather than a unit frame, because the unit on that screen is still days.
+**Only the current month is a calendar.** A year of life usually touches 13 calendar months, because the birthday month is split between its start and its end, and 13 boxes do not tile. So the current month alone opens into a calendar and the others are rows. At each end of the year, the days of the birthday month that belong to the year before or after are drawn as faint ghost boxes, so the first and last months keep the shape of a full month. The enclosure round the current month is the light month box rather than a unit frame, because the unit on that screen is still days.
 
 **Frame labels carry no count.** Labels like "41 Years" were tried and removed twice while years were calendar years, because the boxes and your age disagreed for part of each year. That clash is gone now, but the number at the top already gives the exact count, so the labels stay as plain unit names.
 
