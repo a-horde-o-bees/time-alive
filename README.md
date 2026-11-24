@@ -27,3 +27,5 @@ One static page with no build step and no server. Settings are saved in the brow
 | `icons/` | App icons, including a maskable one for Android |
 
 It is hosted on GitHub Pages from the `main` branch. Pushing to `main` updates the live site.
+
+Google Play packaging and the planned home-screen widget: [`packaging/android-twa`](packaging/android-twa/README.md).

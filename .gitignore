@@ -1,0 +1,7 @@
+# Android signing key: back it up, never commit it
+*.keystore
+*.jks
+packaging/android-twa/app/build/
+packaging/android-twa/.gradle/
+packaging/android-twa/*.aab
+packaging/android-twa/*.apk
