@@ -10,7 +10,7 @@ Each larger unit becomes a frame around the next smaller one. Earlier time flows
 
 - **Years:** a box for each year of your life, running from one birthday to the next, so the boxes passed equal your age.
 - **Days:** the days of your current year of life. The month you are in opens into a calendar, with each week starting under its own weekday. Every other month is a labelled row of its days, earlier months above and later months below.
-- **Hours, Minutes and Seconds:** today as three circular frames, one inside the next. The 24 hours run around the outside with midnight at the top, this hour's 60 minutes sit inside them, and this minute's seconds are 60 squares of sand in an hourglass that turns over every minute. All three stay on screen; moving between the Hours, Minutes and Seconds tabs gives the chosen unit more room and shrinks the rings outside it.
+- **Hours, Minutes and Seconds:** today as three circular frames, one inside the next. The 24 hours run around the outside with midnight at the top, this hour's 60 minutes sit inside them, and this minute's seconds are 60 squares of sand in an hourglass that turns over every minute. All three stay on screen; moving between the Hours, Minutes and Seconds tabs gives the chosen unit a little more room and draws its circle in the full frame line, while the other two circles drop back to the light line used round a month.
 
 The number at the top is your total time lived in the unit on screen, with enough decimal places that the last digit is always ticking.
 

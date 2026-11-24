@@ -698,17 +698,18 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     ctx.restore();
   }
   // Today as three circular frames, each inside the last: the day's 24 hours, this hour's 60 minutes,
-  // and this minute's seconds as sand. Fb is the square holding the outer (Hours) circle, whose outline
-  // drawMorph draws. e runs 0..2 as you move from Hours to Minutes to Seconds: the unit in focus gets
-  // the room, and the rings outside it shrink.
-  function drawClock(Fb, A, now, e) {
+  // and this minute's seconds as sand. Fb is the square holding the outer (Hours) circle. e runs 0..2 as
+  // you move from Hours to Minutes to Seconds: the unit in focus gets a little more room and the full
+  // frame line, while the other two circles drop back to the light line used round a month.
+  // outer: draw the Hours circle too (while today is still opening, drawMorph draws that outline).
+  function drawClock(Fb, A, now, e, outer) {
     const D = Math.min(Fb.w, Fb.h) / 2;
     if (A <= 0.01 || D < 6) return;
     const h = now.getHours(), m = now.getMinutes(), sec = now.getSeconds() + now.getMilliseconds() / 1000;
     const mf = sec / 60, hf = (m + mf) / 60;
     const cx = Fb.x + Fb.w / 2, cy = Fb.y + Fb.h / 2, gp = D * 0.04;
     const w0 = clamp01(1 - e), w2 = clamp01(e - 1), w1 = 1 - w0 - w2;
-    const fH = w0 + w1 * 0.45 + w2 * 0.3, fM = w0 * 0.9 + w1 + w2 * 0.5;   // cell size as a share of the largest that fits
+    const fH = w0 + w1 * 0.76 + w2 * 0.62, fM = w0 * 0.9 + w1 + w2 * 0.8;  // cell size as a share of the largest that fits
     const Rh = (D - gp) / (1 + fH * K24 / 2), sH = fH * K24 * Rh;
     const R1 = Rh - sH / 2 - gp;                                           // the Minutes frame
     const Rm = (R1 - gp) / (1 + fM * K60 / 2), sM = fM * K60 * Rm;
@@ -716,8 +717,13 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     ctx.save();
     drawRing(cx, cy, Rh, 24, sH, h, hf, A);
     drawRing(cx, cy, Rm, 60, sM, m, mf, A);
-    ctx.globalAlpha = A; ctx.lineWidth = 1.25; ctx.strokeStyle = C.ink;
-    for (const r of [R1, R2]) { ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.stroke(); }
+    const circle = (r, w) => {
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU);
+      ctx.globalAlpha = A; ctx.lineWidth = 1; ctx.strokeStyle = C.line; ctx.stroke();
+      if (w > 0.01) { ctx.globalAlpha = A * w; ctx.lineWidth = 1.25; ctx.strokeStyle = C.ink; ctx.stroke(); }
+    };
+    if (outer) circle(D, w0);
+    circle(R1, w1); circle(R2, w2);
     drawHourglass(cx, cy, R2 - gp, sec, A);
     arcLabel(cx, cy, D, SPEC.hours.name, w0 > 0.5, A);
     arcLabel(cx, cy, R1, SPEC.minutes.name, w1 > 0.5, A);
@@ -1057,14 +1063,14 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
         const c = fl.cells[i];
         drawShape(c.x, c.y, c.s, fillAt(lv, i, nowMs), false, fadeAlpha(i, lv.cur, lv), 0);
       }
-      if (data.L[L + 1].rings) { clockBox = squareIn(fl.F); drawMorph(clockBox, clockBox, 1, 0, 0, null, true); }
+      if (data.L[L + 1].rings) clockBox = squareIn(fl.F);
       else drawMorph(fl.F, fl.F, 1, fillAt(lv, lv.cur, nowMs), 0, frameLabel(data, L + 1));
       R = fl.inner;
     }
 
     // Active level: a grid, turning into stream + frame as you zoom in
     const lv = data.L[k];
-    if (lv.rings) { drawClock(clockBox, 1, now, Math.max(0, z - CLOCK)); updateText(Math.round(z), data, now); return; }
+    if (lv.rings) { drawClock(clockBox, 1, now, Math.max(0, z - CLOCK), true); updateText(Math.round(z), data, now); return; }
     const lay = layoutLevel(k, lv, R, R);
     const G = lay.cells;
     drawDaysDeco(lay, 1 - t);
@@ -1087,7 +1093,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       const a0 = Math.min(1, t / 0.5), am = a0 * a0 * (3 - 2 * a0);
       const clay = ch.rings ? { cells: [] } : layoutLevel(k + 1, ch, Rc, fl.inner);
       const cells = clay.cells;
-      if (ch.rings) drawClock(Rc, am, now, 0);
+      if (ch.rings) drawClock(Rc, am, now, 0, false);
       drawDaysDeco(clay, am);
       const pulseC = t >= 0.5 ? b * (2 * t - 1) : 0;
       for (let i = 0; i < cells.length; i++) {
