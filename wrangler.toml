@@ -13,7 +13,7 @@ not_found_handling = "404-page"
 
 [vars]
 # Android app: package name and signing-key SHA-256 fingerprints (comma
-# separated), published at /.well-known/assetlinks.json. Empty disables it.
-# Fill in once the Play app exists; see packaging/android-twa/README.md.
-ANDROID_PACKAGE = ""
+# separated), published at /.well-known/assetlinks.json. It stays a 404 until
+# the fingerprints are filled in; see packaging/android-twa/README.md.
+ANDROID_PACKAGE = "io.github.ahordeobees.timealive"
 ANDROID_FINGERPRINTS = ""

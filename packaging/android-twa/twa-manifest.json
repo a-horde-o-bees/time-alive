@@ -1,5 +1,5 @@
 {
-  "packageId": "CHOOSE.YOUR.PACKAGE.ID",
+  "packageId": "io.github.ahordeobees.timealive",
   "host": "time-alive.a-horde-o-bees.workers.dev",
   "name": "Time Alive",
   "launcherName": "Time Alive",

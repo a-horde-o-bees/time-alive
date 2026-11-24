@@ -7,7 +7,7 @@ The app is served from `https://time-alive.a-horde-o-bees.workers.dev`. That add
 ## Before the first build
 
 1. **The Worker is deployed** (see the main README) and the site loads.
-2. **Choose the package id** and replace `CHOOSE.YOUR.PACKAGE.ID` in `twa-manifest.json`. It's permanent once published. Something like `io.github.ahordeobees.timealive`.
+2. **The package id is `io.github.ahordeobees.timealive`**, set in `twa-manifest.json` and `wrangler.toml`. It's permanent once published. It follows the reversed-domain convention, using the `a-horde-o-bees.github.io` address GitHub reserves for the account (hyphens aren't allowed in package ids).
 3. **Play Console account** ($25 one-off). Personal accounts created after 13 November 2023 must run a closed test with at least 12 testers, opted in for 14 days in a row, before production access ([Google's rules](https://support.google.com/googleplay/android-developer/answer/14151465)). Organization accounts skip this but need a D-U-N-S number. Start the test as early as possible; it's the longest step.
 4. **Tools:** Node, a JDK, and [Bubblewrap](https://github.com/GoogleChromeLabs/bubblewrap) (`npm i -g @bubblewrap/cli`). Bubblewrap can download the JDK and Android SDK for you on first run.
 
