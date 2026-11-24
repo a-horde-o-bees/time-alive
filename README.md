@@ -67,3 +67,5 @@ npm run deploy
 ```
 
 If the Worker was first deployed by hand, connect the repo afterwards under Workers & Pages → `time-alive` → Settings → Build → Connect.
+
+**If a push doesn't deploy:** check that Cloudflare's GitHub app can see this repo. On GitHub, go to Settings → Applications → Installed GitHub Apps → Cloudflare Workers and Pages → Configure, and under Repository access include `time-alive` or all repositories. Because the repo is public, Cloudflare can import it and run the first build without that access, but it is only told about pushes to repos the app can see. The sign is a Worker whose build settings look right but whose only build is the first one.
