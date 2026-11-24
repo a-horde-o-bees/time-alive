@@ -173,6 +173,10 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       </div>
     </div>
     <div class="field">
+      <span class="label" id="motionLabel">Motion<small>Off swaps zooming and falling sand for fades</small></span>
+      <button class="switch" id="motion" role="switch" aria-checked="true" aria-labelledby="motionLabel"></button>
+    </div>
+    <div class="field">
       <span class="label" id="sliderLabel">Unit slider<small>Unit tabs above the grid</small></span>
       <button class="switch" id="slider" role="switch" aria-checked="true" aria-labelledby="sliderLabel"></button>
     </div>
@@ -201,7 +205,10 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
 
   /* ---------- state ---------- */
   const prefers12 = (() => { try { return new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12 === true; } catch (e) { return false; } })();
-  const state = { bday: null, weekStart: '0', shape: 'box', nowShape: 'default', fill: 'draining', slider: true, fade: false, clock: prefers12 ? '12' : '24' };
+  const state = { bday: null, weekStart: '0', shape: 'box', nowShape: 'default', fill: 'draining', slider: true, fade: false, motion: null, clock: prefers12 ? '12' : '24' };
+  // Motion follows the device's reduce-motion setting until the Motion switch is used (null = follow it).
+  // With motion off, screens and sand fade from one state to the next and nothing zooms, rolls or pulses.
+  const motionOn = () => state.motion === null ? !reduceMQ.matches : state.motion;
   // Draining: past hollow, future solid, the current unit empties. Filling: the reverse.
   Object.defineProperty(state, 'invert', { get: () => state.fill === 'draining' });
   try {
@@ -215,6 +222,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       // Saves from when Heart was a shape for every unit: keep it on the current one
       if (s.shape === 'heart' && state.nowShape === 'default') state.nowShape = 'heart';
       state.fade = !!s.fade;
+      if (typeof s.motion === 'boolean') state.motion = s.motion;
       if (['draining', 'filling'].includes(s.fill)) state.fill = s.fill;
       if (typeof s.slider === 'boolean') state.slider = s.slider;
       if (['12', '24'].includes(s.clock)) state.clock = s.clock;
@@ -224,7 +232,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     try {
       localStorage.setItem(STORE, JSON.stringify({
         bday: state.bday ? fmtInput(state.bday) : null,
-        weekStart: state.weekStart, shape: state.shape, nowShape: state.nowShape, fade: state.fade, fill: state.fill, slider: state.slider, clock: state.clock
+        weekStart: state.weekStart, shape: state.shape, nowShape: state.nowShape, fade: state.fade, fill: state.fill, slider: state.slider, motion: state.motion, clock: state.clock
       }));
     } catch (e) {}
   }
@@ -472,7 +480,8 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     ctx.globalAlpha = alpha; ctx.strokeStyle = C.line; ctx.lineWidth = 1;
     ctx.font = `500 ${fs}px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = C.muted;
     if (text) for (const row of d.rows) ctx.fillText(row.label, d.x, row.y + 0.5);
-    for (const q of d.ghosts) if (q.s >= 2) { rrPath(q.x - q.s / 2, q.y - q.s / 2, q.s, q.s, q.s * 0.19); ctx.stroke(); }
+    // same outline as a real box: the unit box fills the middle 80% of its cell
+    for (const q of d.ghosts) if (q.s >= 2) { ctx.lineWidth = Math.max(1, q.s * 0.075); rrPath(q.x - q.s * 0.4, q.y - q.s * 0.4, q.s * 0.8, q.s * 0.8, q.s * 0.15); ctx.stroke(); }
     if (F.h > 2 * r) {
       const gA = F.x + r + 3, gB = gA + ctx.measureText(d.label).width + 9;
       ctx.beginPath();
@@ -606,17 +615,19 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const botXY = (r, c) => [c * cs, neck / 2 + (r + 0.5) * cs];
     // Draining: sand still to fall is solid, sand fallen is hollow. Filling: the reverse.
     const aheadFill = state.invert ? 1 : 0, passedFill = 1 - aheadFill;
-    const square = (x, y, now, fill, sx = 1, sy = 1, rot = 0) => {
+    const square = (x, y, now, fill, sx = 1, sy = 1, rot = 0, al = 1) => {
+      if (al <= 0.01) return;
       const col = now ? C.pulse : C.ink, w = s * sx, h = s * sy;
       ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
       ctx.lineWidth = Math.max(1, s * 0.075); ctx.lineJoin = 'round'; ctx.strokeStyle = col; ctx.fillStyle = col;
       rrPath(-w / 2, -h / 2, w, h, s * 0.19);
-      if (fill > 0) { ctx.globalAlpha = A * fill; ctx.fill(); }
-      ctx.globalAlpha = A * (now ? 1 : lerp(0.42, 1, fill)); ctx.stroke();
+      if (fill > 0) { ctx.globalAlpha = A * al * fill; ctx.fill(); }
+      ctx.globalAlpha = A * al * (now ? 1 : lerp(0.42, 1, fill)); ctx.stroke();
       ctx.restore();
     };
 
-    const flip = k === 59 ? clamp01((u - 0.3) / 0.7) : 0, turn = easeInOut(flip);
+    const still = !motionOn();
+    const flip = k === 59 && !still ? clamp01((u - 0.3) / 0.7) : 0, turn = easeInOut(flip);
     ctx.save();
     ctx.translate(cx, cy); ctx.rotate(Math.PI * turn);
 
@@ -627,6 +638,26 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       .forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]));
     ctx.closePath();
     ctx.globalAlpha = A; ctx.lineWidth = 1.25; ctx.lineJoin = 'round'; ctx.strokeStyle = C.ink; ctx.stroke();
+
+    if (still) {
+      // Motion off: nothing travels. Each square fades out where it was and in where it belongs.
+      const x = clamp01(u / 0.35), swap = k === 59 ? clamp01((u - 0.3) / 0.7) : 0;
+      for (const q of sec.start) {
+        if (q.id === sec.dropId) continue;
+        const mv = sec.moves.get(q.id);
+        if (mv) { square(...topXY(q.r, q.c), false, aheadFill, 1, 1, 0, 1 - x); square(...topXY(...mv[mv.length - 1].to), false, aheadFill, 1, 1, 0, x); }
+        else square(...topXY(q.r, q.c), false, aheadFill);
+      }
+      for (let j = 0; j < k; j++) square(...botXY(...SAND.drops[j].rest), false, passedFill, 1, 1, 0, 1 - swap);
+      // this second's square leaves the neck and appears where it comes to rest
+      const nowFill = lerp(aheadFill, passedFill, clamp01((u - 0.6) / 0.4));
+      square(...topXY(0, 0), true, nowFill, 1, 1, 0, (1 - x) * (1 - swap));
+      square(...botXY(...drop.rest), true, nowFill, 1, 1, 0, (k === 59 ? x : clamp01((u - 0.3) / 0.3)) * (1 - swap));
+      // at the end of the minute the full glass fades in at the top as the pile fades out
+      if (swap > 0) for (const q of SAND.seconds[0].start) square(...topXY(q.r, q.c), false, aheadFill, 1, 1, 0, swap);
+      ctx.restore();
+      return;
+    }
 
     // Top bulb: seconds still ahead, settling toward the neck
     const tau = u / sec.stepDur;
@@ -709,11 +740,17 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const mf = sec / 60, hf = (m + mf) / 60;
     const cx = Fb.x + Fb.w / 2, cy = Fb.y + Fb.h / 2, gp = D * 0.04;
     const w0 = clamp01(1 - e), w2 = clamp01(e - 1), w1 = 1 - w0 - w2;
-    const fH = w0 + w1 * 0.76 + w2 * 0.62, fM = w0 * 0.9 + w1 + w2 * 0.8;  // cell size as a share of the largest that fits
+    const fH = w0 + w1 * 0.76 + w2 * 0.62;                                 // hour cell size as a share of the largest that fits
     const Rh = (D - gp) / (1 + fH * K24 / 2), sH = fH * K24 * Rh;
     const R1 = Rh - sH / 2 - gp;                                           // the Minutes frame
-    const Rm = (R1 - gp) / (1 + fM * K60 / 2), sM = fM * K60 * Rm;
-    const R2 = Rm - sM / 2 - gp;                                           // the Seconds frame
+    // The Seconds frame keeps one size from Hours to Minutes, so only the minutes gain there,
+    // and grows between Minutes and Seconds.
+    const secondsFrame = (fh, fm) => {
+      const rh = (D - gp) / (1 + fh * K24 / 2), r1 = rh - fh * K24 * rh / 2 - gp, rm = (r1 - gp) / (1 + fm * K60 / 2);
+      return rm - fm * K60 * rm / 2 - gp;
+    };
+    const R2 = lerp(secondsFrame(1, 0.9), secondsFrame(0.62, 0.8), w2);
+    const Rm = (R1 + R2) / 2, sM = Math.min(K60 * Rm, R1 - R2 - 2 * gp);
     ctx.save();
     drawRing(cx, cy, Rh, 24, sH, h, hf, A);
     drawRing(cx, cy, Rm, 60, sM, m, mf, A);
@@ -771,7 +808,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
 
   function drawShape(x, y, size, f, isCur, alpha, pulse) {
     if (size < 1.2 || alpha <= 0.01) return;
-    const scale = size * (pulse > 0 && !reduceMQ.matches ? 1 + 0.12 * pulse : 1);
+    const scale = size * (pulse > 0 ? 1 + 0.12 * pulse : 1);
     const col = isCur ? C.pulse : C.ink;
     const sh = shapeFor(isCur);
     const path = PATHS[sh];
@@ -813,8 +850,9 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     return out;
   }
   // round: the frame is the circle inside F rather than a rounded rectangle
-  function drawMorph(B, F, t, f, pulse, label, round) {
-    if (pulse > 0 && !reduceMQ.matches) {
+  // strong: 1 draws the full frame line and a dark label (the selected unit), 0 the light month line
+  function drawMorph(B, F, t, f, pulse, label, round, strong = 1) {
+    if (pulse > 0) {
       const k = 1 + 0.12 * pulse, cx = B.x + B.w / 2, cy = B.y + B.h / 2;
       B = { x: cx - B.w * k / 2, y: cy - B.h * k / 2, w: B.w * k, h: B.h * k };
     }
@@ -860,7 +898,10 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       ctx.globalAlpha = 1 - t; ctx.strokeStyle = C.pulse; ctx.stroke(path);
       ctx.restore();
     }
-    if (t > 0) { ctx.globalAlpha = t; ctx.strokeStyle = C.ink; ctx.stroke(path); }
+    if (t > 0) {
+      if (strong < 1) { ctx.save(); ctx.globalAlpha = t; ctx.lineWidth = 1; ctx.strokeStyle = C.line; ctx.stroke(path); ctx.restore(); }
+      if (strong > 0.01) { ctx.globalAlpha = t * strong; ctx.strokeStyle = C.ink; ctx.stroke(path); }
+    }
 
     if (label && t > 0.35) {
       ctx.globalAlpha = (t - 0.35) / 0.65;
@@ -870,7 +911,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       const Rb = lerpRect(B, F, t);
       const lx = Rb.x + Math.max(10, rr + 2);
       ctx.fillStyle = C.bg; ctx.fillRect(lx - 4, Rb.y - 7, tw + 8, 14);
-      ctx.fillStyle = C.muted; ctx.fillText(label, lx, Rb.y + 0.5);
+      ctx.fillStyle = strong > 0.5 ? C.ink : C.muted; ctx.fillText(label, lx, Rb.y + 0.5);
     }
     ctx.restore();
   }
@@ -886,15 +927,23 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   const easeOut = p => 1 - Math.pow(1 - p, 3);
   const easeInOut = p => p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
   const clampZ = v => Math.max(0, Math.min(MAXZ, v));
+  let fade = null;                                       // motion off: fade out, change unit, fade back in
+  const FADE_MS = 260;
   function animateTo(target, dur, ease = easeOut) {
     target = clampZ(target);
+    if (!motionOn()) {
+      anim = null; target = Math.round(target);
+      if (target !== (fade ? fade.to : Math.round(z))) fade = { to: target, t0: performance.now(), swapped: false };
+      return;
+    }
     if (Math.abs(target - z) < 0.001) { z = target; anim = null; return; }
     anim = { from: z, to: target, t0: performance.now(), dur: Math.max(60, dur * 1000), ease };
   }
-  function settle(v) {
-    let target = Math.round(z + v * 0.15);
-    if (v > 0.8) target = Math.max(target, Math.floor(z + 0.0001) + 1);
-    if (v < -0.8) target = Math.min(target, Math.ceil(z - 0.0001) - 1);
+  // from: where the swipe has reached. With motion off the picture stays put during a swipe, so this is tracked apart from z.
+  function settle(v, from = z) {
+    let target = Math.round(from + v * 0.15);
+    if (v > 0.8) target = Math.max(target, Math.floor(from + 0.0001) + 1);
+    if (v < -0.8) target = Math.min(target, Math.ceil(from - 0.0001) - 1);
     target = clampZ(target);
     const dz = Math.abs(target - z);
     const dur = Math.abs(v) > 0.3 ? Math.max(0.12, Math.min(0.9, 2.2 * dz / Math.abs(v))) : 0.25 + 0.2 * dz;
@@ -928,13 +977,14 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       } else if (Math.abs(dy) > 12) drag = null;
       return;
     }
-    z = clampZ(drag.z0 - dx / (W * 0.55));
-    drag.samples.push({ t: performance.now(), z });
+    drag.zv = clampZ(drag.z0 - dx / (W * 0.55));
+    if (motionOn()) z = drag.zv;
+    drag.samples.push({ t: performance.now(), z: drag.zv });
     if (drag.samples.length > 12) drag.samples.shift();
   });
   const endStageDrag = e => {
     if (!drag || drag.id !== e.pointerId) return;
-    if (drag.active) settle(velocity(drag.samples));
+    if (drag.active) settle(velocity(drag.samples), drag.zv);
     drag = null;
   };
   stage.addEventListener('pointerup', endStageDrag);
@@ -945,7 +995,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     if (e.target.tagName === 'INPUT') return;
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
     e.preventDefault();
-    const base = anim ? anim.to : Math.round(z);
+    const base = anim ? anim.to : fade ? fade.to : Math.round(z);
     animateTo(base + (e.key === 'ArrowRight' ? 1 : -1), 0.35, easeInOut);
   };
   stage.addEventListener('keydown', keyNav);
@@ -986,7 +1036,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     if (!tdrag || tdrag.id !== e.pointerId) return;
     const dx = e.clientX - tdrag.x0, dy = e.clientY - tdrag.y0;
     if (!tdrag.active) {
-      if (Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) {
+      if (motionOn() && Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) {
         tdrag.active = true; anim = null; tdrag.x0 = e.clientX; tdrag.z0 = z;
         try { tabsEl.setPointerCapture(e.pointerId); } catch (_) {}
       }
@@ -1036,6 +1086,12 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       if (p >= 1) { z = anim.to; anim = null; }
       z = clampZ(z);
     }
+    if (fade) {
+      const fp = (ts - fade.t0) / FADE_MS;
+      if (fp >= 0.5 && !fade.swapped) { z = fade.to; fade.swapped = true; }
+      cv.style.opacity = fp >= 1 ? '' : String(Math.abs(1 - 2 * Math.max(0, fp)));
+      if (fp >= 1) fade = null;
+    }
     updateTabs();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
@@ -1045,7 +1101,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const data = compute(now);
     const nowMs = +now;
     fadeNow = nowMs; fadeEnd = +addYears(state.bday, 100);
-    const b = beat();
+    const b = motionOn() ? beat() : 0;
     const p = chooseP(data);
 
     // Past the Hours tab the picture stays on the clock and only its emphasis changes
@@ -1055,7 +1111,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
 
     // Outer levels: streams above and below, current unit as a frame
     const O = outerRect();
-    drawMorph(O, O, 1, 0, 0, frameLabel(data, 0));
+    drawMorph(O, O, 1, 0, 0, frameLabel(data, 0), false, clamp01(1 - z));
     let R = rootInner(p), clockBox = null;
     for (let L = 0; L < k; L++) {
       const lv = data.L[L], fl = frameLayout(lv, R, p);
@@ -1064,7 +1120,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
         drawShape(c.x, c.y, c.s, fillAt(lv, i, nowMs), false, fadeAlpha(i, lv.cur, lv), 0);
       }
       if (data.L[L + 1].rings) clockBox = squareIn(fl.F);
-      else drawMorph(fl.F, fl.F, 1, fillAt(lv, lv.cur, nowMs), 0, frameLabel(data, L + 1));
+      else drawMorph(fl.F, fl.F, 1, fillAt(lv, lv.cur, nowMs), 0, frameLabel(data, L + 1), false, clamp01(1 - Math.abs(z - (L + 1))));
       R = fl.inner;
     }
 
@@ -1140,6 +1196,8 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   });
   $('fade').addEventListener('click', () => { state.fade = !state.fade; save(); syncUI(); });
   $('slider').addEventListener('click', () => { state.slider = !state.slider; save(); syncUI(); });
+  $('motion').addEventListener('click', () => { state.motion = !motionOn(); anim = null; z = Math.round(z); save(); syncUI(); });
+  reduceMQ.addEventListener('change', () => { if (!motionOn()) { anim = null; z = Math.round(z); } syncUI(); });
 
   const menuBtn = $('menuBtn'), panel = $('settings');
   function setMenu(open) {
@@ -1162,6 +1220,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     });
     $('fade').setAttribute('aria-checked', state.fade ? 'true' : 'false');
     $('slider').setAttribute('aria-checked', state.slider ? 'true' : 'false');
+    $('motion').setAttribute('aria-checked', motionOn() ? 'true' : 'false');
     tabsEl.hidden = !state.slider;
     document.body.classList.toggle('has-tabs', state.slider);
     buildTabs();

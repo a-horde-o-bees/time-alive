@@ -10,7 +10,9 @@ Each larger unit becomes a frame around the next smaller one. Earlier time flows
 
 - **Years:** a box for each year of your life, running from one birthday to the next, so the boxes passed equal your age.
 - **Days:** the days of your current year of life. The month you are in opens into a calendar, with each week starting under its own weekday. Every other month is a labelled row of its days, earlier months above and later months below.
-- **Hours, Minutes and Seconds:** today as three circular frames, one inside the next. The 24 hours run around the outside with midnight at the top, this hour's 60 minutes sit inside them, and this minute's seconds are 60 squares of sand in an hourglass that turns over every minute. All three stay on screen; moving between the Hours, Minutes and Seconds tabs gives the chosen unit a little more room and draws its circle in the full frame line, while the other two circles drop back to the light line used round a month.
+- **Hours, Minutes and Seconds:** today as three circular frames, one inside the next. The 24 hours run around the outside with midnight at the top, this hour's 60 minutes sit inside them, and this minute's seconds are 60 squares of sand in an hourglass that turns over every minute. All three stay on screen; moving between the Hours, Minutes and Seconds tabs gives the chosen unit a little more room. The hourglass only changes size between Minutes and Seconds.
+
+On every screen, the frame of the unit you have selected is drawn in the full frame line with a dark label. Every other frame drops back to the light line used round a month.
 
 The number at the top is your total time lived in the unit on screen, with enough decimal places that the last digit is always ticking.
 
@@ -18,7 +20,7 @@ The number at the top is your total time lived in the unit on screen, with enoug
 
 Swipe left or right, use the unit slider, or press the arrow keys to move between units. Faster swipes move faster.
 
-Settings are in the ⋯ menu: birthday, week start day (any of the seven), shape (Box or Cross-off), now shape (Default, Heart or Hourglass), fill (Draining or Filling), fade the future, and the unit slider. Shape and now shape apply to the boxes on the Years and Days screens, not to the rings.
+Settings are in the ⋯ menu: birthday, week start day (any of the seven), shape (Box or Cross-off), now shape (Default, Heart or Hourglass), fill (Draining or Filling), fade the future, motion, and the unit slider. Shape and now shape apply to the boxes on the Years and Days screens, not to the rings.
 
 ## Design notes
 
@@ -29,6 +31,8 @@ Settings are in the ⋯ menu: birthday, week start day (any of the seven), shape
 **Frame labels carry no count.** Labels like "41 Years" were tried and removed twice while years were calendar years, because the boxes and your age disagreed for part of each year. That clash is gone now, but the number at the top already gives the exact count, so the labels stay as plain unit names.
 
 **Hours, minutes and seconds share one screen.** They used to be three screens of boxes, each a frame inside the last. The rings replaced them: smaller units still sit inside larger ones, but as circles, and the three tabs remain so that each unit keeps its own count at the top and its own emphasis in the picture.
+
+**Motion follows the device until you choose.** The Motion switch starts out matching the device's reduce-motion setting, which exists for people who feel ill from zooming and sliding. With motion off, changing unit fades the picture out and back in, a swipe changes the unit when you let go without tracking your finger, the pulse stops, and the sand fades from where it was to where it belongs. The switch overrides the device in either direction.
 
 **The sand is a replayed simulation, not live physics.** The hourglass runs a simple falling-sand rule once for a whole minute when the page loads (a square falls if it can, otherwise rolls toward lower ground) and then plays the result back against the clock, so it always shows the right second however the page was opened.
 
