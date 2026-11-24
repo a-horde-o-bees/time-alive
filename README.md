@@ -6,7 +6,11 @@ See the time you've been alive, from years down to the current second.
 
 ## The view
 
-Each larger unit becomes a frame around the next smaller one: years, days, hours, minutes, seconds. Earlier time flows above each frame and later time below. Days are laid out as a calendar of the current year. Each frame is labelled with the unit it holds.
+Each larger unit becomes a frame around the next smaller one. Earlier time flows above each frame and later time below.
+
+- **Years:** a box for each year of your life, running from one birthday to the next, so the boxes passed equal your age.
+- **Days:** the days of your current year of life. The month you are in opens into a calendar, with each week starting under its own weekday. Every other month is a labelled row of its days, earlier months above and later months below.
+- **Hours:** today as rings. The 24 hours run around the outside with midnight at the top, this hour's 60 minutes sit inside them, and this minute's seconds are 60 squares of sand in an hourglass that turns over every minute.
 
 The number at the top is your total time lived in the unit on screen, with enough decimal places that the last digit is always ticking.
 
@@ -14,11 +18,17 @@ The number at the top is your total time lived in the unit on screen, with enoug
 
 Swipe left or right, use the unit slider, or press the arrow keys to move between units. Faster swipes move faster.
 
-Settings are in the ⋯ menu: birthday, week start day (any of the seven), shape (Box or Cross-off), now shape (Default, Heart or Hourglass), fill (Draining or Filling), fade the future, and the unit slider.
+Settings are in the ⋯ menu: birthday, week start day (any of the seven), hours and minutes (Rings, or Frames for separate Hours, Minutes and Seconds screens of boxes), shape (Box or Cross-off), now shape (Default, Heart or Hourglass), fill (Draining or Filling), fade the future, and the unit slider. Shape and now shape apply to the boxes, not to the rings.
 
 ## Design notes
 
-**Frame labels carry no count.** Labels like "41 Years" have been tried and removed twice. The Years boxes are calendar years (the first box runs from your birthday to that 31 December), which is what lets the Days frame be an ordinary January to December calendar. The cost is that from each January until your birthday there is one more filled box than your age. A label showing your age then disagrees with the boxes, and a label counting the boxes disagrees with your age. The number at the top already gives the exact count, so the labels stay as plain unit names. If the Years boxes ever change to run birthday to birthday, the boxes and age would agree and a count could come back.
+**Years run birthday to birthday.** They used to be calendar years, which let the Days screen be an ordinary January to December calendar but left one more filled box than your age from each January until your birthday. Running birthday to birthday makes the boxes, the number at the top and your age agree.
+
+**Only the current month is a calendar.** A year of life usually touches 13 calendar months, because the birthday month is split between its start and its end, and 13 boxes do not tile. So the current month alone opens into a calendar and the others are rows. The enclosure round the current month is the light month box rather than a unit frame, because the unit on that screen is still days.
+
+**Frame labels carry no count.** Labels like "41 Years" were tried and removed twice while years were calendar years, because the boxes and your age disagreed for part of each year. That clash is gone now, but the number at the top already gives the exact count, so the labels stay as plain unit names.
+
+**The sand is a replayed simulation, not live physics.** The hourglass runs a simple falling-sand rule once for a whole minute when the page loads (a square falls if it can, otherwise rolls toward lower ground) and then plays the result back against the clock, so it always shows the right second however the page was opened.
 
 ## How it's built
 

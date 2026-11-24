@@ -147,6 +147,13 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       </div>
     </div>
     <div class="field">
+      <span class="label" id="hvLabel">Hours and minutes<small>Rings with an hourglass, or frames</small></span>
+      <div class="seg" data-setting="hoursView" role="group" aria-labelledby="hvLabel">
+        <button data-value="rings">Rings</button>
+        <button data-value="frames">Frames</button>
+      </div>
+    </div>
+    <div class="field">
       <span class="label" id="shLabel">Shape</span>
       <div class="seg" data-setting="shape" role="group" aria-labelledby="shLabel">
         <button data-value="box">Box</button>
@@ -188,8 +195,9 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     minutes: { name: 'Minutes', word: 'minutes lived', cands: [6, 10, 5, 12, 4, 15] },
     seconds: { name: 'Seconds', word: 'seconds lived', cands: [6, 10, 5, 12, 4, 15] },
   };
-  const LEVELS = ['years', 'days', 'hours', 'minutes', 'seconds'];
-  const MAXZ = LEVELS.length - 1;
+  // Rings: one Hours screen holds the hours, minutes and seconds. Frames: each has a screen of its own.
+  const levelKeys = () => state.hoursView === 'rings' ? ['years', 'days', 'hours'] : ['years', 'days', 'hours', 'minutes', 'seconds'];
+  let MAXZ = 2;
   const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const STORE = 'time-lived-v1';
   const $ = id => document.getElementById(id);
@@ -200,7 +208,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
 
   /* ---------- state ---------- */
   const prefers12 = (() => { try { return new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12 === true; } catch (e) { return false; } })();
-  const state = { bday: null, weekStart: '0', shape: 'box', nowShape: 'default', fill: 'draining', slider: true, fade: false, clock: prefers12 ? '12' : '24' };
+  const state = { bday: null, weekStart: '0', hoursView: 'rings', shape: 'box', nowShape: 'default', fill: 'draining', slider: true, fade: false, clock: prefers12 ? '12' : '24' };
   // Draining: past hollow, future solid, the current unit empties. Filling: the reverse.
   Object.defineProperty(state, 'invert', { get: () => state.fill === 'draining' });
   try {
@@ -209,6 +217,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       const s = JSON.parse(raw);
       if (s.bday) state.bday = parseDate(s.bday);
       if (/^[0-6]$/.test(s.weekStart)) state.weekStart = s.weekStart;
+      if (['rings', 'frames'].includes(s.hoursView)) state.hoursView = s.hoursView;
       if (['box', 'cross'].includes(s.shape)) state.shape = s.shape;
       if (['default', 'heart', 'hourglass'].includes(s.nowShape)) state.nowShape = s.nowShape;
       // Saves from when Heart was a shape for every unit: keep it on the current one
@@ -219,11 +228,12 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       if (['12', '24'].includes(s.clock)) state.clock = s.clock;
     }
   } catch (e) {}
+  MAXZ = levelKeys().length - 1;
   function save() {
     try {
       localStorage.setItem(STORE, JSON.stringify({
         bday: state.bday ? fmtInput(state.bday) : null,
-        weekStart: state.weekStart, shape: state.shape, nowShape: state.nowShape, fade: state.fade, fill: state.fill, slider: state.slider, clock: state.clock
+        weekStart: state.weekStart, hoursView: state.hoursView, shape: state.shape, nowShape: state.nowShape, fade: state.fade, fill: state.fill, slider: state.slider, clock: state.clock
       }));
     } catch (e) {}
   }
@@ -253,38 +263,39 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const L = [];
 
-    // Calendar years of life: the first one starts on your birthday
-    const by = b.getFullYear(), Y = now.getFullYear(), ci = Y - by;
-    const nY = Math.max(100, Math.ceil((ci + 1) / 10) * 10);
+    // Years of life: each box runs from one birthday to the next, so the boxes passed equal your age
+    const nY = Math.max(100, Math.ceil((k + 1) / 10) * 10);
     const ys = [], ye = [];
-    for (let i = 0; i < nY; i++) { ys.push(i === 0 ? +b : +new Date(by + i, 0, 1)); ye.push(+new Date(by + i + 1, 0, 1)); }
-    L.push({ key: 'years', ...SPEC.years, n: nY, cur: ci, s: ys, e: ye });
+    for (let i = 0; i < nY; i++) { ys.push(+addYears(b, i)); ye.push(+addYears(b, i + 1)); }
+    L.push({ key: 'years', ...SPEC.years, n: nY, cur: k, s: ys, e: ye });
 
-    // Days of the current calendar year, in 12 month boxes (January to December) with weekday columns
-    const key = Y + '|' + state.weekStart + '|' + (+b);
+    // Days of this year of life, birthday to birthday, grouped by calendar month
+    const key = k + '|' + state.weekStart + '|' + (+b);
     if (dayCache.key !== key) {
-      const ws0 = +state.weekStart;
-      const start = Y === by ? b : new Date(Y, 0, 1);
-      const nD = dayDiff(start, new Date(Y + 1, 0, 1));
-      const ds = [], de = [], mon = []; let mRows = 5;
+      const ws0 = +state.weekStart, nD = dayDiff(yS, yE);
+      const ds = [], de = [], day = [], groups = [];
       for (let i = 0; i < nD; i++) {
-        const d = addDays(start, i);
-        ds.push(+d); de.push(+addDays(start, i + 1));
-        const m = d.getMonth();
-        const off = (new Date(Y, m, 1).getDay() - ws0 + 7) % 7;
-        const r = Math.floor((d.getDate() - 1 + off) / 7);
-        mon.push({ m, r, c: (d.getDay() - ws0 + 7) % 7 });
-        mRows = Math.max(mRows, r + 1);
+        const d = addDays(yS, i), y = d.getFullYear(), m = d.getMonth();
+        ds.push(+d); de.push(+addDays(yS, i + 1));
+        let g = groups[groups.length - 1];
+        if (!g || g.ym !== y * 12 + m) { g = { ym: y * 12 + m, label: d.toLocaleDateString(undefined, { month: 'short' }), r0: 9, r1: 0 }; groups.push(g); }
+        // Week row and weekday column within the month, so a month's first day sits under its own weekday
+        const off = (new Date(y, m, 1).getDay() - ws0 + 7) % 7, r = Math.floor((d.getDate() - 1 + off) / 7);
+        g.r0 = Math.min(g.r0, r); g.r1 = Math.max(g.r1, r);
+        day.push({ g: groups.length - 1, date: d.getDate(), r, c: (d.getDay() - ws0 + 7) % 7 });
       }
-      const months = [];
-      for (let j = 0; j < 12; j++) months.push(new Date(Y, j, 1).toLocaleDateString(undefined, { month: 'short' }));
-      dayCache = { key, val: { n: nD, s: ds, e: de, mon, months, mRows, start } };
+      groups.forEach(g => { g.rows = g.r1 - g.r0 + 1; });
+      dayCache = { key, val: { n: nD, s: ds, e: de, day, groups } };
     }
     const dv = dayCache.val;
-    L.push({ ...dv, key: 'days', ...SPEC.days, cur: Math.min(dv.n - 1, dayDiff(dv.start, today)) });
+    L.push({ ...dv, key: 'days', ...SPEC.days, cur: Math.max(0, Math.min(dv.n - 1, dayDiff(yS, today))) });
+    if (state.hoursView === 'rings') {
+      L.push({ key: 'hours', ...SPEC.hours, rings: true, n: 1, cur: 0 });
+      return { L, k, yS, yE, today };
+    }
 
     // Hours, minutes, seconds
-    const M = now.getMonth(), D = now.getDate(), h = now.getHours(), mi = now.getMinutes();
+    const Y = now.getFullYear(), M = now.getMonth(), D = now.getDate(), h = now.getHours(), mi = now.getMinutes();
     const hs = [], he = [], ms = [], me = [], ss = [], se = [];
     for (let i = 0; i < 24; i++) { hs.push(+new Date(Y, M, D, i)); he.push(+new Date(Y, M, D, i + 1)); }
     for (let i = 0; i < 60; i++) {
@@ -437,53 +448,262 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     return p;
   }
 
-  /* ---------- days grouped as 12 month boxes, 7 weekday columns each ---------- */
-  const MGAP = 1.0, MLAB = 1.0;
-  function monthGeom(lv, R, A) {
-    const rowsM = 12 / A;
-    const tw = A * 7 + (A - 1) * MGAP, th = rowsM * (lv.mRows + MLAB) + (rowsM - 1) * MGAP;
-    return { A, tw, th, p: Math.max(0, Math.min(R.w / tw, R.h / th)) };
-  }
-  const monthArr = (lv, R) => monthGeom(lv, R, 3).p >= monthGeom(lv, R, 4).p ? 3 : 4;
-  function monthLayout(lv, R, A) {
-    const g = monthGeom(lv, R, A), p = g.p;
-    const ox = R.x + (R.w - g.tw * p) / 2, oy = R.y + (R.h - g.th * p) / 2;
-    const boxes = [];
-    for (let j = 0; j < 12; j++) {
-      const bc = j % A, br = Math.floor(j / A);
-      boxes.push({ x: ox + bc * (7 + MGAP) * p, y: oy + br * (lv.mRows + MLAB + MGAP) * p,
-                   w: 7 * p, h: (lv.mRows + MLAB) * p, label: lv.months[j] });
-    }
-    const cells = lv.mon.map(d => {
-      const bx = boxes[d.m];
-      return { x: bx.x + (d.c + 0.5) * p, y: bx.y + (MLAB + d.r + 0.4) * p, s: p * 0.8 };
-    });
-    return { cells, boxes, p };
+  /* ---------- days: this month opened into a calendar, every other month of the year as a labelled row ---------- */
+  const FONT = '"Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif';
+  function daysLayout(lv, R) {
+    const k = Math.min(1, R.w / 320);                       // paddings shrink with the frame while it grows in
+    const fs = Math.min(11, R.w * 0.032), labW = fs * 2.6, p = Math.max(0, (R.w - labW) / 31), g = 12 * k;
+    const G = lv.groups, cg = lv.day[lv.cur].g, cur = G[cg], nA = cg, nB = G.length - cg - 1, n = Math.max(1, nA + nB);
+    const gaps = (nA ? g : 0) + (nB ? g : 0);
+    // The month box takes what its calendar needs; the rows share the rest, within limits
+    const boxNeeds = cur.rows * (R.w - 16 * k) / 7 + 20 * k;
+    const rowH = Math.max(Math.min(p * 1.35, (R.h * 0.62 - gaps) / n), Math.min(p * 2.2, (R.h - boxNeeds - gaps) / n));
+    const F = { x: R.x, y: R.y + nA * rowH + (nA ? g : 0), w: R.w };
+    F.h = Math.max(0, R.y + R.h - (nB * rowH + (nB ? g : 0)) - F.y);
+    const inner = { x: F.x + 8 * k, y: F.y + 12 * k, w: F.w - 16 * k, h: F.h - 20 * k };
+    const q = Math.max(0, Math.min(inner.w / 7, inner.h / cur.rows));
+    const ox = inner.x + (inner.w - 7 * q) / 2, oy = inner.y + (inner.h - cur.rows * q) / 2;
+    const rowY = gi => gi < cg ? R.y + (gi + 0.5) * rowH : F.y + F.h + g + (gi - cg - 0.5) * rowH;
+    // In the month box a day sits in its weekday column, so the first week starts wherever the month does.
+    // In a row it sits at its day of the month.
+    const cells = lv.day.map(d => d.g === cg
+      ? { x: ox + (d.c + 0.5) * q, y: oy + (d.r - cur.r0 + 0.5) * q, s: q * 0.78 }
+      : { x: R.x + labW + (d.date - 0.5) * p, y: rowY(d.g), s: p * 0.8 });
+    const rows = [];
+    G.forEach((gr, gi) => { if (gi !== cg) rows.push({ label: gr.label, y: rowY(gi) }); });
+    return { cells, days: { F, fs, r: 8 * k, label: cur.label, rows, x: R.x + 1 } };
   }
   function layoutLevel(L, lv, R, fitR) {
-    if (lv.key === 'days') return monthLayout(lv, R, monthArr(lv, fitR));
+    if (lv.key === 'days') return daysLayout(lv, R);
     return { cells: gridCells(lv.n, R, bestCols(lv.n, fitR, lv.cands)) };
   }
-  function drawMonthBoxes(lay, alpha) {
-    if (!lay.boxes || alpha <= 0.01 || lay.p < 1) return;
-    const p = lay.p, fs = p * 0.78;
+  // Month names and the light box round the current month. It is deliberately not a unit frame:
+  // the unit on this screen is still days.
+  function drawDaysDeco(lay, alpha) {
+    const d = lay.days;
+    if (!d || alpha <= 0.01 || d.F.w < 30) return;
+    const { F, fs, r } = d, text = fs >= 6.5;
     ctx.save();
     ctx.globalAlpha = alpha; ctx.strokeStyle = C.line; ctx.lineWidth = 1;
-    ctx.font = `500 ${fs}px "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif`;
-    ctx.textBaseline = 'middle'; ctx.fillStyle = C.muted;
-    for (const bx of lay.boxes) {
-      const x = bx.x - 0.3 * p, y = bx.y + 0.5 * p, w = bx.w + 0.6 * p, h = bx.h - 0.4 * p, r = Math.min(6, p * 0.5);
-      let gA = null, gB = null;
-      if (fs >= 7) { gA = x + r + 0.2 * p; gB = gA + ctx.measureText(bx.label).width + 0.5 * p; }
+    ctx.font = `500 ${fs}px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = C.muted;
+    if (text) for (const row of d.rows) ctx.fillText(row.label, d.x, row.y + 0.5);
+    if (F.h > 2 * r) {
+      const gA = F.x + r + 3, gB = gA + ctx.measureText(d.label).width + 9;
       ctx.beginPath();
-      ctx.moveTo(gB !== null ? gB : x + r, y); ctx.lineTo(x + w - r, y); ctx.arcTo(x + w, y, x + w, y + r, r);
-      ctx.lineTo(x + w, y + h - r); ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
-      ctx.lineTo(x + r, y + h); ctx.arcTo(x, y + h, x, y + h - r, r);
-      ctx.lineTo(x, y + r); ctx.arcTo(x, y, x + r, y, r);
-      if (gA !== null) ctx.lineTo(gA, y); else ctx.closePath();
+      ctx.moveTo(text ? gB : F.x + r, F.y); ctx.lineTo(F.x + F.w - r, F.y); ctx.arcTo(F.x + F.w, F.y, F.x + F.w, F.y + r, r);
+      ctx.lineTo(F.x + F.w, F.y + F.h - r); ctx.arcTo(F.x + F.w, F.y + F.h, F.x + F.w - r, F.y + F.h, r);
+      ctx.lineTo(F.x + r, F.y + F.h); ctx.arcTo(F.x, F.y + F.h, F.x, F.y + F.h - r, r);
+      ctx.lineTo(F.x, F.y + r); ctx.arcTo(F.x, F.y, F.x + r, F.y, r);
+      if (text) ctx.lineTo(gA, F.y); else ctx.closePath();
       ctx.stroke();
-      if (gA !== null) ctx.fillText(bx.label, gA + 0.25 * p, y + 0.5);
+      if (text) ctx.fillText(d.label, gA + 4.5, F.y + 0.5);
     }
+    ctx.restore();
+  }
+
+  /* ---------- hours and minutes as rings, seconds as an hourglass ---------- */
+  const TAU = Math.PI * 2, K24 = TAU / 24 * 0.8, K60 = TAU / 60 * 0.8;   // ring cell size as a share of ring radius
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+  function rrPath(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.arcTo(x + w, y, x + w, y + r, r);
+    ctx.lineTo(x + w, y + h - r); ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+    ctx.lineTo(x + r, y + h); ctx.arcTo(x, y + h, x, y + h - r, r);
+    ctx.lineTo(x, y + r); ctx.arcTo(x, y, x + r, y, r);
+    ctx.closePath();
+  }
+  // One ring cell, turned to face along the ring so its local x axis points clockwise. The current
+  // cell drains or fills along the ring, so its edge keeps moving the way time does.
+  function ringCell(x, y, s, rot, kind, f, A) {
+    if (s < 1.2) return;
+    const inv = state.invert, col = kind === 0 ? C.pulse : C.ink, r = s * 0.19;
+    const solid = kind !== 0 && (inv ? kind === 1 : kind === -1);
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(rot);
+    ctx.lineWidth = Math.max(1, s * 0.075); ctx.lineJoin = 'round'; ctx.strokeStyle = col; ctx.fillStyle = col;
+    ctx.globalAlpha = A;
+    rrPath(-s / 2, -s / 2, s, s, r);
+    if (solid) { ctx.fill(); ctx.stroke(); }
+    else if (kind === 0) {
+      ctx.save(); ctx.clip();
+      if (inv) ctx.fillRect(-s / 2 + f * s, -s, 2 * s, 2 * s); else ctx.fillRect(-s * 1.5, -s, s + f * s, 2 * s);
+      ctx.restore();
+      rrPath(-s / 2, -s / 2, s, s, r); ctx.stroke();
+    } else { ctx.globalAlpha = A * 0.42; ctx.stroke(); }
+    ctx.restore();
+  }
+  function drawRing(cx, cy, R, n, s, cur, f, A) {
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 + i / n * TAU;
+      ringCell(cx + R * Math.cos(a), cy + R * Math.sin(a), s, a + Math.PI / 2, Math.sign(i - cur), f, A);
+    }
+  }
+
+  // Sixty squares of sand, simulated once for a whole minute and replayed against the clock.
+  // Each bulb is a triangle of cells, row 0 at the neck, row r holding columns -r..r.
+  const SROWS = 8, SSTEP = 0.1, SROLL = 0.13;             // seconds per settling step in the top, per roll in the bottom
+  const sandValid = (r, c) => r >= 0 && r < SROWS && Math.abs(c) <= r;
+  const sandKey = (r, c) => r * 64 + c + 32;
+  const SAND = (() => {
+    const sgn = Math.sign, cap = c => SROWS - Math.abs(c);
+    // Bottom bulb: each second one square lands on the centre column, then rolls outward toward lower
+    // ground. It may cross one flat step if there is a drop beyond it, which keeps the heap shallow.
+    const h = {}, drops = [];
+    for (let c = -SROWS; c <= SROWS; c++) h[c] = 0;
+    for (let k = 0; k < 60; k++) {
+      let c = 0, L = h[0];
+      const fallTo = SROWS - 1 - L, rolls = [];
+      for (;;) {
+        const dirs = c === 0 ? (k % 2 ? [1, -1] : [-1, 1]) : [sgn(c)];
+        let moved = false;
+        for (const d of dirs) {
+          const n = c + d, n2 = c + 2 * d;
+          if (Math.abs(n) >= SROWS) continue;
+          if (h[n] < L) { c = n; while (L > h[n]) { L--; rolls.push([SROWS - 1 - L, c]); } moved = true; break; }
+          if (h[n] === L && L < cap(n) && Math.abs(n2) < SROWS && h[n2] < L && L <= cap(n2)) { c = n; rolls.push([SROWS - 1 - L, c]); moved = true; break; }
+        }
+        if (!moved) break;
+      }
+      h[c]++;
+      drops.push({ rest: [SROWS - 1 - L, c], fallTo, rolls });
+    }
+    // Top bulb: starts as the finished heap turned over, then loses the square at the neck every second.
+    // Squares fall straight down when they can, and the top square of a column rolls inward the same way.
+    const T = new Map();
+    drops.forEach((d, id) => T.set(sandKey(d.rest[0], -d.rest[1]), { id, r: d.rest[0], c: -d.rest[1] }));
+    const firstFree = c => { let r = Math.abs(c); while (r < SROWS && T.has(sandKey(r, c))) r++; return r; };
+    const step = it => {
+      const moves = [], done = new Set();
+      const move = (sq, r, c) => {
+        T.delete(sandKey(sq.r, sq.c)); moves.push({ id: sq.id, it, from: [sq.r, sq.c], to: [r, c] });
+        sq.r = r; sq.c = c; T.set(sandKey(r, c), sq); done.add(sq.id);
+      };
+      for (let r = 1; r < SROWS; r++) for (let c = -r; c <= r; c++) {
+        const sq = T.get(sandKey(r, c));
+        if (sq && sandValid(r - 1, c) && !T.has(sandKey(r - 1, c))) move(sq, r - 1, c);
+      }
+      for (let a = 1; a < SROWS; a++) for (const c of (it % 2 ? [a, -a] : [-a, a])) {
+        let R = SROWS - 1; while (R >= a && !T.has(sandKey(R, c))) R--;
+        if (R < a) continue;
+        const sq = T.get(sandKey(R, c));
+        if (done.has(sq.id) || (sandValid(R - 1, c) && !T.has(sandKey(R - 1, c)))) continue;
+        const n = c - sgn(c), free = firstFree(n);
+        if (free < R && !T.has(sandKey(R - 1, n))) move(sq, R - 1, n);
+        else if (free === R && n !== 0 && firstFree(n - sgn(n)) < R) move(sq, R, n);
+      }
+      return moves;
+    };
+    const seconds = [];
+    for (let k = 0; k < 60; k++) {
+      const start = [...T.values()].map(q => ({ id: q.id, r: q.r, c: q.c })), moves = new Map();
+      let it = 0;
+      const settle = () => { for (;;) { const mv = step(it); if (!mv.length) break; mv.forEach(m => { if (!moves.has(m.id)) moves.set(m.id, []); moves.get(m.id).push(m); }); it++; } };
+      if (k === 0) settle();                             // the slump after the flip
+      const slump = it, dropId = T.get(sandKey(0, 0)).id;
+      T.delete(sandKey(0, 0));
+      settle();
+      const stepDur = Math.min(SSTEP, 0.3 / Math.max(1, slump), 0.85 / Math.max(1, it));
+      seconds.push({ start, moves, delay: slump * stepDur, dropId, stepDur });
+    }
+    return { drops, seconds };
+  })();
+
+  // time: seconds into the current minute. One square drops each second; in second 59 the glass turns over.
+  function drawHourglass(cx, cy, room, time, A) {
+    const PADK = 0.4, NECKK = 0.6;
+    const cs = room / Math.hypot(SROWS - 0.5 + PADK, NECKK / 2 + SROWS + PADK), s = cs * 0.8;
+    if (s < 1.2) return;
+    const pad = PADK * cs, neck = NECKK * cs;
+    const k = Math.min(59, Math.floor(time)), u = time - k;
+    const sec = SAND.seconds[k], drop = SAND.drops[k];
+    const topXY = (r, c) => [c * cs, -(neck / 2 + (r + 0.5) * cs)];
+    const botXY = (r, c) => [c * cs, neck / 2 + (r + 0.5) * cs];
+    // Draining: sand still to fall is solid, sand fallen is hollow. Filling: the reverse.
+    const aheadFill = state.invert ? 1 : 0, passedFill = 1 - aheadFill;
+    const square = (x, y, now, fill, sx = 1, sy = 1, rot = 0) => {
+      const col = now ? C.pulse : C.ink, w = s * sx, h = s * sy;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+      ctx.lineWidth = Math.max(1, s * 0.075); ctx.lineJoin = 'round'; ctx.strokeStyle = col; ctx.fillStyle = col;
+      rrPath(-w / 2, -h / 2, w, h, s * 0.19);
+      if (fill > 0) { ctx.globalAlpha = A * fill; ctx.fill(); }
+      ctx.globalAlpha = A * (now ? 1 : lerp(0.42, 1, fill)); ctx.stroke();
+      ctx.restore();
+    };
+
+    const flip = k === 59 ? clamp01((u - 0.3) / 0.7) : 0, turn = easeInOut(flip);
+    ctx.save();
+    ctx.translate(cx, cy); ctx.rotate(Math.PI * turn);
+
+    // The glass
+    const xs = (SROWS - 0.5) * cs + pad, yt = neck / 2 + SROWS * cs + pad, xw = 0.5 * cs + pad - neck / 2, ys = xs - xw;
+    ctx.beginPath();
+    [[-xs, -yt], [xs, -yt], [xs, -ys], [xw, 0], [xs, ys], [xs, yt], [-xs, yt], [-xs, ys], [-xw, 0], [-xs, -ys]]
+      .forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]));
+    ctx.closePath();
+    ctx.globalAlpha = A; ctx.lineWidth = 1.25; ctx.lineJoin = 'round'; ctx.strokeStyle = C.ink; ctx.stroke();
+
+    // Top bulb: seconds still ahead, settling toward the neck
+    const tau = u / sec.stepDur;
+    let dropTop = null;
+    for (const q of sec.start) {
+      let r = q.r, c = q.c;
+      for (const m of sec.moves.get(q.id) || []) {
+        if (tau >= m.it + 1) { r = m.to[0]; c = m.to[1]; }
+        else { if (tau > m.it) { const e = easeInOut(tau - m.it); r = lerp(m.from[0], m.to[0], e); c = lerp(m.from[1], m.to[1], e); } break; }
+      }
+      const [x, y] = topXY(r, c);
+      if (q.id === sec.dropId) { dropTop = [x, y]; if (u >= sec.delay) continue; }
+      square(x, y, false, aheadFill);
+    }
+
+    // The dropping square: falls under gravity, squashes, then rolls down the heap
+    const y0 = topXY(0, 0)[1], yLand = botXY(drop.fallTo, 0)[1];
+    const G = 2 * (SROWS + 1) * cs / (0.42 * 0.42);        // the longest fall takes 0.42 s
+    const tLand = Math.sqrt(2 * (yLand - y0) / G);
+    const rollStep = Math.min(SROLL, ((k === 59 ? 0.28 : 0.95) - sec.delay - tLand) / Math.max(1, drop.rolls.length));
+    const tf = u - sec.delay;
+    let dx = 0, dy = y0, sx = 1, sy = 1, spin = 0, landedFor = -1;
+    if (tf >= 0 && tf < tLand) { dy = y0 + 0.5 * G * tf * tf; sy = 1 + Math.min(0.45, G * tf / (cs * 90)); sx = 1 / Math.sqrt(sy); }
+    else if (tf >= tLand) {
+      landedFor = tf - tLand;
+      const ri = landedFor / rollStep, n = drop.rolls.length, i = Math.min(n, Math.floor(ri));
+      const from = i === 0 ? [drop.fallTo, 0] : drop.rolls[i - 1], to = i < n ? drop.rolls[i] : from;
+      const e = i < n ? ri - i : 0;                         // steady speed, so it reads as rolling
+      [dx, dy] = botXY(lerp(from[0], to[0], e), lerp(from[1], to[1], e));
+      spin = (from[1] + (to[1] - from[1]) * e) * Math.PI / 2; // a quarter turn for every column it crosses
+      sy = 1 - 0.3 * Math.exp(-landedFor / 0.06); sx = 1 / Math.sqrt(sy); dy += s * (1 - sy) / 2;
+    }
+
+    // Bottom bulb: seconds already passed, with a shudder where the square lands.
+    // Turning the glass over makes the whole pile "ahead" again.
+    const pileFill = lerp(passedFill, aheadFill, turn);
+    for (let j = 0; j < k; j++) {
+      const [r, c] = SAND.drops[j].rest;
+      let [x, y] = botXY(r, c);
+      if (landedFor >= 0 && landedFor < 0.4) {
+        const d = Math.hypot(c, r - drop.fallTo);
+        y += cs * 0.16 * Math.exp(-landedFor / 0.08) * Math.sin(landedFor * 55 - d * 0.9) / (1 + d * 0.6);
+      }
+      square(x, y, false, pileFill);
+    }
+    if (tf < 0) { if (dropTop) square(dropTop[0], dropTop[1], false, aheadFill); }
+    else if (flip > 0) square(dx, dy, false, pileFill, sx, sy, spin);
+    else square(dx, dy, true, lerp(aheadFill, passedFill, clamp01((u - 0.6) / 0.4)), sx, sy, spin);
+    ctx.restore();
+  }
+
+  // Today as rings: 24 hours around, this hour's 60 minutes within, this minute's seconds in the glass
+  function drawClock(R, A, now) {
+    if (A <= 0.01 || R.w < 8 || R.h < 8) return;
+    const h = now.getHours(), m = now.getMinutes(), sec = now.getSeconds() + now.getMilliseconds() / 1000;
+    const mf = sec / 60, hf = (m + mf) / 60;
+    const cx = R.x + R.w / 2, cy = R.y + R.h / 2, D = Math.min(R.w, R.h) / 2, gap = D * 0.035;
+    const Rh = (D - gap * 0.5) / (1 + K24 / 2), sH = K24 * Rh;
+    const Rm = (Rh - sH / 2 - gap) / (1 + K60 / 2), sM = K60 * Rm;
+    ctx.save();
+    drawRing(cx, cy, Rh, 24, sH, h, hf, A);
+    drawRing(cx, cy, Rm, 60, sM, m, mf, A);
+    drawHourglass(cx, cy, Rm - sM / 2 - gap * 1.3, sec, A);
     ctx.restore();
   }
 
@@ -625,9 +845,9 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   }
 
   // Each frame is labelled with the unit it holds and nothing more. A count in the label ("41 Years")
-  // has been tried and dropped twice: the Years boxes are calendar years, so from each January until
-  // your birthday there is one more filled box than your age. A label showing your age disagrees with
-  // the boxes, and a label counting the boxes disagrees with your age. See "Design notes" in the README.
+  // was tried and dropped twice while the Years boxes were calendar years, because the boxes passed
+  // then ran one ahead of your age for part of each year. Years now run birthday to birthday, so that
+  // clash is gone, but the number at the top already gives the count. See "Design notes" in the README.
   const frameLabel = (data, li) => data.L[li].name;
 
   /* ---------- zoom state ---------- */
@@ -701,14 +921,21 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
 
   /* ---------- unit slider ---------- */
   const tabsEl = $('tabs'), indicator = $('indicator');
-  let tabPos = [], lastTab = -1, tdrag = null, suppressClick = false;
-  const tabBtns = LEVELS.map((key, i) => {
-    const bt = document.createElement('button');
-    bt.setAttribute('role', 'tab'); bt.textContent = SPEC[key].name;
-    bt.addEventListener('click', () => { if (!suppressClick) animateTo(i, 0.3 + 0.14 * Math.abs(i - z), easeInOut); });
-    tabsEl.appendChild(bt);
-    return bt;
-  });
+  let tabBtns = [], tabPos = [], tabsKey = '', lastTab = -1, tdrag = null, suppressClick = false;
+  function buildTabs() {
+    const keys = levelKeys();
+    if (keys.join() === tabsKey) return;
+    tabsKey = keys.join();
+    tabBtns.forEach(bt => bt.remove());
+    tabBtns = keys.map((key, i) => {
+      const bt = document.createElement('button');
+      bt.setAttribute('role', 'tab'); bt.textContent = SPEC[key].name;
+      bt.addEventListener('click', () => { if (!suppressClick) animateTo(i, 0.3 + 0.14 * Math.abs(i - z), easeInOut); });
+      tabsEl.appendChild(bt);
+      return bt;
+    });
+    lastTab = -1;
+  }
   function measureTabs() { tabPos = tabBtns.map(bt => ({ x: bt.offsetLeft, w: bt.offsetWidth })); }
   function updateTabs() {
     if (tabsEl.hidden || !tabPos.length || !tabPos[0].w) return;
@@ -810,9 +1037,10 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
 
     // Active level: a grid, turning into stream + frame as you zoom in
     const lv = data.L[k];
+    if (lv.rings) { drawClock(R, 1, now); updateText(k, data, now); return; }
     const lay = layoutLevel(k, lv, R, R);
     const G = lay.cells;
-    drawMonthBoxes(lay, 1 - t);
+    drawDaysDeco(lay, 1 - t);
     const fl = t > 0 ? frameLayout(lv, R, p) : null;
     for (let i = 0; i < lv.n; i++) {
       if (i === lv.cur) continue;
@@ -830,11 +1058,12 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       const ch = data.L[k + 1];
       const Rc = lerpRect(B, fl.inner, t);
       const a0 = Math.min(1, t / 0.5), am = a0 * a0 * (3 - 2 * a0);
-      const clay = layoutLevel(k + 1, ch, Rc, fl.inner);
+      const clay = ch.rings ? { cells: [] } : layoutLevel(k + 1, ch, Rc, fl.inner);
       const cells = clay.cells;
-      drawMonthBoxes(clay, am);
+      if (ch.rings) drawClock(Rc, am, now);
+      drawDaysDeco(clay, am);
       const pulseC = t >= 0.5 ? b * (2 * t - 1) : 0;
-      for (let i = 0; i < ch.n; i++) {
+      for (let i = 0; i < cells.length; i++) {
         const c = cells[i];
         drawShape(c.x, c.y, c.s, fillAt(ch, i, nowMs), i === ch.cur, fadeAlpha(i, ch.cur, ch) * am, i === ch.cur ? pulseC : 0);
       }
@@ -865,6 +1094,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       if (!btn) return;
       const setting = seg.dataset.setting, val = btn.dataset.value;
       state[setting] = val;
+      if (setting === 'hoursView') { MAXZ = levelKeys().length - 1; z = clampZ(z); anim = null; }
       save(); syncUI();
     });
   });
@@ -902,6 +1132,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     $('slider').setAttribute('aria-checked', state.slider ? 'true' : 'false');
     tabsEl.hidden = !state.slider;
     document.body.classList.toggle('has-tabs', state.slider);
+    buildTabs();
     $('weekStartValue').textContent = WEEKDAYS[+state.weekStart];
     weekStartEl.setAttribute('aria-valuenow', state.weekStart);
     weekStartEl.setAttribute('aria-valuetext', WEEKDAYS[+state.weekStart]);
