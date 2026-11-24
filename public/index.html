@@ -147,13 +147,6 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       </div>
     </div>
     <div class="field">
-      <span class="label" id="hvLabel">Hours and minutes<small>Rings with an hourglass, or frames</small></span>
-      <div class="seg" data-setting="hoursView" role="group" aria-labelledby="hvLabel">
-        <button data-value="rings">Rings</button>
-        <button data-value="frames">Frames</button>
-      </div>
-    </div>
-    <div class="field">
       <span class="label" id="shLabel">Shape</span>
       <div class="seg" data-setting="shape" role="group" aria-labelledby="shLabel">
         <button data-value="box">Box</button>
@@ -191,13 +184,13 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   const SPEC = {
     years:   { name: 'Years',   word: 'years lived',   cands: [10, 20, 5, 25] },
     days:    { name: 'Days',    word: 'days lived' },
-    hours:   { name: 'Hours',   word: 'hours lived',   cands: [4, 6, 8, 3, 12, 2] },
-    minutes: { name: 'Minutes', word: 'minutes lived', cands: [6, 10, 5, 12, 4, 15] },
-    seconds: { name: 'Seconds', word: 'seconds lived', cands: [6, 10, 5, 12, 4, 15] },
+    hours:   { name: 'Hours',   word: 'hours lived' },
+    minutes: { name: 'Minutes', word: 'minutes lived' },
+    seconds: { name: 'Seconds', word: 'seconds lived' },
   };
-  // Rings: one Hours screen holds the hours, minutes and seconds. Frames: each has a screen of its own.
-  const levelKeys = () => state.hoursView === 'rings' ? ['years', 'days', 'hours'] : ['years', 'days', 'hours', 'minutes', 'seconds'];
-  let MAXZ = 2;
+  // Hours, Minutes and Seconds share one screen of rings; moving between them shifts the emphasis.
+  const LEVELS = ['years', 'days', 'hours', 'minutes', 'seconds'];
+  const MAXZ = LEVELS.length - 1;
   const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const STORE = 'time-lived-v1';
   const $ = id => document.getElementById(id);
@@ -208,7 +201,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
 
   /* ---------- state ---------- */
   const prefers12 = (() => { try { return new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12 === true; } catch (e) { return false; } })();
-  const state = { bday: null, weekStart: '0', hoursView: 'rings', shape: 'box', nowShape: 'default', fill: 'draining', slider: true, fade: false, clock: prefers12 ? '12' : '24' };
+  const state = { bday: null, weekStart: '0', shape: 'box', nowShape: 'default', fill: 'draining', slider: true, fade: false, clock: prefers12 ? '12' : '24' };
   // Draining: past hollow, future solid, the current unit empties. Filling: the reverse.
   Object.defineProperty(state, 'invert', { get: () => state.fill === 'draining' });
   try {
@@ -217,7 +210,6 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       const s = JSON.parse(raw);
       if (s.bday) state.bday = parseDate(s.bday);
       if (/^[0-6]$/.test(s.weekStart)) state.weekStart = s.weekStart;
-      if (['rings', 'frames'].includes(s.hoursView)) state.hoursView = s.hoursView;
       if (['box', 'cross'].includes(s.shape)) state.shape = s.shape;
       if (['default', 'heart', 'hourglass'].includes(s.nowShape)) state.nowShape = s.nowShape;
       // Saves from when Heart was a shape for every unit: keep it on the current one
@@ -228,12 +220,11 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       if (['12', '24'].includes(s.clock)) state.clock = s.clock;
     }
   } catch (e) {}
-  MAXZ = levelKeys().length - 1;
   function save() {
     try {
       localStorage.setItem(STORE, JSON.stringify({
         bday: state.bday ? fmtInput(state.bday) : null,
-        weekStart: state.weekStart, hoursView: state.hoursView, shape: state.shape, nowShape: state.nowShape, fade: state.fade, fill: state.fill, slider: state.slider, clock: state.clock
+        weekStart: state.weekStart, shape: state.shape, nowShape: state.nowShape, fade: state.fade, fill: state.fill, slider: state.slider, clock: state.clock
       }));
     } catch (e) {}
   }
@@ -289,23 +280,8 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     }
     const dv = dayCache.val;
     L.push({ ...dv, key: 'days', ...SPEC.days, cur: Math.max(0, Math.min(dv.n - 1, dayDiff(yS, today))) });
-    if (state.hoursView === 'rings') {
-      L.push({ key: 'hours', ...SPEC.hours, rings: true, n: 1, cur: 0 });
-      return { L, k, yS, yE, today };
-    }
-
-    // Hours, minutes, seconds
-    const Y = now.getFullYear(), M = now.getMonth(), D = now.getDate(), h = now.getHours(), mi = now.getMinutes();
-    const hs = [], he = [], ms = [], me = [], ss = [], se = [];
-    for (let i = 0; i < 24; i++) { hs.push(+new Date(Y, M, D, i)); he.push(+new Date(Y, M, D, i + 1)); }
-    for (let i = 0; i < 60; i++) {
-      ms.push(+new Date(Y, M, D, h, i)); me.push(+new Date(Y, M, D, h, i + 1));
-      ss.push(+new Date(Y, M, D, h, mi, i)); se.push(+new Date(Y, M, D, h, mi, i + 1));
-    }
-    L.push({ key: 'hours', ...SPEC.hours, n: 24, cur: h, s: hs, e: he });
-    L.push({ key: 'minutes', ...SPEC.minutes, n: 60, cur: mi, s: ms, e: me });
-    L.push({ key: 'seconds', ...SPEC.seconds, n: 60, cur: now.getSeconds(), s: ss, e: se });
-
+    // Today: hours, minutes and seconds are drawn together as rings (see drawClock)
+    L.push({ key: 'hours', ...SPEC.hours, rings: true, n: 1, cur: 0 });
     return { L, k, yS, yE, today };
   }
 
@@ -692,18 +668,50 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     ctx.restore();
   }
 
-  // Today as rings: 24 hours around, this hour's 60 minutes within, this minute's seconds in the glass
-  function drawClock(R, A, now) {
-    if (A <= 0.01 || R.w < 8 || R.h < 8) return;
+  // A frame label set into a circle's outline, reading clockwise from the upper left
+  function arcLabel(cx, cy, R, text, strong, A) {
+    const fs = Math.min(11, R * 0.11);
+    if (fs < 6.5) return;
+    ctx.save();
+    ctx.font = `500 ${fs}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const chars = [...text], widths = chars.map(ch => ctx.measureText(ch).width), total = widths.reduce((a, b) => a + b, 0);
+    const a0 = -Math.PI / 2 - 0.62, padA = 4 / R;
+    ctx.globalAlpha = A; ctx.strokeStyle = C.bg; ctx.lineWidth = fs * 1.25;
+    ctx.beginPath(); ctx.arc(cx, cy, R, a0 - padA, a0 + total / R + padA); ctx.stroke();
+    ctx.fillStyle = strong ? C.ink : C.muted;
+    let a = a0;
+    chars.forEach((ch, i) => {
+      const am = a + widths[i] / 2 / R;
+      ctx.save(); ctx.translate(cx + R * Math.cos(am), cy + R * Math.sin(am)); ctx.rotate(am + Math.PI / 2); ctx.fillText(ch, 0, 0.5); ctx.restore();
+      a += widths[i] / R;
+    });
+    ctx.restore();
+  }
+  // Today as three circular frames, each inside the last: the day's 24 hours, this hour's 60 minutes,
+  // and this minute's seconds as sand. Fb is the square holding the outer (Hours) circle, whose outline
+  // drawMorph draws. e runs 0..2 as you move from Hours to Minutes to Seconds: the unit in focus gets
+  // the room, and the rings outside it shrink.
+  function drawClock(Fb, A, now, e) {
+    const D = Math.min(Fb.w, Fb.h) / 2;
+    if (A <= 0.01 || D < 6) return;
     const h = now.getHours(), m = now.getMinutes(), sec = now.getSeconds() + now.getMilliseconds() / 1000;
     const mf = sec / 60, hf = (m + mf) / 60;
-    const cx = R.x + R.w / 2, cy = R.y + R.h / 2, D = Math.min(R.w, R.h) / 2, gap = D * 0.035;
-    const Rh = (D - gap * 0.5) / (1 + K24 / 2), sH = K24 * Rh;
-    const Rm = (Rh - sH / 2 - gap) / (1 + K60 / 2), sM = K60 * Rm;
+    const cx = Fb.x + Fb.w / 2, cy = Fb.y + Fb.h / 2, gp = D * 0.04;
+    const w0 = clamp01(1 - e), w2 = clamp01(e - 1), w1 = 1 - w0 - w2;
+    const fH = w0 + w1 * 0.45 + w2 * 0.3, fM = w0 * 0.9 + w1 + w2 * 0.5;   // cell size as a share of the largest that fits
+    const Rh = (D - gp) / (1 + fH * K24 / 2), sH = fH * K24 * Rh;
+    const R1 = Rh - sH / 2 - gp;                                           // the Minutes frame
+    const Rm = (R1 - gp) / (1 + fM * K60 / 2), sM = fM * K60 * Rm;
+    const R2 = Rm - sM / 2 - gp;                                           // the Seconds frame
     ctx.save();
     drawRing(cx, cy, Rh, 24, sH, h, hf, A);
     drawRing(cx, cy, Rm, 60, sM, m, mf, A);
-    drawHourglass(cx, cy, Rm - sM / 2 - gap * 1.3, sec, A);
+    ctx.globalAlpha = A; ctx.lineWidth = 1.25; ctx.strokeStyle = C.ink;
+    for (const r of [R1, R2]) { ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.stroke(); }
+    drawHourglass(cx, cy, R2 - gp, sec, A);
+    arcLabel(cx, cy, D, SPEC.hours.name, w0 > 0.5, A);
+    arcLabel(cx, cy, R1, SPEC.minutes.name, w1 > 0.5, A);
+    arcLabel(cx, cy, R2, SPEC.seconds.name, w2 > 0.5, A);
     ctx.restore();
   }
 
@@ -782,7 +790,14 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   }
 
   // The current unit, morphing from its shape (t = 0, inside box B) into a frame (t = 1, rect F)
-  function drawMorph(B, F, t, f, pulse, label) {
+  const squareIn = F => { const d = Math.min(F.w, F.h); return { x: F.x + (F.w - d) / 2, y: F.y + (F.h - d) / 2, w: d, h: d }; };
+  function circPts(F, n) {
+    const cx = F.x + F.w / 2, cy = F.y + F.h / 2, r = Math.min(F.w, F.h) / 2, out = [];
+    for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + i / n * TAU; out.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
+    return out;
+  }
+  // round: the frame is the circle inside F rather than a rounded rectangle
+  function drawMorph(B, F, t, f, pulse, label, round) {
     if (pulse > 0 && !reduceMQ.matches) {
       const k = 1 + 0.12 * pulse, cx = B.x + B.w / 2, cy = B.y + B.h / 2;
       B = { x: cx - B.w * k / 2, y: cy - B.h * k / 2, w: B.w * k, h: B.h * k };
@@ -790,8 +805,8 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const sh = shapeFor(true);
     const unit = UNITM[sh];
     const rr = Math.min(12, F.w / 5, F.h / 5);
-    const tgt = samplePoly(rrPts(F.x, F.y, F.w, F.h, rr), NM);
-    const exact = t >= 1 ? rrPts(F.x, F.y, F.w, F.h, rr) : null;
+    const tgt = round ? circPts(F, NM) : samplePoly(rrPts(F.x, F.y, F.w, F.h, rr), NM);
+    const exact = t >= 1 ? (round ? tgt : rrPts(F.x, F.y, F.w, F.h, rr)) : null;
     const path = new Path2D();
     if (exact) exact.forEach((q, i) => i ? path.lineTo(q[0], q[1]) : path.moveTo(q[0], q[1]));
     else for (let i = 0; i < NM; i++) {
@@ -923,7 +938,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   const tabsEl = $('tabs'), indicator = $('indicator');
   let tabBtns = [], tabPos = [], tabsKey = '', lastTab = -1, tdrag = null, suppressClick = false;
   function buildTabs() {
-    const keys = levelKeys();
+    const keys = LEVELS;
     if (keys.join() === tabsKey) return;
     tabsKey = keys.join();
     tabBtns.forEach(bt => bt.remove());
@@ -986,14 +1001,14 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   const UNIT_MS = { days: 864e5, hours: 36e5, minutes: 6e4, seconds: 1e3 };
 
   function updateText(level, data, now) {
-    const lv = data.L[level], d = DECIMALS[lv.key];
-    const v = lv.key === 'years'
+    const key = LEVELS[level], d = DECIMALS[key];
+    const v = key === 'years'
       ? data.k + (+now - +data.yS) / (+data.yE - +data.yS)
-      : (+now - +state.bday) / UNIT_MS[lv.key];
+      : (+now - +state.bday) / UNIT_MS[key];
     const whole = Math.floor(v), frac = Math.min(10 ** d - 1, Math.floor((v - whole) * 10 ** d));
     setText(countIntEl, whole.toLocaleString());
     setText(countDecEl, decSep + String(frac).padStart(d, '0'));
-    setText(unitEl, lv.word + ' ');
+    setText(unitEl, SPEC[key].word + ' ');
   }
 
   /* ---------- frame loop ---------- */
@@ -1017,27 +1032,29 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const b = beat();
     const p = chooseP(data);
 
-    let k = Math.floor(z + 1e-6);
-    if (k > MAXZ) k = MAXZ;
-    const t = k >= MAXZ ? 0 : Math.max(0, z - k);
+    // Past the Hours tab the picture stays on the clock and only its emphasis changes
+    const CLOCK = data.L.length - 1, zc = Math.min(z, CLOCK);
+    const k = Math.floor(zc + 1e-6);
+    const t = k >= CLOCK ? 0 : Math.max(0, zc - k);
 
     // Outer levels: streams above and below, current unit as a frame
     const O = outerRect();
     drawMorph(O, O, 1, 0, 0, frameLabel(data, 0));
-    let R = rootInner(p);
+    let R = rootInner(p), clockBox = null;
     for (let L = 0; L < k; L++) {
       const lv = data.L[L], fl = frameLayout(lv, R, p);
       for (let i = 0; i < lv.n; i++) if (i !== lv.cur) {
         const c = fl.cells[i];
         drawShape(c.x, c.y, c.s, fillAt(lv, i, nowMs), false, fadeAlpha(i, lv.cur, lv), 0);
       }
-      drawMorph(fl.F, fl.F, 1, fillAt(lv, lv.cur, nowMs), 0, frameLabel(data, L + 1));
+      if (data.L[L + 1].rings) { clockBox = squareIn(fl.F); drawMorph(clockBox, clockBox, 1, 0, 0, null, true); }
+      else drawMorph(fl.F, fl.F, 1, fillAt(lv, lv.cur, nowMs), 0, frameLabel(data, L + 1));
       R = fl.inner;
     }
 
     // Active level: a grid, turning into stream + frame as you zoom in
     const lv = data.L[k];
-    if (lv.rings) { drawClock(R, 1, now); updateText(k, data, now); return; }
+    if (lv.rings) { drawClock(clockBox, 1, now, Math.max(0, z - CLOCK)); updateText(Math.round(z), data, now); return; }
     const lay = layoutLevel(k, lv, R, R);
     const G = lay.cells;
     drawDaysDeco(lay, 1 - t);
@@ -1053,14 +1070,14 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     if (t === 0) drawShape(cc.x, cc.y, cc.s, fCur, true, 1, b);
     else {
       const B = { x: cc.x - cc.s / 2, y: cc.y - cc.s / 2, w: cc.s, h: cc.s };
-      drawMorph(B, fl.F, t, fCur, pulseK, frameLabel(data, k + 1));
-      // Next level grows out of the current unit
-      const ch = data.L[k + 1];
-      const Rc = lerpRect(B, fl.inner, t);
+      // Next level grows out of the current unit; today's frame is a circle
+      const ch = data.L[k + 1], Ft = ch.rings ? squareIn(fl.F) : fl.F;
+      drawMorph(B, Ft, t, fCur, pulseK, ch.rings ? null : frameLabel(data, k + 1), !!ch.rings);
+      const Rc = lerpRect(B, ch.rings ? Ft : fl.inner, t);
       const a0 = Math.min(1, t / 0.5), am = a0 * a0 * (3 - 2 * a0);
       const clay = ch.rings ? { cells: [] } : layoutLevel(k + 1, ch, Rc, fl.inner);
       const cells = clay.cells;
-      if (ch.rings) drawClock(Rc, am, now);
+      if (ch.rings) drawClock(Rc, am, now, 0);
       drawDaysDeco(clay, am);
       const pulseC = t >= 0.5 ? b * (2 * t - 1) : 0;
       for (let i = 0; i < cells.length; i++) {
@@ -1094,7 +1111,6 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       if (!btn) return;
       const setting = seg.dataset.setting, val = btn.dataset.value;
       state[setting] = val;
-      if (setting === 'hoursView') { MAXZ = levelKeys().length - 1; z = clampZ(z); anim = null; }
       save(); syncUI();
     });
   });
