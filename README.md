@@ -20,7 +20,7 @@ The number at the top is your total time lived in the unit on screen, with decim
 
 Swipe left or right, use the unit slider, or press the arrow keys to move between units. Faster swipes move faster.
 
-Settings are in the ⋯ menu: birthday, week start day (any of the seven), shape (Box or Cross-off), now shape (Default, Heart or Hourglass), fill (Draining or Filling), fade the future, motion, and the unit slider. Shape and now shape apply to the boxes on the Years and Days screens, not to the rings.
+Settings are in the ⋯ menu: birthday, week start day (any of the seven), shape (Box or Cross-off), now shape (Default, Heart or Hourglass), fill (Draining or Filling), fade the future, appearance (Auto, Light or Dark), main colour, now colour, motion, and the unit slider. Shape and now shape apply to the boxes on the Years and Days screens, not to the rings.
 
 ## Design notes
 
@@ -31,6 +31,8 @@ Settings are in the ⋯ menu: birthday, week start day (any of the seven), shape
 **Frame labels carry no count.** Labels like "41 Years" were tried and removed twice while years were calendar years, because the boxes and your age disagreed for part of each year. That clash is gone now, but the number at the top already gives the exact count, so the labels stay as plain unit names.
 
 **Hours, minutes and seconds share one screen.** They used to be three screens of boxes, each a frame inside the last. The rings replaced them: smaller units still sit inside larger ones, but as circles, and the three tabs remain so that each unit keeps its own count at the top and its own emphasis in the picture.
+
+**Colour sliders change hue only.** The palette is stored as lightness and strength for each role (background, boxes, text, the "now" colour), and the two sliders supply the hue. Whatever is picked, the contrast between boxes, text and background stays the same as the original design, in both light and dark. Until a slider is moved the original colours are used exactly.
 
 **Motion follows the device until you choose.** The Motion switch starts out matching the device's reduce-motion setting, which exists for people who feel ill from zooming and sliding. With motion off, changing unit fades the picture out and back in, a swipe changes the unit when you let go without tracking your finger, the pulse stops, and the sand fades from where it was to where it belongs. The switch overrides the device in either direction.
 
