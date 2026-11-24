@@ -35,7 +35,9 @@ It runs on [Cloudflare Workers](https://developers.cloudflare.com/workers/static
 
 **Run locally:** `npm install`, then `npm run dev` (http://localhost:8787).
 
-**First deploy**, from your computer:
+**First deploy and every push after it**, with nothing to install: in the Cloudflare dashboard, Workers & Pages → Create application → GitHub, choose this repo, name the project `time-alive` (it must match `name` in `wrangler.toml`), keep the `main` branch and the deploy command `npx wrangler deploy`, then Save and Deploy. After that, pushing to `main` updates the live site.
+
+**Or deploy by hand**, from your computer:
 
 ```bash
 npm install
@@ -43,4 +45,4 @@ npx wrangler login      # opens a browser, no token to store
 npm run deploy
 ```
 
-**Deploy on every push:** in the Cloudflare dashboard, Workers & Pages → `time-alive` → Settings → Build → Connect, choose this repo and the `main` branch, and leave the deploy command as `npx wrangler deploy`. After that, pushing to `main` updates the live site.
+If the Worker was first deployed by hand, connect the repo afterwards under Workers & Pages → `time-alive` → Settings → Build → Connect.
