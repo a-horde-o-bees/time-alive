@@ -17,3 +17,10 @@ not_found_handling = "404-page"
 # the fingerprints are filled in; see packaging/android-twa/README.md.
 ANDROID_PACKAGE = "io.github.ahordeobees.timealive"
 ANDROID_FINGERPRINTS = ""
+
+# Branch previews need their own copy of the vars. They stay empty on purpose:
+# a preview lives at a different address, and the Play app must only ever be
+# tied to the real one, so previews never publish an asset-links file.
+[previews.vars]
+ANDROID_PACKAGE = ""
+ANDROID_FINGERPRINTS = ""
