@@ -41,6 +41,7 @@ main{max-width:600px;margin:0 auto;padding:14px 16px 40px}
 .since{margin:0;color:var(--muted);font-size:.95rem}
 .count{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:.45em;margin:.15em 0 0}
 #count{font-size:clamp(2.1rem,10.5vw,3.6rem);font-weight:500;letter-spacing:-.025em;font-variant-numeric:tabular-nums;line-height:1.05}
+#count .dec{color:var(--muted);opacity:.7}
 #unitword{font-size:1.1rem;color:var(--muted)}
 .context{margin:.4em 0 0;font-size:1rem;min-height:1.4em}
 
@@ -87,11 +88,17 @@ input[type=date]{font:inherit;color:var(--ink);background:var(--bg);border:1px s
 .seg button{font:inherit;font-size:.86rem;border:0;background:none;color:var(--muted);padding:7px 11px;border-radius:7px;cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .seg button:disabled{opacity:.4;cursor:not-allowed}
+.stepper{display:inline-flex;align-items:stretch;background:var(--bg);border:1px solid var(--line);border-radius:10px;overflow:hidden;height:48px}
+.stepper-value{display:grid;place-items:center;min-width:7.4em;padding:0 10px;font-size:.92rem}
+.stepper-arrows{display:grid;grid-template-rows:1fr 1fr;border-left:1px solid var(--line)}
+.stepper-arrows button{appearance:none;border:0;background:none;color:var(--muted);width:44px;padding:0;display:grid;place-items:center;cursor:pointer}
+.stepper-arrows button+button{border-top:1px solid var(--line)}
+.stepper-arrows button:hover,.stepper-arrows button:active{color:var(--ink);background:var(--surface)}
 .switch{width:48px;height:28px;border-radius:14px;border:0;background:var(--line);position:relative;cursor:pointer;flex:none}
 .switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--surface);transition:transform .2s}
 .switch[aria-checked="true"]{background:var(--pulse)}
 .switch[aria-checked="true"]::after{transform:translateX(20px)}
-button:focus-visible,input:focus-visible,.stage:focus-visible{outline:2px solid var(--pulse);outline-offset:2px}
+button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-visible{outline:2px solid var(--pulse);outline-offset:2px}
 @media (prefers-reduced-motion: reduce){.switch::after,.tabs button{transition:none}}
 </style>
 </head>
@@ -104,7 +111,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible{outline:2px solid 
     </button>
   </div>
   <header class="hero">
-    <div class="count"><span id="count">0</span><span id="unitword">years lived</span></div>
+    <div class="count"><span id="count"><span id="countInt">0</span><span class="dec" id="countDec"></span></span><span id="unitword">years lived</span></div>
     <p class="since" id="since">Set your birthday to begin</p>
   </header>
 
@@ -131,31 +138,18 @@ button:focus-visible,input:focus-visible,.stage:focus-visible{outline:2px solid 
     </div>
     <div class="field">
       <span class="label" id="wsLabel">Weeks start on</span>
-      <div class="seg" data-setting="weekStart" role="group" aria-labelledby="wsLabel">
-        <button data-value="0">Sunday</button>
-        <button data-value="1">Monday</button>
-      </div>
-    </div>
-    <div class="field">
-      <span class="label" id="tuLabel">Time units</span>
-      <div class="seg" data-setting="units" role="group" aria-labelledby="tuLabel">
-        <button data-value="frames">Frames</button>
-        <button data-value="pool">Pool</button>
-      </div>
-    </div>
-    <div class="field">
-      <span class="label" id="moLabel">Months<small>Frames only</small></span>
-      <div class="seg" data-setting="months" role="group" aria-labelledby="moLabel">
-        <button data-value="calendar">Calendar</button>
-        <button data-value="frame">Frame</button>
-        <button data-value="off">Off</button>
+      <div class="stepper" id="weekStart" role="spinbutton" tabindex="0" aria-labelledby="wsLabel" aria-valuemin="0" aria-valuemax="6">
+        <span class="stepper-value" id="weekStartValue">Sunday</span>
+        <span class="stepper-arrows">
+          <button type="button" tabindex="-1" data-step="1" aria-label="Next day"><svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 6.5 6 2l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <button type="button" tabindex="-1" data-step="-1" aria-label="Previous day"><svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5 6 6l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </span>
       </div>
     </div>
     <div class="field">
       <span class="label" id="shLabel">Shape</span>
       <div class="seg" data-setting="shape" role="group" aria-labelledby="shLabel">
         <button data-value="box">Box</button>
-        <button data-value="heart">Heart</button>
         <button data-value="cross">Cross-off</button>
       </div>
     </div>
@@ -163,6 +157,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible{outline:2px solid 
       <span class="label" id="nsLabel">Now shape<small>The unit you’re in right now</small></span>
       <div class="seg" data-setting="nowShape" role="group" aria-labelledby="nsLabel">
         <button data-value="default">Default</button>
+        <button data-value="heart">Heart</button>
         <button data-value="hourglass">Hourglass</button>
       </div>
     </div>
@@ -187,15 +182,15 @@ button:focus-visible,input:focus-visible,.stage:focus-visible{outline:2px solid 
 <script>
 (() => {
   const SPEC = {
-    years:   { name: 'Years',   word: 'years lived',   cands: [10, 20, 5, 25] },
-    months:  { name: 'Months',  word: 'months lived',  cands: [4, 3, 6, 2] },
-    days:    { name: 'Days',    word: 'days lived',    cands: [14, 15, 16, 18, 20, 21, 24, 28, 30, 10, 12] },
-    weeks:   { name: 'Weeks',   word: 'weeks lived',   cands: [7, 13, 8, 6] },
-    hours:   { name: 'Hours',   word: 'hours lived',   cands: [4, 6, 8, 3, 12, 2] },
-    minutes: { name: 'Minutes', word: 'minutes lived', cands: [6, 10, 5, 12, 4, 15] },
-    seconds: { name: 'Seconds', word: 'seconds lived', cands: [6, 10, 5, 12, 4, 15] },
+    years:   { name: 'Years',   one: 'Year',   word: 'years lived',   cands: [10, 20, 5, 25] },
+    days:    { name: 'Days',    one: 'Day',    word: 'days lived' },
+    hours:   { name: 'Hours',   one: 'Hour',   word: 'hours lived',   cands: [4, 6, 8, 3, 12, 2] },
+    minutes: { name: 'Minutes', one: 'Minute', word: 'minutes lived', cands: [6, 10, 5, 12, 4, 15] },
+    seconds: { name: 'Seconds', one: 'Second', word: 'seconds lived', cands: [6, 10, 5, 12, 4, 15] },
   };
-  let MAXZ = 4;
+  const LEVELS = ['years', 'days', 'hours', 'minutes', 'seconds'];
+  const MAXZ = LEVELS.length - 1;
+  const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const STORE = 'time-lived-v1';
   const $ = id => document.getElementById(id);
   const stage = $('stage'), cv = $('cv');
@@ -205,7 +200,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible{outline:2px solid 
 
   /* ---------- state ---------- */
   const prefers12 = (() => { try { return new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12 === true; } catch (e) { return false; } })();
-  const state = { bday: null, weekStart: '0', shape: 'box', nowShape: 'default', units: 'frames', months: 'calendar', fill: 'draining', slider: true, fade: false, clock: prefers12 ? '12' : '24' };
+  const state = { bday: null, weekStart: '0', shape: 'box', nowShape: 'default', fill: 'draining', slider: true, fade: false, clock: prefers12 ? '12' : '24' };
   // Draining: past hollow, future solid, the current unit empties. Filling: the reverse.
   Object.defineProperty(state, 'invert', { get: () => state.fill === 'draining' });
   try {
@@ -213,14 +208,13 @@ button:focus-visible,input:focus-visible,.stage:focus-visible{outline:2px solid 
     if (raw) {
       const s = JSON.parse(raw);
       if (s.bday) state.bday = parseDate(s.bday);
-      if (['0', '1'].includes(s.weekStart)) state.weekStart = s.weekStart;
-      if (['box', 'heart', 'cross'].includes(s.shape)) state.shape = s.shape;
-      if (s.shape === 'hourglass') state.nowShape = 'hourglass';
-      if (['default', 'hourglass'].includes(s.nowShape)) state.nowShape = s.nowShape;
+      if (/^[0-6]$/.test(s.weekStart)) state.weekStart = s.weekStart;
+      if (['box', 'cross'].includes(s.shape)) state.shape = s.shape;
+      if (['default', 'heart', 'hourglass'].includes(s.nowShape)) state.nowShape = s.nowShape;
+      // Saves from when Heart was a shape for every unit: keep it on the current one
+      if (s.shape === 'heart' && state.nowShape === 'default') state.nowShape = 'heart';
       state.fade = !!s.fade;
       if (['draining', 'filling'].includes(s.fill)) state.fill = s.fill;
-      if (['calendar', 'frame', 'off'].includes(s.months)) state.months = s.months;
-      if (['frames', 'pool'].includes(s.units)) state.units = s.units;
       if (typeof s.slider === 'boolean') state.slider = s.slider;
       if (['12', '24'].includes(s.clock)) state.clock = s.clock;
     }
@@ -229,7 +223,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible{outline:2px solid 
     try {
       localStorage.setItem(STORE, JSON.stringify({
         bday: state.bday ? fmtInput(state.bday) : null,
-        weekStart: state.weekStart, shape: state.shape, nowShape: state.nowShape, fade: state.fade, fill: state.fill, slider: state.slider, units: state.units, months: state.months, clock: state.clock
+        weekStart: state.weekStart, shape: state.shape, nowShape: state.nowShape, fade: state.fade, fill: state.fill, slider: state.slider, clock: state.clock
       }));
     } catch (e) {}
   }
@@ -287,27 +281,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible{outline:2px solid 
       dayCache = { key, val: { n: nD, s: ds, e: de, mon, months, mRows, start } };
     }
     const dv = dayCache.val;
-    if (state.months === 'frame') {
-      // The 12 months of this calendar year, then only this month's days
-      const M0 = now.getMonth(), msA = [], meA = [];
-      for (let j = 0; j < 12; j++) { msA.push(Math.max(+b, +new Date(Y, j, 1))); meA.push(Math.max(+b + 1, +new Date(Y, j + 1, 1))); }
-      L.push({ key: 'months', ...SPEC.months, n: 12, cur: M0, s: msA, e: meA });
-      const ws0 = +state.weekStart, first = new Date(Y, M0, 1);
-      const start = (Y === by && M0 === b.getMonth()) ? b : first;
-      const nD = dayDiff(start, new Date(Y, M0 + 1, 1));
-      const off = (first.getDay() - ws0 + 7) % 7;
-      const ds = [], de = [], mon = []; let mRows = 4;
-      for (let i = 0; i < nD; i++) {
-        const d = addDays(start, i);
-        ds.push(+d); de.push(+addDays(start, i + 1));
-        const r = Math.floor((d.getDate() - 1 + off) / 7);
-        mon.push({ m: 0, r, c: (d.getDay() - ws0 + 7) % 7 });
-        mRows = Math.max(mRows, r + 1);
-      }
-      L.push({ key: 'mdays', ...SPEC.days, n: nD, cur: Math.min(nD - 1, dayDiff(start, today)), s: ds, e: de, mon, mRows });
-    } else {
-      L.push({ ...dv, key: state.months === 'off' ? 'days' : 'cdays', ...SPEC.days, cur: Math.min(dv.n - 1, dayDiff(dv.start, today)) });
-    }
+    L.push({ ...dv, key: 'days', ...SPEC.days, cur: Math.min(dv.n - 1, dayDiff(dv.start, today)) });
 
     // Hours, minutes, seconds
     const M = now.getMonth(), D = now.getDate(), h = now.getHours(), mi = now.getMinutes();
@@ -390,7 +364,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible{outline:2px solid 
     if (p2 > 0) { ctx.moveTo(x + b * w, y + a * h); ctx.lineTo(x + (b - (b - a) * p2) * w, y + (a + (b - a) * p2) * h); }
     ctx.stroke();
   }
-  const shapeFor = isCur => (isCur && state.nowShape === 'hourglass') ? 'hourglass' : state.shape;
+  const shapeFor = isCur => (isCur && state.nowShape !== 'default') ? state.nowShape : state.shape;
 
   /* ---------- colors ---------- */
   let C = {};
@@ -486,15 +460,8 @@ button:focus-visible,input:focus-visible,.stage:focus-visible{outline:2px solid 
     });
     return { cells, boxes, p };
   }
-  // A single month as a calendar: 7 weekday columns
-  function calLayout(lv, R) {
-    const p = Math.max(0, Math.min(R.w / 7, R.h / lv.mRows));
-    const ox = R.x + (R.w - 7 * p) / 2, oy = R.y + (R.h - lv.mRows * p) / 2;
-    return { cells: lv.mon.map(d => ({ x: ox + (d.c + 0.5) * p, y: oy + (d.r + 0.5) * p, s: p * 0.78 })) };
-  }
   function layoutLevel(L, lv, R, fitR) {
-    if (lv.key === 'cdays') return monthLayout(lv, R, monthArr(lv, fitR));
-    if (lv.key === 'mdays') return calLayout(lv, R);
+    if (lv.key === 'days') return monthLayout(lv, R, monthArr(lv, fitR));
     return { cells: gridCells(lv.n, R, bestCols(lv.n, fitR, lv.cands)) };
   }
   function drawMonthBoxes(lay, alpha) {
@@ -657,8 +624,12 @@ button:focus-visible,input:focus-visible,.stage:focus-visible{outline:2px solid 
     ctx.restore();
   }
 
-  // Each frame is named for the unit it contains
-  const frameLabel = (data, L) => data.L[L + 1].name;
+  // Each frame is labelled with the units it holds and how many of them have fully passed:
+  // whole years lived, whole days of this year, whole hours of today, and so on.
+  function frameLabel(data, li) {
+    const lv = data.L[li], n = li === 0 ? data.k : lv.cur;
+    return n.toLocaleString() + ' ' + (n === 1 ? lv.one : lv.name);
+  }
 
   /* ---------- zoom state ---------- */
   let z = 0, anim = null, lastLevel = -1;
@@ -731,21 +702,14 @@ button:focus-visible,input:focus-visible,.stage:focus-visible{outline:2px solid 
 
   /* ---------- unit slider ---------- */
   const tabsEl = $('tabs'), indicator = $('indicator');
-  let tabBtns = [], tabPos = [], tabNamesKey = '', lastTab = -1, tdrag = null, suppressClick = false;
-  function buildTabs() {
-    const names = levelNames(), key = names.join('|');
-    if (key === tabNamesKey) return;
-    tabNamesKey = key;
-    tabBtns.forEach(bt => bt.remove());
-    tabBtns = names.map((n, i) => {
-      const bt = document.createElement('button');
-      bt.setAttribute('role', 'tab'); bt.textContent = n;
-      bt.addEventListener('click', () => { if (!suppressClick) animateTo(i, 0.3 + 0.14 * Math.abs(i - z), easeInOut); });
-      tabsEl.appendChild(bt);
-      return bt;
-    });
-    lastTab = -1;
-  }
+  let tabPos = [], lastTab = -1, tdrag = null, suppressClick = false;
+  const tabBtns = LEVELS.map((key, i) => {
+    const bt = document.createElement('button');
+    bt.setAttribute('role', 'tab'); bt.textContent = SPEC[key].name;
+    bt.addEventListener('click', () => { if (!suppressClick) animateTo(i, 0.3 + 0.14 * Math.abs(i - z), easeInOut); });
+    tabsEl.appendChild(bt);
+    return bt;
+  });
   function measureTabs() { tabPos = tabBtns.map(bt => ({ x: bt.offsetLeft, w: bt.offsetWidth })); }
   function updateTabs() {
     if (tabsEl.hidden || !tabPos.length || !tabPos[0].w) return;
@@ -789,240 +753,21 @@ button:focus-visible,input:focus-visible,.stage:focus-visible{outline:2px solid 
   /* ---------- text ---------- */
   const setText = (el, v) => { if (el.textContent !== v) el.textContent = v; };
   const ord = n => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
-  const countEl = $('count'), unitEl = $('unitword'), sinceEl = $('since');
+  const countIntEl = $('countInt'), countDecEl = $('countDec'), unitEl = $('unitword'), sinceEl = $('since');
+  const decSep = (() => { try { return new Intl.NumberFormat().formatToParts(1.5).find(q => q.type === 'decimal').value; } catch (e) { return '.'; } })();
+  // Enough decimal places for each unit that the last digit is always visibly ticking, as tenths of a second do
+  const DECIMALS = { years: 8, days: 6, hours: 5, minutes: 3, seconds: 1 };
+  const UNIT_MS = { days: 864e5, hours: 36e5, minutes: 6e4, seconds: 1e3 };
 
-  function monthsLived(b, now) {
-    const at = m => { const y = b.getFullYear(), mo = b.getMonth() + m; return new Date(y, mo, Math.min(b.getDate(), new Date(y, mo + 1, 0).getDate())); };
-    let m = (now.getFullYear() - b.getFullYear()) * 12 + now.getMonth() - b.getMonth();
-    if (at(m) > now) m--;
-    const a = at(m), c = at(m + 1);
-    return m + (now - a) / (c - a);
-  }
   function updateText(level, data, now) {
-    const b = state.bday, t = +now - +b, lv = data.L[level];
-    const totals = {
-      years: data.k + (+now - +data.yS) / (+data.yE - +data.yS),
-      months: monthsLived(b, now),
-      days: t / 864e5, cdays: t / 864e5, mdays: t / 864e5, weeks: t / 6048e5,
-      hours: t / 36e5, minutes: t / 6e4, seconds: t / 1e3
-    };
-    const d = 1;
-    let v = totals[lv.key];
-    setText(countEl, v.toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d }));
+    const lv = data.L[level], d = DECIMALS[lv.key];
+    const v = lv.key === 'years'
+      ? data.k + (+now - +data.yS) / (+data.yE - +data.yS)
+      : (+now - +state.bday) / UNIT_MS[lv.key];
+    const whole = Math.floor(v), frac = Math.min(10 ** d - 1, Math.floor((v - whole) * 10 ** d));
+    setText(countIntEl, whole.toLocaleString());
+    setText(countDecEl, decSep + String(frac).padStart(d, '0'));
     setText(unitEl, lv.word);
-  }
-
-
-  /* ---------- Pool mode: 100 years of one unit at a time, with a lens over now ---------- */
-  function levelNames() {
-    if (state.units === 'pool') return ['Years', 'Months', 'Weeks', 'Days', 'Hours', 'Minutes'];
-    return state.months === 'frame' ? ['Years', 'Months', 'Days', 'Hours', 'Minutes', 'Seconds'] : ['Years', 'Days', 'Hours', 'Minutes', 'Seconds'];
-  }
-  function computePool(now) {
-    const b = state.bday, by = b.getFullYear(), bm = b.getMonth(), bd = b.getDate();
-    let k = now.getFullYear() - by; if (addYears(b, k) > now) k--; k = Math.max(0, k);
-    const yS = addYears(b, k), yE = addYears(b, k + 1);
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const end = addYears(b, 100), nowMs = +now, bMs = +b, ws0 = +state.weekStart;
-    const W0 = addDays(b, -((b.getDay() - ws0 + 7) % 7));
-    const nDays = dayDiff(b, end), dNow = dayDiff(b, today), ci = now.getFullYear() - by;
-    const H = now.getHours(), Mi = now.getMinutes();
-    const lv = (key, N, cur, start) => {
-      const s = Math.max(bMs, +start(cur)), e = +start(cur + 1);
-      return { key, ...SPEC[key], N: Math.max(N, cur + 1), cur, f: Math.max(0, Math.min(1, (nowMs - s) / (e - s))) };
-    };
-    const L = [
-      lv('years', Math.max(100, ci + 1), ci, i => i === 0 ? b : new Date(by + i, 0, 1)),
-      lv('months', 1200, (now.getFullYear() - by) * 12 + now.getMonth() - bm, i => i === 0 ? b : new Date(by, bm + i, 1)),
-      lv('weeks', Math.ceil(dayDiff(W0, end) / 7), Math.floor(dayDiff(W0, today) / 7), i => i === 0 ? b : addDays(W0, 7 * i)),
-      lv('days', nDays, dNow, i => addDays(b, i)),
-      lv('hours', nDays * 24, dNow * 24 + H, i => new Date(by, bm, bd + Math.floor(i / 24), i % 24)),
-      lv('minutes', nDays * 1440, (dNow * 24 + H) * 60 + Mi, i => new Date(by, bm, bd + Math.floor(i / 1440), Math.floor(i / 60) % 24, i % 60)),
-    ];
-    return { L, k, yS, yE, today };
-  }
-  // Lay all units out in reading order, scaled to fit the pool
-  function poolGeom(lv, R) {
-    const N = lv.N;
-    let best = null;
-    const tryC = c => {
-      c = Math.max(1, Math.round(c));
-      const rows = Math.ceil(N / c), p = Math.min(R.w / c, R.h / rows);
-      if (!best || p > best.p) best = { cols: c, rows, p };
-    };
-    if (lv.key === 'years') tryC(10);
-    else { const c0 = Math.sqrt(N * R.w / R.h); for (let d = -3; d <= 3; d++) tryC(c0 + d); }
-    const { cols, rows, p } = best;
-    const ox = R.x + (R.w - cols * p) / 2, oy = R.y + (R.h - rows * p) / 2;
-    const cc = lv.cur % cols, cr = Math.floor(lv.cur / cols);
-    return { cols, rows, p, ox, oy, cc, cr, cx: ox + (cc + 0.5) * p, cy: oy + (cr + 0.5) * p };
-  }
-  const hexA = (h, a) => { const n = parseInt(h.replace('#', ''), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
-  // How dark a unit reads when it is too small to draw as a shape
-  function poolTones() {
-    const inv = state.invert, sh = state.shape, cov = sh === 'heart' ? 0.7 : 1;
-    if (sh === 'cross') return inv ? { past: 0.35, future: 1 } : { past: 0.65, future: 1 };
-    return inv ? { past: 0.18, future: cov } : { past: cov, future: 0.18 };
-  }
-  function poolFade(i, lv) {
-    if (!state.fade || i <= lv.cur) return 1;
-    return 1 - 0.9 * Math.pow(Math.min(1, (i - lv.cur) / Math.max(1, lv.N - lv.cur)), 0.75);
-  }
-  const baseCache = {};
-  function poolBase(li, lv, G) {
-    const key = [W, H, dpr, lv.cur, lv.N, state.shape, state.fill, state.fade, C.ink, C.bg].join('|');
-    const bc = baseCache[li];
-    if (bc && bc.key === key) return bc.cv;
-    const oc = (bc && bc.cv) || document.createElement('canvas');
-    oc.width = Math.round(W * dpr); oc.height = Math.round(H * dpr);
-    const octx = oc.getContext('2d');
-    octx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    octx.clearRect(0, 0, W, H);
-    const prev = ctx; ctx = octx;
-    try { renderBase(lv, G); } finally { ctx = prev; }
-    baseCache[li] = { key, cv: oc };
-    return oc;
-  }
-  function renderBase(lv, G) {
-    const { cols, rows, p, ox, oy, cc, cr } = G, N = lv.N, cur = lv.cur, tone = poolTones();
-    if (p >= 7) {
-      for (let i = 0; i < N; i++) {
-        if (i === cur) continue;
-        drawShape(ox + (i % cols + 0.5) * p, oy + (Math.floor(i / cols) + 0.5) * p, p * 0.78, i < cur ? 1 : 0, false, poolFade(i, lv), 0);
-      }
-    } else if (p >= 2.5) {
-      ctx.fillStyle = C.ink;
-      const s = p * 0.78, o = (p - s) / 2;
-      for (let i = 0; i < N; i++) {
-        if (i === cur) continue;
-        ctx.globalAlpha = (i < cur ? tone.past : tone.future) * poolFade(i, lv);
-        ctx.fillRect(ox + (i % cols) * p + o, oy + Math.floor(i / cols) * p + o, s, s);
-      }
-    } else {
-      // Too many to draw one by one: past and future as regions in reading order
-      ctx.fillStyle = C.ink;
-      const rowsFull = Math.floor(N / cols), lastN = N % cols, wAll = cols * p;
-      const box = (x, y, w, h) => { if (w > 0 && h > 0) ctx.fillRect(x, y, w, h); };
-      ctx.globalAlpha = tone.past;
-      box(ox, oy, wAll, cr * p); box(ox, oy + cr * p, cc * p, p);
-      ctx.fillStyle = futureStyle(G, 1); ctx.globalAlpha = 1;
-      box(ox + (cc + 1) * p, oy + cr * p, (cols - cc - 1) * p, p);
-      box(ox, oy + (cr + 1) * p, wAll, (rowsFull - cr - 1) * p);
-      if (lastN && rowsFull > cr) box(ox, oy + rowsFull * p, lastN * p, p);
-    }
-    ctx.globalAlpha = 1;
-  }
-  // The lens magnifies units up to the size of the Years grid, and is on whenever units are smaller
-  const lensAlpha = (G, PMy) => 1 - smooth((G.p / PMy - 0.55) / 0.3);
-  // Magnifying glass: an evenly magnified centre, a band near the edge where units bend and shrink,
-  // and a rim where position and scale return to 1:1, so the lens has no visible edge.
-  // Built in display space as q(D) = base pixels per display pixel, then integrated.
-  function makeLens(M, rL) {
-    const n = 256, Rf = 0.55 * rL, Rt = 0.7 * rL, Rm = 0.84 * rL;
-    const A = D => D < Rf ? 1 / M : D < Rt ? (1 - smooth((D - Rf) / (Rt - Rf))) / M : D < Rm ? 0 : smooth((D - Rm) / (rL - Rm));
-    const B = D => D < Rf ? 0 : D < Rt ? smooth((D - Rf) / (Rt - Rf)) : D < Rm ? 1 : 1 - smooth((D - Rm) / (rL - Rm));
-    let IA = 0, IB = 0;
-    for (let k = 0; k < n; k++) {
-      const D0 = rL * k / n, D1 = rL * (k + 1) / n, dD = D1 - D0;
-      IA += (A(D0) + A(D1)) / 2 * dD; IB += (B(D0) + B(D1)) / 2 * dD;
-    }
-    const qmax = Math.max(0.05, (rL - IA) / IB);
-    const Ds = [0], ds = [0], qs = [A(0) + qmax * B(0)];
-    for (let k = 1; k <= n; k++) {
-      const D = rL * k / n, q = A(D) + qmax * B(D);
-      Ds.push(D); qs.push(q); ds.push(ds[k - 1] + (qs[k - 1] + q) / 2 * (rL / n));
-    }
-    const at = d => {
-      let lo = 0, hi = n;
-      while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (ds[mid] <= d) lo = mid; else hi = mid; }
-      const u = ds[hi] > ds[lo] ? (d - ds[lo]) / (ds[hi] - ds[lo]) : 0;
-      return { D: lerp(Ds[lo], Ds[hi], u), q: lerp(qs[lo], qs[hi], u) };
-    };
-    return {
-      M, Ds, ds, qs,
-      g: d => d >= ds[n] ? d : at(d).D,
-      gp: d => d >= ds[n] ? 1 : 1 / at(d).q,
-    };
-  }
-  function futureStyle(G, alpha) {
-    const tone = poolTones();
-    if (!state.fade) return hexA(C.ink, tone.future * alpha);
-    const g = ctx.createLinearGradient(0, G.oy + G.cr * G.p, 0, G.oy + G.rows * G.p);
-    for (let s = 0; s <= 8; s++) { const u = s / 8; g.addColorStop(u, hexA(C.ink, alpha * tone.future * (1 - 0.9 * Math.pow(u, 0.75)))); }
-    return g;
-  }
-  function drawLens(lv, G, M, rL, alpha, pulse) {
-    if (alpha <= 0.01 || M < 1.5) return;
-    const { cx, cy, p } = G, tone = poolTones(), lens = makeLens(M, rL);
-    // Units are drawn out to where they shrink below ~1.5px; past that the plain pool shows through
-    let dThr = rL, Dthr = rL, Dclr = 0;
-    for (let k = 0; k < lens.Ds.length; k++) {
-      const sz = p / lens.qs[k];
-      if (!Dclr && sz < 6) Dclr = lens.Ds[k];
-      if (sz < 1.5) { Dthr = lens.Ds[k]; dThr = lens.ds[k]; break; }
-    }
-    if (!Dclr) Dclr = Dthr;
-    ctx.save();
-    ctx.beginPath(); ctx.arc(cx, cy, Dthr, 0, Math.PI * 2); ctx.clip();
-    ctx.globalAlpha = alpha; ctx.fillStyle = C.bg; ctx.fillRect(cx - Dthr, cy - Dthr, 2 * Dthr, 2 * Dthr); ctx.globalAlpha = 1;
-    if (Dthr < rL - 0.5) {
-      // clear at the centre, shading into the pool's own tone at the edge, so the lens has no rim
-      const ramp = toneA => {
-        const gr = ctx.createRadialGradient(cx, cy, Math.min(Dclr, Dthr * 0.55), cx, cy, Dthr);
-        gr.addColorStop(0, hexA(C.ink, 0)); gr.addColorStop(0.6, hexA(C.ink, toneA * alpha * 0.45)); gr.addColorStop(1, hexA(C.ink, toneA * alpha));
-        return gr;
-      };
-      ctx.fillStyle = ramp(tone.past); ctx.fillRect(cx - Dthr, cy - Dthr, 2 * Dthr, Dthr);
-      ctx.fillStyle = ramp(tone.future); ctx.fillRect(cx - Dthr, cy, 2 * Dthr, Dthr);
-    }
-    const m = Math.ceil(dThr / p) + 1;
-    for (let dr = -m; dr <= m; dr++) {
-      const row = G.cr + dr;
-      if (row < 0 || row >= G.rows) continue;
-      for (let dc = -m; dc <= m; dc++) {
-        const col = G.cc + dc;
-        if (col < 0 || col >= G.cols) continue;
-        const i = row * G.cols + col;
-        if (i >= lv.N) continue;
-        const bx = dc * p, by = dr * p, d = Math.hypot(bx, by);
-        if (d > dThr + p * 0.5) continue;
-        const k = d < 1e-6 ? M : lens.g(d) / d, kr = d < 1e-6 ? M : lens.gp(d);
-        const x = cx + bx * k, y = cy + by * k, s = p * 0.78 * Math.min(k, kr);
-        const isCur = i === lv.cur, a = poolFade(i, lv) * alpha;
-        if (s >= 6 || isCur) drawShape(x, y, s, i < lv.cur ? 1 : isCur ? lv.f : 0, isCur, a, isCur ? pulse : 0);
-        else { ctx.globalAlpha = a * (i < lv.cur ? tone.past : tone.future); ctx.fillStyle = C.ink; ctx.fillRect(x - s / 2, y - s / 2, s, s); ctx.globalAlpha = 1; }
-      }
-    }
-    ctx.restore();
-  }
-  const smooth = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
-  function drawPool(data, k, t, b) {
-    const O = outerRect();
-    drawMorph(O, O, 1, 0, 0, data.L[Math.min(data.L.length - 1, Math.round(k + t))].name);
-    const R = rootInner(8);
-    const rL = Math.max(90, Math.min(190, Math.min(R.w, R.h) * 0.46));
-    const lvA = data.L[k], GA = poolGeom(lvA, R);
-    const PMy = poolGeom(data.L[0], R).p;
-    const lvB = t > 0 ? data.L[k + 1] : null, GB = lvB ? poolGeom(lvB, R) : null;
-    ctx.save();
-    ctx.beginPath(); ctx.rect(O.x + 1, O.y + 1, O.w - 2, O.h - 2); ctx.clip();
-    // The whole pool, cross-fading as units break apart (right) or merge (left)
-    const blit = (cvs, a) => { if (a > 0.01) { ctx.globalAlpha = a; ctx.drawImage(cvs, 0, 0, W, H); ctx.globalAlpha = 1; } };
-    blit(poolBase(k, lvA, GA), 1 - t);
-    if (lvB) blit(poolBase(k + 1, lvB, GB), t);
-    const pA = t < 0.5 ? b * (1 - 2 * t) : 0, pB = t >= 0.5 ? b * (2 * t - 1) : 0;
-    drawShape(GA.cx, GA.cy, GA.p * 0.78, lvA.f, true, 1 - t, pA);
-    if (lvB) drawShape(GB.cx, GB.cy, GB.p * 0.78, lvB.f, true, t, pB);
-    // Magnifying lens centred exactly over now (it may run past the edge of the pool)
-    const la = lvB ? lerp(lensAlpha(GA, PMy), lensAlpha(GB, PMy), t) : lensAlpha(GA, PMy);
-    if (la > 0.01) {
-      const Z = lvB ? Math.sqrt(lvB.N / lvA.N) : 1;
-      const cx = lvB ? lerp(GA.cx, GB.cx, t) : GA.cx, cy = lvB ? lerp(GA.cy, GB.cy, t) : GA.cy;
-      // zooming: the current units swell through the lens while the next ones grow in
-      drawLens(lvA, { ...GA, cx, cy }, (PMy / GA.p) * (lvB ? lerp(1, Z, t) : 1), rL, la * (1 - t), pA);
-      if (lvB) drawLens(lvB, { ...GB, cx, cy }, (PMy / GB.p) * lerp(1 / Z, 1, t), rL, la * t, pB);
-    }
-    ctx.restore();
   }
 
   /* ---------- frame loop ---------- */
@@ -1040,20 +785,11 @@ button:focus-visible,input:focus-visible,.stage:focus-visible{outline:2px solid 
     if (!state.bday || W < 10) return;
     const now = new Date();
     if (state.bday > now) return;
-    const data = state.units === 'pool' ? computePool(now) : compute(now);
+    const data = compute(now);
     const nowMs = +now;
     fadeNow = nowMs; fadeEnd = +addYears(state.bday, 100);
     const b = beat();
-    if (state.units === 'pool') {
-      MAXZ = data.L.length - 1; z = clampZ(z);
-      const pk = Math.min(MAXZ, Math.floor(z + 1e-6));
-      drawPool(data, pk, pk >= MAXZ ? 0 : Math.max(0, z - pk), b);
-      updateText(Math.round(z), data, now);
-      return;
-    }
     const p = chooseP(data);
-    MAXZ = data.L.length - 1;
-    z = clampZ(z);
 
     let k = Math.floor(z + 1e-6);
     if (k > MAXZ) k = MAXZ;
@@ -1061,7 +797,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible{outline:2px solid 
 
     // Outer levels: streams above and below, current unit as a frame
     const O = outerRect();
-    drawMorph(O, O, 1, 0, 0, 'Years');
+    drawMorph(O, O, 1, 0, 0, frameLabel(data, 0));
     let R = rootInner(p);
     for (let L = 0; L < k; L++) {
       const lv = data.L[L], fl = frameLayout(lv, R, p);
@@ -1069,7 +805,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible{outline:2px solid 
         const c = fl.cells[i];
         drawShape(c.x, c.y, c.s, fillAt(lv, i, nowMs), false, fadeAlpha(i, lv.cur, lv), 0);
       }
-      drawMorph(fl.F, fl.F, 1, fillAt(lv, lv.cur, nowMs), 0, frameLabel(data, L));
+      drawMorph(fl.F, fl.F, 1, fillAt(lv, lv.cur, nowMs), 0, frameLabel(data, L + 1));
       R = fl.inner;
     }
 
@@ -1090,7 +826,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible{outline:2px solid 
     if (t === 0) drawShape(cc.x, cc.y, cc.s, fCur, true, 1, b);
     else {
       const B = { x: cc.x - cc.s / 2, y: cc.y - cc.s / 2, w: cc.s, h: cc.s };
-      drawMorph(B, fl.F, t, fCur, pulseK, frameLabel(data, k));
+      drawMorph(B, fl.F, t, fCur, pulseK, frameLabel(data, k + 1));
       // Next level grows out of the current unit
       const ch = data.L[k + 1];
       const Rc = lerpRect(B, fl.inner, t);
@@ -1129,19 +865,17 @@ button:focus-visible,input:focus-visible,.stage:focus-visible{outline:2px solid 
       const btn = e.target.closest('button');
       if (!btn) return;
       const setting = seg.dataset.setting, val = btn.dataset.value;
-      if (btn.disabled) return;
-      if ((setting === 'units' || setting === 'months') && state[setting] !== val) {
-        // keep the same unit in view when the set of levels changes
-        const name = levelNames()[Math.round(z)];
-        state[setting] = val;
-        const nw = levelNames();
-        let idx = nw.indexOf(name);
-        if (idx < 0) idx = name === 'Weeks' ? nw.indexOf('Days') : name === 'Seconds' ? nw.length - 1 : Math.min(Math.round(z), nw.length - 1);
-        MAXZ = nw.length - 1; z = idx; anim = null;
-      }
       state[setting] = val;
       save(); syncUI();
     });
+  });
+  // Week start: step through the seven days from whichever one is showing, wrapping round
+  const weekStartEl = $('weekStart');
+  const stepWeekStart = d => { state.weekStart = String((+state.weekStart + d + 7) % 7); save(); syncUI(); };
+  weekStartEl.addEventListener('click', e => { const bt = e.target.closest('button'); if (bt) stepWeekStart(+bt.dataset.step); });
+  weekStartEl.addEventListener('keydown', e => {
+    const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key];
+    if (d) { e.preventDefault(); e.stopPropagation(); stepWeekStart(d); }
   });
   $('fade').addEventListener('click', () => { state.fade = !state.fade; save(); syncUI(); });
   $('slider').addEventListener('click', () => { state.slider = !state.slider; save(); syncUI(); });
@@ -1169,9 +903,10 @@ button:focus-visible,input:focus-visible,.stage:focus-visible{outline:2px solid 
     $('slider').setAttribute('aria-checked', state.slider ? 'true' : 'false');
     tabsEl.hidden = !state.slider;
     document.body.classList.toggle('has-tabs', state.slider);
-    buildTabs();
+    $('weekStartValue').textContent = WEEKDAYS[+state.weekStart];
+    weekStartEl.setAttribute('aria-valuenow', state.weekStart);
+    weekStartEl.setAttribute('aria-valuetext', WEEKDAYS[+state.weekStart]);
     requestAnimationFrame(measureTabs);
-    document.querySelectorAll('.seg[data-setting="months"] button').forEach(bt => { bt.disabled = state.units === 'pool'; });
     if (state.bday) {
       bdayInput.value = fmtInput(state.bday);
       setupEl.hidden = true;
@@ -1179,7 +914,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible{outline:2px solid 
     } else {
       setupEl.hidden = false;
       sinceEl.textContent = 'Set your birthday to begin';
-      countEl.textContent = '0';
+      countIntEl.textContent = '0'; countDecEl.textContent = '';
     }
   }
 

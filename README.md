@@ -4,16 +4,17 @@ See the time you've been alive, from years down to the current second.
 
 **Live:** https://time-alive.a-horde-o-bees.workers.dev
 
-## Views
+## The view
 
-- **Frames:** each larger unit becomes a frame around the next smaller one. Earlier time flows above each frame and later time below. Years can open into a calendar of the current year, a Months frame, or a plain block of days.
-- **Pool:** 100 years of a single unit fills the screen, from years down to minutes. A magnifying lens sits over now, so you can see the current unit even when units are too small to make out.
+Each larger unit becomes a frame around the next smaller one: years, days, hours, minutes, seconds. Earlier time flows above each frame and later time below. Days are laid out as a calendar of the current year. Each frame's label counts the whole units passed inside it, such as "41 Years", "127 Days" or "3 Hours".
+
+The number at the top is your total time lived in the unit on screen, with enough decimal places that the last digit is always ticking.
 
 ## Using it
 
 Swipe left or right, use the unit slider, or press the arrow keys to move between units. Faster swipes move faster.
 
-Settings are in the ⋯ menu: birthday, week start day, time units (Frames or Pool), months (Calendar, Frame or Off), shape (Box, Heart or Cross-off), now shape, fill (Draining or Filling), fade the future, and the unit slider.
+Settings are in the ⋯ menu: birthday, week start day (any of the seven), shape (Box or Cross-off), now shape (Default, Heart or Hourglass), fill (Draining or Filling), fade the future, and the unit slider.
 
 ## How it's built
 
