@@ -1038,9 +1038,9 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   const clampZ = v => Math.max(0, Math.min(MAXZ, v));
   function animateTo(target, dur, ease = easeOut) {
     target = clampZ(target);
-    // With Motion reduced the picture simply switches to the new unit: no zoom and no fade. Between
-    // Hours, Minutes and Seconds nothing moves, only frame lines change, so that step runs as normal.
-    if (!motionOn() && !(z >= CLOCK_Z && target >= CLOCK_Z)) { anim = null; z = Math.round(target); return; }
+    // With Motion reduced the picture simply switches to the new unit: no zoom, no fade, no passing
+    // through the units in between.
+    if (!motionOn()) { anim = null; z = Math.round(target); return; }
     if (Math.abs(target - z) < 0.001) { z = target; anim = null; return; }
     anim = { from: z, to: target, t0: performance.now(), dur: Math.max(60, dur * 1000), ease };
   }
@@ -1083,8 +1083,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       return;
     }
     drag.zv = clampZ(drag.z0 - dx / (W * 0.55));
-    if (motionOn()) z = drag.zv;
-    else if (drag.z0 >= CLOCK_Z) z = Math.max(CLOCK_Z, drag.zv);
+    if (motionOn()) z = drag.zv;                          // with Motion reduced the picture waits for the release
     drag.samples.push({ t: performance.now(), z: drag.zv });
     if (drag.samples.length > 12) drag.samples.shift();
   });
@@ -1142,14 +1141,14 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     if (!tdrag || tdrag.id !== e.pointerId) return;
     const dx = e.clientX - tdrag.x0, dy = e.clientY - tdrag.y0;
     if (!tdrag.active) {
-      if ((motionOn() || z >= CLOCK_Z) && Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) {
+      if (motionOn() && Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) {
         tdrag.active = true; anim = null; tdrag.x0 = e.clientX; tdrag.z0 = z;
         try { tabsEl.setPointerCapture(e.pointerId); } catch (_) {}
       }
       return;
     }
     tdrag.zv = clampZ(tdrag.z0 + dx / (tabPos.length ? tabPos[0].w : 60));
-    z = motionOn() ? tdrag.zv : Math.max(CLOCK_Z, tdrag.zv);     // with Motion reduced, only the clock's own tabs follow the drag
+    z = tdrag.zv;
     tdrag.samples.push({ t: performance.now(), z: tdrag.zv });
     if (tdrag.samples.length > 12) tdrag.samples.shift();
   });
