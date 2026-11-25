@@ -10,7 +10,7 @@ Each larger unit becomes a frame around the next smaller one. Earlier time flows
 
 - **Years:** a box for each year of your life, running from one birthday to the next, so the boxes passed equal your age.
 - **Days:** the days of your current year of life. The month you are in opens into a calendar, with each week starting under its own weekday. Every other month is a labelled row of its days, earlier months above and later months below.
-- **Hours, Minutes and Seconds:** today as three circular frames, one inside the next. The 24 hours run around the outside with midnight at the top, this hour's 60 minutes sit inside them, and this minute's seconds are 60 squares of sand in an hourglass that turns over every minute. All three stay on screen; moving between the Hours, Minutes and Seconds tabs gives the chosen unit a little more room. The hourglass only changes size between Minutes and Seconds.
+- **Hours, Minutes and Seconds:** today as three circular frames, one inside the next. The 24 hours run around the outside with midnight at the top, this hour's 60 minutes sit inside them, and this minute's seconds are 60 squares of sand in an hourglass that turns over every minute. The hourglass outline is itself the Seconds frame. All three stay on screen; moving between the Hours, Minutes and Seconds tabs gives the chosen unit a little more room. The hourglass only changes size between Minutes and Seconds.
 
 On every screen, the frame of the unit you have selected is drawn in the full frame line with a dark label. Every other frame drops back to the light line used round a month.
 
@@ -20,7 +20,7 @@ The number at the top is your total time lived in the unit on screen, with decim
 
 Swipe left or right, use the unit slider, or press the arrow keys to move between units. Faster swipes move faster.
 
-Settings are in the ⋯ menu: birthday, week start day (any of the seven), shape (Box or Cross-off), now shape (Default, Heart or Hourglass), fill (Draining or Filling), fade the future, appearance (Auto, Light or Dark), colours (Default, Complementary or Custom, with a main colour and a now colour), motion, and the unit slider. An About section at the bottom links to the privacy policy. Shape and now shape apply to the boxes on the Years and Days screens, not to the rings.
+Settings are in the ⋯ menu: birthday, week start day (any of the seven), face (Default, Analog or Digital), shape (Box or Cross-off), now shape (Default, Heart or Hourglass), fill (Draining or Filling), fade the future, appearance (Auto, Light or Dark), colours (Default, Complementary or Custom, with a main colour and a now colour), motion, and the unit slider. An About section at the bottom links to the privacy policy. Shape and now shape apply to the boxes on the Years and Days screens, not to the rings.
 
 ## Design notes
 
@@ -36,7 +36,11 @@ Settings are in the ⋯ menu: birthday, week start day (any of the seven), shape
 
 **Motion follows the device until you choose.** The Motion switch starts out matching the device's reduce-motion setting, which exists for people who feel ill from zooming and sliding. With motion off, changing unit fades the picture out and back in, a swipe changes the unit when you let go without tracking your finger, the pulse stops, and the sand fades from where it was to where it belongs. The switch overrides the device in either direction.
 
-**The sand is a replayed simulation, not live physics.** The hourglass runs a simple falling-sand rule once for a whole minute when the page loads (a square falls if it can, otherwise rolls toward lower ground) and then plays the result back against the clock, so it always shows the right second however the page was opened.
+**Three faces for today.** Default is the rings with the hourglass and labelled frames. Analog and Digital swap the hourglass for a third ring of seconds and put a clock in the middle: a twelve-hour dial whose red second hand ticks to the current second's box, or the time in digits. The two clock faces carry no labels or inner frames, so their rings sit closer together.
+
+**The sand is a replayed simulation, not live physics.** The hourglass runs one rule for a whole minute when the page loads and then plays the result back against the clock, so it always shows the right second however the page was opened. The rule: a square falls straight down and rests if it has three under it (the one below and the two diagonally below, with the glass counting as support); otherwise it tumbles into the open diagonal and tries again. That builds a pyramid at the bottom and leaves a matching dip at the top. There is no randomness; squares take turns going left and right. The glass is 9 squares across and 10 rows deep in each bulb, one row more than 60 squares need, so the top row stays clear for the Seconds label.
+
+**One corner radius.** The Years and Days frames, the unit slider and the hourglass share a small corner radius (8 px, a little less on the slider's inner pill and the glass's tightest corners).
 
 ## How it's built
 

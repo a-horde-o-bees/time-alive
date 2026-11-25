@@ -55,12 +55,12 @@ main{max-width:var(--maxw);margin:0 auto;padding:14px max(16px,env(safe-area-ins
   touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
 .stage:active{cursor:grabbing}
 .tabs{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--surface);
-  border:1px solid var(--line);border-radius:14px;padding:4px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+  border:1px solid var(--line);border-radius:10px;padding:4px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .tabs[hidden]{display:none}
 .tabs button{position:relative;z-index:1;appearance:none;background:none;border:0;padding:10px 0;font:inherit;min-width:0;
   font-size:.82rem;font-weight:500;color:var(--muted);cursor:pointer;border-radius:10px;transition:color .15s}
 .tabs button[aria-selected="true"]{color:var(--bg)}
-.indicator{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:10px;background:var(--ink);will-change:transform,width}
+.indicator{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:7px;background:var(--ink);will-change:transform,width}
 body.has-tabs .stage{height:clamp(320px,calc(100svh - 270px),740px)}
 canvas{display:block;width:100%;height:100%}
 .hint{color:var(--muted);font-size:.88rem;margin:10px 2px 0;text-align:center}
@@ -178,6 +178,14 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       </div>
     </div>
     <div class="field">
+      <span class="label" id="faceLabel">Face<small>How today’s hours, minutes and seconds are shown</small></span>
+      <div class="seg" data-setting="face" role="group" aria-labelledby="faceLabel">
+        <button data-value="default">Default</button>
+        <button data-value="analog">Analog</button>
+        <button data-value="digital">Digital</button>
+      </div>
+    </div>
+    <div class="field">
       <span class="label" id="shLabel">Shape</span>
       <div class="seg" data-setting="shape" role="group" aria-labelledby="shLabel">
         <button data-value="box">Box</button>
@@ -266,7 +274,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
 
   /* ---------- state ---------- */
   const prefers12 = (() => { try { return new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12 === true; } catch (e) { return false; } })();
-  const state = { bday: null, weekStart: '0', shape: 'box', nowShape: 'default', fill: 'draining', slider: true, fade: false, motion: null, theme: 'auto', colors: 'default', baseHue: 277, accentHue: 16, clock: prefers12 ? '12' : '24' };
+  const state = { bday: null, weekStart: '0', face: 'default', shape: 'box', nowShape: 'default', fill: 'draining', slider: true, fade: false, motion: null, theme: 'auto', colors: 'default', baseHue: 277, accentHue: 16, clock: prefers12 ? '12' : '24' };
   // Motion follows the device's reduce-motion setting until the Motion switch is used (null = follow it).
   // With motion off, screens and sand fade from one state to the next and nothing zooms, rolls or pulses.
   const motionOn = () => state.motion === null ? !reduceMQ.matches : state.motion;
@@ -278,6 +286,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       const s = JSON.parse(raw);
       if (s.bday) state.bday = parseDate(s.bday);
       if (/^[0-6]$/.test(s.weekStart)) state.weekStart = s.weekStart;
+      if (['default', 'analog', 'digital'].includes(s.face)) state.face = s.face;
       if (['box', 'cross'].includes(s.shape)) state.shape = s.shape;
       if (['default', 'heart', 'hourglass'].includes(s.nowShape)) state.nowShape = s.nowShape;
       // Saves from when Heart was a shape for every unit: keep it on the current one
@@ -296,7 +305,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     try {
       localStorage.setItem(STORE, JSON.stringify({
         bday: state.bday ? fmtInput(state.bday) : null,
-        weekStart: state.weekStart, shape: state.shape, nowShape: state.nowShape, fade: state.fade, fill: state.fill, slider: state.slider, motion: state.motion, theme: state.theme, colors: state.colors, baseHue: state.baseHue, accentHue: state.accentHue, clock: state.clock
+        weekStart: state.weekStart, face: state.face, shape: state.shape, nowShape: state.nowShape, fade: state.fade, fill: state.fill, slider: state.slider, motion: state.motion, theme: state.theme, colors: state.colors, baseHue: state.baseHue, accentHue: state.accentHue, clock: state.clock
       }));
     } catch (e) {}
   }
@@ -566,7 +575,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const cells = lv.day.map(pos);
     const rows = [];
     G.forEach((gr, gi) => { if (gi !== cg) rows.push({ label: gr.label, y: rowY(gi) }); });
-    return { cells, days: { F, fs, r: 8 * k, label: cur.label, rows, x: R.x + 1, ghosts: lv.ghosts.map(pos) } };
+    return { cells, days: { F, fs, r: 6 * k, label: cur.label, rows, x: R.x + 1, ghosts: lv.ghosts.map(pos) } };
   }
   function layoutLevel(L, lv, R, fitR) {
     if (lv.key === 'days') return daysLayout(lv, R);
@@ -599,6 +608,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   }
 
   /* ---------- hours and minutes as rings, seconds as an hourglass ---------- */
+  const FRAME_R = 8;                                      // corner radius shared by the frames and the hourglass
   const TAU = Math.PI * 2, K24 = TAU / 24 * 0.7, K60 = TAU / 60 * 0.76;  // ring cell size as a share of ring radius
   const clamp01 = v => Math.max(0, Math.min(1, v));
   function rrPath(x, y, w, h, r) {
@@ -637,56 +647,50 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   }
 
   // Sixty squares of sand, simulated once for a whole minute and replayed against the clock.
-  // Each bulb is a triangle of cells, row 0 at the neck, row r holding columns -r..r.
-  const SROWS = 8, SSTEP = 0.1, SROLL = 0.13;             // seconds per settling step in the top, per roll in the bottom
-  const sandValid = (r, c) => r >= 0 && r < SROWS && Math.abs(c) <= r;
+  // Each bulb is SHW columns either side of centre and SROWS rows deep. Row 0 is at the neck; rows widen
+  // by one column a side until they reach the chamber, then stay 2 * SHW + 1 wide. Ten rows hold 70
+  // squares, which leaves the top row free so the frame label never sits over sand.
+  const SHW = 4, SROWS = 10, SSTEP = 0.1, SROLL = 0.13;   // seconds per settling step in the top, per tumble in the bottom
+  const sandValid = (r, c) => r >= 0 && r < SROWS && Math.abs(c) <= Math.min(r, SHW);
   const sandKey = (r, c) => r * 64 + c + 32;
   const SAND = (() => {
-    const sgn = Math.sign, cap = c => SROWS - Math.abs(c);
-    // Bottom bulb: each second one square lands on the centre column, then rolls outward toward lower
-    // ground. It may cross one flat step if there is a drop beyond it, which keeps the heap shallow.
-    const h = {}, drops = [];
-    for (let c = -SROWS; c <= SROWS; c++) h[c] = 0;
+    // Bottom bulb: a square falls straight down and rests if it has three under it: the one below and
+    // the two diagonally below, with the glass and the floor counting as support. If a diagonal is open
+    // it tumbles into it and tries again. The result is a pyramid until the heap reaches the glass.
+    const B = new Set(), drops = [];
+    const held = (r, c) => !sandValid(r, c) || B.has(sandKey(r, c));
     for (let k = 0; k < 60; k++) {
-      let c = 0, L = h[0];
-      const fallTo = SROWS - 1 - L, rolls = [];
+      let r = 0, c = 0, fallTo = -1;
+      const rolls = [];
       for (;;) {
-        const dirs = c === 0 ? (k % 2 ? [1, -1] : [-1, 1]) : [sgn(c)];
-        let moved = false;
-        for (const d of dirs) {
-          const n = c + d, n2 = c + 2 * d;
-          if (Math.abs(n) >= SROWS) continue;
-          if (h[n] < L) { c = n; while (L > h[n]) { L--; rolls.push([SROWS - 1 - L, c]); } moved = true; break; }
-          if (h[n] === L && L < cap(n) && Math.abs(n2) < SROWS && h[n2] < L && L <= cap(n2)) { c = n; rolls.push([SROWS - 1 - L, c]); moved = true; break; }
-        }
-        if (!moved) break;
+        while (sandValid(r + 1, c) && !B.has(sandKey(r + 1, c))) { r++; if (fallTo >= 0) rolls.push([r, c]); }
+        if (fallTo < 0) fallTo = r;
+        if (r === SROWS - 1) break;
+        const open = (k % 2 ? [1, -1] : [-1, 1]).filter(d => !held(r + 1, c + d));
+        if (!open.length) break;
+        r++; c += open[0]; rolls.push([r, c]);
       }
-      h[c]++;
-      drops.push({ rest: [SROWS - 1 - L, c], fallTo, rolls });
+      B.add(sandKey(r, c));
+      drops.push({ rest: [r, c], fallTo, rolls });
     }
     // Top bulb: starts as the finished heap turned over, then loses the square at the neck every second.
-    // Squares fall straight down when they can, and the top square of a column rolls inward the same way.
+    // The same rule upside down: a square drops if the space below is free, otherwise into a free diagonal.
     const T = new Map();
     drops.forEach((d, id) => T.set(sandKey(d.rest[0], -d.rest[1]), { id, r: d.rest[0], c: -d.rest[1] }));
-    const firstFree = c => { let r = Math.abs(c); while (r < SROWS && T.has(sandKey(r, c))) r++; return r; };
     const step = it => {
-      const moves = [], done = new Set();
-      const move = (sq, r, c) => {
-        T.delete(sandKey(sq.r, sq.c)); moves.push({ id: sq.id, it, from: [sq.r, sq.c], to: [r, c] });
-        sq.r = r; sq.c = c; T.set(sandKey(r, c), sq); done.add(sq.id);
-      };
-      for (let r = 1; r < SROWS; r++) for (let c = -r; c <= r; c++) {
-        const sq = T.get(sandKey(r, c));
-        if (sq && sandValid(r - 1, c) && !T.has(sandKey(r - 1, c))) move(sq, r - 1, c);
-      }
-      for (let a = 1; a < SROWS; a++) for (const c of (it % 2 ? [a, -a] : [-a, a])) {
-        let R = SROWS - 1; while (R >= a && !T.has(sandKey(R, c))) R--;
-        if (R < a) continue;
-        const sq = T.get(sandKey(R, c));
-        if (done.has(sq.id) || (sandValid(R - 1, c) && !T.has(sandKey(R - 1, c)))) continue;
-        const n = c - sgn(c), free = firstFree(n);
-        if (free < R && !T.has(sandKey(R - 1, n))) move(sq, R - 1, n);
-        else if (free === R && n !== 0 && firstFree(n - sgn(n)) < R) move(sq, R, n);
+      const moves = [];
+      for (let r = 1; r < SROWS; r++) {
+        const w = Math.min(r, SHW);
+        for (let j = 0; j <= 2 * w; j++) {
+          const c = (j % 2 ? 1 : -1) * Math.ceil(j / 2) * (it % 2 ? 1 : -1);    // centre outward, alternating the first side
+          const sq = T.get(sandKey(r, c));
+          if (!sq) continue;
+          const sides = c === 0 ? (it % 2 ? [1, -1] : [-1, 1]) : [-Math.sign(c), Math.sign(c)];
+          const d = [0, ...sides].find(d => sandValid(r - 1, c + d) && !T.has(sandKey(r - 1, c + d)));
+          if (d === undefined) continue;
+          T.delete(sandKey(r, c)); moves.push({ id: sq.id, it, from: [r, c], to: [r - 1, c + d] });
+          sq.r = r - 1; sq.c = c + d; T.set(sandKey(sq.r, sq.c), sq);
+        }
       }
       return moves;
     };
@@ -705,10 +709,30 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     return { drops, seconds };
   })();
 
+  // A closed outline through pts with each vertex rounded to its own radius
+  function roundedPath(pts, radii) {
+    const n = pts.length;
+    ctx.beginPath(); ctx.moveTo((pts[n - 1][0] + pts[0][0]) / 2, (pts[n - 1][1] + pts[0][1]) / 2);
+    for (let i = 0; i < n; i++) { const q = pts[(i + 1) % n]; ctx.arcTo(pts[i][0], pts[i][1], q[0], q[1], radii[i]); }
+    ctx.closePath();
+  }
+  // A frame label set level into a frame's top edge at (x, y)
+  function edgeLabel(x, y, text, strong, A, fs) {
+    if (fs < 6.5 || A <= 0.01) return;
+    ctx.save();
+    ctx.font = `500 ${fs}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const tw = ctx.measureText(text).width;
+    ctx.globalAlpha = A; ctx.fillStyle = C.bg; ctx.fillRect(x - tw / 2 - 4, y - fs * 0.62, tw + 8, fs * 1.24);
+    ctx.fillStyle = strong ? C.ink : C.muted; ctx.fillText(text, x, y + 0.5);
+    ctx.restore();
+  }
+
+  // The hourglass is the Seconds frame: its outline carries the label and, like every frame, is drawn
+  // in the full line when Seconds is selected (strong = 1) and the light month line otherwise.
   // time: seconds into the current minute. One square drops each second; in second 59 the glass turns over.
-  function drawHourglass(cx, cy, room, time, A) {
+  function drawHourglass(cx, cy, room, time, A, strong) {
     const PADK = 0.4, NECKK = 0.6;
-    const cs = room / Math.hypot(SROWS - 0.5 + PADK, NECKK / 2 + SROWS + PADK), s = cs * 0.8;
+    const cs = room / Math.hypot(SHW + 0.5 + PADK, NECKK / 2 + SROWS + PADK), s = cs * 0.8;
     if (s < 1.2) return;
     const pad = PADK * cs, neck = NECKK * cs;
     const k = Math.min(59, Math.floor(time)), u = time - k;
@@ -730,18 +754,19 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
 
     const still = !motionOn();
     const flip = k === 59 && !still ? clamp01((u - 0.3) / 0.7) : 0, turn = easeInOut(flip);
+    const xs = (SHW + 0.5) * cs + pad, yt = neck / 2 + SROWS * cs + pad, xw = 0.5 * cs + pad - neck / 2, ys = xs - xw;
+    // The label keeps its place at the top and steps aside while the glass turns
+    const label = () => edgeLabel(cx, cy - yt, SPEC.seconds.name, strong > 0.5, A * Math.max(0, 1 - 4 * Math.min(flip, 1 - flip)), Math.min(11, cs * 1.3));
     ctx.save();
     ctx.translate(cx, cy); ctx.rotate(Math.PI * turn);
 
-    // The glass
-    const xs = (SROWS - 0.5) * cs + pad, yt = neck / 2 + SROWS * cs + pad, xw = 0.5 * cs + pad - neck / 2, ys = xs - xw;
-    ctx.beginPath();
-    const bv = 0.7 * cs;                                   // bevel on the four outer corners
-    [[-xs + bv, -yt], [xs - bv, -yt], [xs, -yt + bv], [xs, -ys], [xw, 0], [xs, ys], [xs, yt - bv], [xs - bv, yt],
-     [-xs + bv, yt], [-xs, yt - bv], [-xs, ys], [-xw, 0], [-xs, -ys], [-xs, -yt + bv]]
-      .forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]));
-    ctx.closePath();
-    ctx.globalAlpha = A; ctx.lineWidth = 1.25; ctx.lineJoin = 'round'; ctx.strokeStyle = C.ink; ctx.stroke();
+    // The glass: a funnel from the neck out to the chamber wall, then straight up to a flat end
+    const rc = Math.min(FRAME_R, cs * 0.7), rw = cs * 0.5;
+    roundedPath([[-xs, -yt], [xs, -yt], [xs, -ys], [xw, 0], [xs, ys], [xs, yt], [-xs, yt], [-xs, ys], [-xw, 0], [-xs, -ys]],
+      [rc, rc, FRAME_R, rw, FRAME_R, rc, rc, FRAME_R, rw, FRAME_R]);
+    ctx.lineJoin = 'round';
+    ctx.globalAlpha = A; ctx.lineWidth = 1; ctx.strokeStyle = C.line; ctx.stroke();
+    if (strong > 0.01) { ctx.globalAlpha = A * strong; ctx.lineWidth = 1.25; ctx.strokeStyle = C.ink; ctx.stroke(); }
 
     if (still) {
       // Motion off: nothing travels. Each square fades out where it was and in where it belongs.
@@ -760,6 +785,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       // at the end of the minute the full glass fades in at the top as the pile fades out
       if (swap > 0) for (const q of SAND.seconds[0].start) square(...topXY(q.r, q.c), false, aheadFill, 1, 1, 0, swap);
       ctx.restore();
+      label();
       return;
     }
 
@@ -777,7 +803,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       square(x, y, false, aheadFill);
     }
 
-    // The dropping square: falls under gravity, squashes, then rolls down the heap
+    // The dropping square: falls under gravity, squashes, then tumbles down the heap if it is not held
     const y0 = topXY(0, 0)[1], yLand = botXY(drop.fallTo, 0)[1];
     const G = 2 * (SROWS + 1) * cs / (0.42 * 0.42);        // the longest fall takes 0.42 s
     const tLand = Math.sqrt(2 * (yLand - y0) / G);
@@ -789,7 +815,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       landedFor = tf - tLand;
       const ri = landedFor / rollStep, n = drop.rolls.length, i = Math.min(n, Math.floor(ri));
       const from = i === 0 ? [drop.fallTo, 0] : drop.rolls[i - 1], to = i < n ? drop.rolls[i] : from;
-      const e = i < n ? ri - i : 0;                         // steady speed, so it reads as rolling
+      const e = i < n ? ri - i : 0;                         // steady speed, so it reads as tumbling
       [dx, dy] = botXY(lerp(from[0], to[0], e), lerp(from[1], to[1], e));
       spin = (from[1] + (to[1] - from[1]) * e) * Math.PI / 2; // a quarter turn for every column it crosses
       sy = 1 - 0.3 * Math.exp(-landedFor / 0.06); sx = 1 / Math.sqrt(sy); dy += s * (1 - sy) / 2;
@@ -811,57 +837,88 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     else if (flip > 0) square(dx, dy, false, pileFill, sx, sy, spin);
     else square(dx, dy, true, lerp(aheadFill, passedFill, clamp01((u - 0.6) / 0.4)), sx, sy, spin);
     ctx.restore();
+    label();
   }
 
-  // A frame label set level into the top of a circle's outline. gap is the clear space on either
-  // side of the line, which the label must stay inside so it never covers a box.
-  function circleLabel(cx, cy, R, text, strong, A, gap) {
-    const fs = Math.min(11, R * 0.11, gap * 1.4);
-    if (fs < 6.5) return;
-    ctx.save();
-    ctx.font = `500 ${fs}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const tw = ctx.measureText(text).width, y = cy - R;
-    ctx.globalAlpha = A; ctx.fillStyle = C.bg; ctx.fillRect(cx - tw / 2 - 4, y - fs * 0.62, tw + 8, fs * 1.24);
-    ctx.fillStyle = strong ? C.ink : C.muted; ctx.fillText(text, cx, y + 0.5);
-    ctx.restore();
-  }
-  // Today as three circular frames, each inside the last: the day's 24 hours, this hour's 60 minutes,
-  // and this minute's seconds as sand. Fb is the square holding the outer (Hours) circle. e runs 0..2 as
-  // you move from Hours to Minutes to Seconds: the unit in focus gets a little more room and the full
-  // frame line, while the other two circles drop back to the light line used round a month.
+  // Today, in one of three faces. Fb is the square holding the outer (Hours) circle. e runs 0..2 as you
+  // move from Hours to Minutes to Seconds: the unit in focus gets a little more room and the full frame
+  // line, while the others drop back to the light line used round a month.
   // outer: draw the Hours circle too (while today is still opening, drawMorph draws that outline).
+  //   default  hours and minutes as rings, seconds as sand, each frame labelled
+  //   analog   three rings round a twelve-hour dial, with a red second hand ticking to the current second
+  //   digital  three rings round the time in digits
   function drawClock(Fb, A, now, e, outer) {
     const D = Math.min(Fb.w, Fb.h) / 2;
     if (A <= 0.01 || D < 6) return;
-    const h = now.getHours(), m = now.getMinutes(), sec = now.getSeconds() + now.getMilliseconds() / 1000;
+    const h = now.getHours(), m = now.getMinutes(), sec = now.getSeconds() + now.getMilliseconds() / 1000, si = Math.floor(sec);
     const mf = sec / 60, hf = (m + mf) / 60;
     const cx = Fb.x + Fb.w / 2, cy = Fb.y + Fb.h / 2, gp = D * 0.052;
     const w0 = clamp01(1 - e), w2 = clamp01(e - 1), w1 = 1 - w0 - w2;
     const fH = w0 + w1 * 0.76 + w2 * 0.62;                                 // hour cell size as a share of the largest that fits
     const Rh = (D - gp) / (1 + fH * K24 / 2), sH = fH * K24 * Rh;
-    const R1 = Rh - sH / 2 - gp;                                           // the Minutes frame
-    // The Seconds frame keeps one size from Hours to Minutes, so only the minutes gain there,
-    // and grows between Minutes and Seconds.
-    const secondsFrame = (fh, fm) => {
-      const rh = (D - gp) / (1 + fh * K24 / 2), r1 = rh - fh * K24 * rh / 2 - gp, rm = (r1 - gp) / (1 + fm * K60 / 2);
-      return rm - fm * K60 * rm / 2 - gp;
-    };
-    const R2 = lerp(secondsFrame(1, 0.9), secondsFrame(0.62, 0.8), w2);
-    const Rm = (R1 + R2) / 2, sM = Math.min(K60 * Rm, R1 - R2 - 2 * gp);
-    ctx.save();
-    drawRing(cx, cy, Rh, 24, sH, h, hf, A);
-    drawRing(cx, cy, Rm, 60, sM, m, mf, A);
     const circle = (r, w) => {
       ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU);
       ctx.globalAlpha = A; ctx.lineWidth = 1; ctx.strokeStyle = C.line; ctx.stroke();
       if (w > 0.01) { ctx.globalAlpha = A * w; ctx.lineWidth = 1.25; ctx.strokeStyle = C.ink; ctx.stroke(); }
     };
+    ctx.save();
     if (outer) circle(D, w0);
-    circle(R1, w1); circle(R2, w2);
-    drawHourglass(cx, cy, R2 - gp, sec, A);
-    circleLabel(cx, cy, D, SPEC.hours.name, w0 > 0.5, A, gp);
-    circleLabel(cx, cy, R1, SPEC.minutes.name, w1 > 0.5, A, gp);
-    circleLabel(cx, cy, R2, SPEC.seconds.name, w2 > 0.5, A, gp);
+    drawRing(cx, cy, Rh, 24, sH, h, hf, A);
+
+    if (state.face === 'default') {
+      const R1 = Rh - sH / 2 - gp;                                         // the Minutes frame
+      // The hourglass keeps one size from Hours to Minutes, so only the minutes gain there,
+      // and grows between Minutes and Seconds.
+      const glassRoom = (fh, fm) => {
+        const rh = (D - gp) / (1 + fh * K24 / 2), r1 = rh - fh * K24 * rh / 2 - gp, rm = (r1 - gp) / (1 + fm * K60 / 2);
+        return rm - fm * K60 * rm / 2 - gp;
+      };
+      const R2 = lerp(glassRoom(1, 0.9), glassRoom(0.62, 0.8), w2);
+      const Rm = (R1 + R2) / 2, sM = Math.min(K60 * Rm, R1 - R2 - 2 * gp);
+      drawRing(cx, cy, Rm, 60, sM, m, mf, A);
+      circle(R1, w1);
+      drawHourglass(cx, cy, R2, sec, A, w2);
+      const fs = Math.min(11, gp * 1.4);
+      edgeLabel(cx, cy - D, SPEC.hours.name, w0 > 0.5, A, Math.min(fs, D * 0.11));
+      edgeLabel(cx, cy - R1, SPEC.minutes.name, w1 > 0.5, A, Math.min(fs, R1 * 0.11));
+      ctx.restore();
+      return;
+    }
+
+    // The clock faces: three plain rings set closer together, with no labels or inner frames
+    const g = D * 0.062;
+    const fM = w0 * 0.9 + w1 + w2 * 0.85, fS = w0 * 0.85 + w1 * 0.9 + w2;
+    const Rm = (Rh - sH / 2 - g) / (1 + fM * K60 / 2), sM = fM * K60 * Rm;
+    const Rs = (Rm - sM / 2 - g) / (1 + fS * K60 / 2), sS = fS * K60 * Rs;
+    const free = Rs - sS / 2 - g;                                          // radius left for the dial or the digits
+    drawRing(cx, cy, Rm, 60, sM, m, mf, A);
+    drawRing(cx, cy, Rs, 60, sS, si, sec - si, A);
+    ctx.globalAlpha = A;
+    if (free > 8 && state.face === 'digital') {
+      const twelve = state.clock === '12', big = free * 0.62;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = C.ink;
+      ctx.font = `500 ${big}px ${FONT}`;
+      ctx.fillText((twelve ? String(h % 12 || 12) : String(h).padStart(2, '0')) + ':' + String(m).padStart(2, '0'), cx, cy - (twelve ? big * 0.12 : 0));
+      if (twelve) { ctx.font = `500 ${Math.max(7, big * 0.34)}px ${FONT}`; ctx.fillStyle = C.muted; ctx.fillText(h < 12 ? 'AM' : 'PM', cx, cy + big * 0.62); }
+    } else if (free > 8) {
+      ctx.lineCap = 'round'; ctx.strokeStyle = C.muted;
+      for (let i = 0; i < 12; i++) {
+        const a = i / 12 * TAU, r0 = free * (i % 3 === 0 ? 0.82 : 0.9);
+        ctx.lineWidth = i % 3 === 0 ? 1.6 : 1;
+        ctx.beginPath(); ctx.moveTo(cx + Math.sin(a) * r0, cy - Math.cos(a) * r0); ctx.lineTo(cx + Math.sin(a) * free * 0.97, cy - Math.cos(a) * free * 0.97); ctx.stroke();
+      }
+      const hand = (turn, from, to, w, col) => {
+        const a = turn * TAU;
+        ctx.strokeStyle = col; ctx.lineWidth = w;
+        ctx.beginPath(); ctx.moveTo(cx + Math.sin(a) * from, cy - Math.cos(a) * from); ctx.lineTo(cx + Math.sin(a) * to, cy - Math.cos(a) * to); ctx.stroke();
+      };
+      hand((h % 12 + m / 60 + sec / 3600) / 12, -free * 0.08, free * 0.5, Math.max(2, free * 0.045), C.ink);
+      hand((m + sec / 60) / 60, -free * 0.08, free * 0.78, Math.max(1.5, free * 0.03), C.ink);
+      // The second hand ticks: it settles on each second's box in the ring just outside the dial
+      const tick = motionOn() ? si - 1 + easeOut(Math.min(1, (sec - si) / 0.14)) : si;
+      hand(tick / 60, -free * 0.14, Rs - sS / 2 - 1.5, 1.4, C.pulse);
+      ctx.fillStyle = C.pulse; ctx.beginPath(); ctx.arc(cx, cy, Math.max(2.2, free * 0.035), 0, TAU); ctx.fill();
+    }
     ctx.restore();
   }
 
@@ -955,7 +1012,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     }
     const sh = shapeFor(true);
     const unit = UNITM[sh];
-    const rr = Math.min(12, F.w / 5, F.h / 5);
+    const rr = Math.min(FRAME_R, F.w / 5, F.h / 5);
     const tgt = round ? circPts(F, NM) : samplePoly(rrPts(F.x, F.y, F.w, F.h, rr), NM);
     const exact = t >= 1 ? (round ? tgt : rrPts(F.x, F.y, F.w, F.h, rr)) : null;
     const path = new Path2D();
