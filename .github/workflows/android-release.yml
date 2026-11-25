@@ -1,0 +1,123 @@
+# Builds the Android package, signs it with the upload key and publishes it to
+# Google Play. See packaging/android-twa/README.md for the secrets it needs.
+#
+# The web app does not go through here: pushes to main reach the installed app
+# through Cloudflare. This only runs for changes to the Android wrapper, and
+# only publishes when the version code is one Play has not seen.
+name: Android release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'packaging/android-twa/**'
+      - '!packaging/android-twa/**/*.md'
+  workflow_dispatch:
+    inputs:
+      track:
+        description: Play track to release to
+        type: choice
+        default: internal
+        options:
+          - internal
+          - alpha
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: packaging/android-twa
+    env:
+      PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+      PLAY_TRACK: ${{ inputs.track || 'internal' }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check the secrets are set
+        id: setup
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          missing=""
+          [ -n "$PLAY_SERVICE_ACCOUNT_JSON" ] || missing="$missing PLAY_SERVICE_ACCOUNT_JSON"
+          [ -n "$KEYSTORE" ] || missing="$missing ANDROID_KEYSTORE_BASE64"
+          [ -n "$KEYSTORE_PASSWORD" ] || missing="$missing ANDROID_KEYSTORE_PASSWORD"
+          if [ -n "$missing" ]; then
+            echo "::warning::Nothing was built. These repository secrets are not set:$missing"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Read the version
+        id: version
+        if: steps.setup.outputs.ready == 'true'
+        run: |
+          if [ "$(sha1sum < twa-manifest.json | cut -d' ' -f1)" != "$(cat manifest-checksum.txt)" ]; then
+            echo "::error::twa-manifest.json was edited without regenerating the project. Run 'bubblewrap update' and commit the result."
+            exit 1
+          fi
+          code=$(grep -oP '^\s*versionCode \K\d+' app/build.gradle)
+          name=$(grep -oP '^\s*versionName "\K[^"]+' app/build.gradle)
+          package=$(grep -oP '^\s*applicationId "\K[^"]+' app/build.gradle)
+          echo "Version $name (code $code) of $package"
+          {
+            echo "PLAY_VERSION_CODE=$code"
+            echo "PLAY_VERSION_NAME=$name"
+            echo "PLAY_PACKAGE=$package"
+          } >> "$GITHUB_ENV"
+
+      - name: Ask Play whether this version is new
+        id: play
+        if: steps.setup.outputs.ready == 'true'
+        run: node "$GITHUB_WORKSPACE/.github/scripts/play-publish.mjs" check
+
+      - uses: actions/setup-java@v5
+        if: steps.play.outputs.needed == 'true'
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Build the bundle
+        if: steps.play.outputs.needed == 'true'
+        run: ./gradlew bundleRelease --no-daemon
+
+      - name: Sign with the upload key
+        if: steps.play.outputs.needed == 'true'
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          printf '%s' "$KEYSTORE" | base64 --decode --ignore-garbage > "$RUNNER_TEMP/upload.keystore"
+          alias=$(node -p "require('./twa-manifest.json').signingKey.alias")
+          out="$RUNNER_TEMP/time-alive-$PLAY_VERSION_NAME.aab"
+          cp app/build/outputs/bundle/release/app-release.aab "$out"
+          jarsigner -keystore "$RUNNER_TEMP/upload.keystore" \
+            -storepass:env KEYSTORE_PASSWORD -keypass:env KEYSTORE_PASSWORD \
+            -sigalg SHA256withRSA -digestalg SHA-256 "$out" "$alias"
+          rm "$RUNNER_TEMP/upload.keystore"
+          jarsigner -verify "$out" > "$RUNNER_TEMP/verify.txt"
+          grep -q "jar verified" "$RUNNER_TEMP/verify.txt"
+          echo "BUNDLE=$out" >> "$GITHUB_ENV"
+
+      - name: Keep the bundle with the run
+        if: steps.play.outputs.needed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: time-alive-${{ env.PLAY_VERSION_NAME }}
+          path: ${{ env.BUNDLE }}
+          retention-days: 30
+
+      - name: Publish to Play
+        if: steps.play.outputs.needed == 'true'
+        run: node "$GITHUB_WORKSPACE/.github/scripts/play-publish.mjs" upload "$BUNDLE"

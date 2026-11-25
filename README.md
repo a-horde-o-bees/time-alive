@@ -67,6 +67,7 @@ The layout follows the screen: a single column on phones, a wider column on tabl
 | `src/worker.js` | Serves `/.well-known/assetlinks.json` for the Play app; everything else is plain files |
 | `wrangler.toml` | Cloudflare Worker config |
 | `packaging/android-twa/` | Google Play packaging and the planned home-screen widget |
+| `.github/workflows/android-release.yml` | Builds, signs and uploads the Android package to Google Play when the wrapper changes |
 
 ## Hosting
 

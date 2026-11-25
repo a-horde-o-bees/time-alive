@@ -27,6 +27,38 @@ bubblewrap build
 
 For every later upload, raise `appVersionCode` by one in `twa-manifest.json` (Play rejects a repeated code), set `appVersion` to the version people see, and run `bubblewrap update` before building.
 
+## Publishing from GitHub
+
+Web changes never need this: a push to `main` reaches the installed app through Cloudflare. A new upload to Play is only needed when the Android wrapper itself changes, which means the name, icon, colours or splash screen, the home-screen widget, or the yearly rise in the Android version Play requires apps to target.
+
+`.github/workflows/android-release.yml` does those uploads. It runs on a push to `main` that touches this folder (README changes aside), or by hand from the repo's Actions tab, where the track can be chosen. Each run:
+
+1. Reads the version code from the project and asks Play whether it already has it. If it does, the run stops there, so nothing is published by accident.
+2. Otherwise builds the bundle with Gradle, signs it with the upload key and releases it to the internal testing track (or closed testing, `alpha`, when started by hand and chosen).
+3. Keeps the signed bundle with the run for 30 days, in case the upload fails and it has to be uploaded by hand.
+
+So a release is: raise `appVersionCode` in `twa-manifest.json`, run `bubblewrap update`, commit both, and merge to `main`. Internal testing has no review. Moving a release on to closed testing or production is done in Play Console, and Google reviews it there.
+
+The first upload of a new app has to be done by hand in Play Console; Google's API only accepts uploads for an app that already has one. Until the app has passed its first review, the API also only takes draft releases, so the workflow falls back to a draft and says so, and the release is rolled out in Play Console.
+
+**Secrets**, under the repo's Settings → Secrets and variables → Actions:
+
+| Secret | Value |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | `android.keystore` as base64 text (`base64 -w 0 android.keystore`) |
+| `ANDROID_KEYSTORE_PASSWORD` | The keystore password (the key password is the same) |
+| `PLAY_SERVICE_ACCOUNT_JSON` | The whole JSON key file of the service account below |
+
+Until all three are set the workflow does nothing and says which are missing. GitHub secrets can be replaced but never read back, so they are not a backup of the key.
+
+**The service account** is a robot Google account that may upload on the developer's behalf:
+
+1. In [Google Cloud console](https://console.cloud.google.com), create a project, and enable the **Google Play Android Developer API** in it (APIs & Services → Library).
+2. IAM & Admin → Service accounts → Create service account. It needs no roles in the Cloud project. Open it → Keys → Add key → Create new key → JSON. The file that downloads is the secret.
+3. In Play Console → Users and permissions → Invite new users, enter the service account's email address, and under App permissions add Time Alive with **Release apps to testing tracks**. Leave production off; promoting to production stays a decision made in Play Console.
+
+The publishing itself is `.github/scripts/play-publish.mjs`, a short script with no dependencies, so the Play credentials are never handed to third-party code.
+
 ## The signing key
 
 `android.keystore` (alias `android`) is the **upload key**. It is never committed (`.gitignore` excludes it); it and its password are kept privately by the developer and have to be put back in this folder to build.
