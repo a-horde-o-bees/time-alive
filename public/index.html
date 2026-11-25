@@ -100,9 +100,11 @@ input[type=date]{font:inherit;color:var(--ink);background:var(--bg);border:1px s
 .stepper-arrows button{appearance:none;border:0;background:none;color:var(--muted);width:44px;padding:0;display:grid;place-items:center;cursor:pointer}
 .stepper-arrows button+button{border-top:1px solid var(--line)}
 .stepper-arrows button:hover,.stepper-arrows button:active{color:var(--ink);background:var(--surface)}
-.hue{-webkit-appearance:none;appearance:none;flex:1 1 150px;min-width:140px;height:28px;margin:0;border-radius:14px;border:1px solid var(--line);background:var(--line);cursor:pointer}
-.hue::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:24px;height:24px;border-radius:50%;background:var(--surface);border:2px solid var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.3)}
-.hue::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--surface);border:2px solid var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.swatch{-webkit-appearance:none;appearance:none;width:60px;height:40px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer}
+.swatch::-webkit-color-swatch-wrapper{padding:0}
+.swatch::-webkit-color-swatch{border:0;border-radius:6px}
+.swatch::-moz-color-swatch{border:0;border-radius:6px}
+.textbtn{font:inherit;font-size:.86rem;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 13px;border-radius:10px;cursor:pointer}
 .switch{width:48px;height:28px;border-radius:14px;border:0;background:var(--line);position:relative;cursor:pointer;flex:none}
 .switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--surface);transition:transform .2s}
 .switch[aria-checked="true"]{background:var(--pulse)}
@@ -197,7 +199,6 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       <div class="seg" data-setting="nowShape" role="group" aria-labelledby="nsLabel">
         <button data-value="default">Default</button>
         <button data-value="heart">Heart</button>
-        <button data-value="hourglass">Hourglass</button>
       </div>
     </div>
     <div class="field">
@@ -220,20 +221,16 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       </div>
     </div>
     <div class="field">
-      <span class="label" id="colorsLabel">Colours</span>
-      <div class="seg" data-setting="colors" role="group" aria-labelledby="colorsLabel">
-        <button data-value="default">Default</button>
-        <button data-value="complementary">Complementary</button>
-        <button data-value="custom">Custom</button>
-      </div>
+      <label class="label" for="baseColor">Main colour<small>Tints the boxes, text and background</small></label>
+      <input type="color" class="swatch" id="baseColor">
     </div>
-    <div class="field" id="baseField">
-      <label class="label" for="baseHue">Main colour<small>Boxes, text and background</small></label>
-      <input type="range" class="hue" id="baseHue" min="0" max="359" step="1">
+    <div class="field">
+      <label class="label" for="accentColor">Now colour<small>The unit you’re in right now</small></label>
+      <input type="color" class="swatch" id="accentColor">
     </div>
-    <div class="field" id="accentField">
-      <label class="label" for="accentHue">Now colour<small>The unit you’re in right now</small></label>
-      <input type="range" class="hue" id="accentHue" min="0" max="359" step="1">
+    <div class="field">
+      <span class="label" id="resetLabel">Original colours</span>
+      <button class="textbtn" id="resetColours">Reset</button>
     </div>
     <div class="field">
       <span class="label" id="motionLabel">Motion<small>Off swaps zooming and falling sand for fades</small></span>
@@ -274,7 +271,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
 
   /* ---------- state ---------- */
   const prefers12 = (() => { try { return new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12 === true; } catch (e) { return false; } })();
-  const state = { bday: null, weekStart: '0', face: 'default', shape: 'box', nowShape: 'default', fill: 'draining', slider: true, fade: false, motion: null, theme: 'auto', colors: 'default', baseHue: 277, accentHue: 16, clock: prefers12 ? '12' : '24' };
+  const state = { bday: null, weekStart: '0', face: 'default', shape: 'box', nowShape: 'default', fill: 'draining', slider: true, fade: false, motion: null, theme: 'auto', baseColor: null, accentColor: null, clock: prefers12 ? '12' : '24' };
   // Motion follows the device's reduce-motion setting until the Motion switch is used (null = follow it).
   // With motion off, screens and sand fade from one state to the next and nothing zooms, rolls or pulses.
   const motionOn = () => state.motion === null ? !reduceMQ.matches : state.motion;
@@ -288,16 +285,13 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       if (/^[0-6]$/.test(s.weekStart)) state.weekStart = s.weekStart;
       if (['default', 'analog', 'digital'].includes(s.face)) state.face = s.face;
       if (['box', 'cross'].includes(s.shape)) state.shape = s.shape;
-      if (['default', 'heart', 'hourglass'].includes(s.nowShape)) state.nowShape = s.nowShape;
+      if (['default', 'heart'].includes(s.nowShape)) state.nowShape = s.nowShape;
       // Saves from when Heart was a shape for every unit: keep it on the current one
       if (s.shape === 'heart' && state.nowShape === 'default') state.nowShape = 'heart';
       state.fade = !!s.fade;
       if (typeof s.motion === 'boolean') state.motion = s.motion;
       if (['auto', 'light', 'dark'].includes(s.theme)) state.theme = s.theme;
-      for (const key of ['baseHue', 'accentHue']) if (Number.isFinite(s[key]) && s[key] >= 0 && s[key] < 360) { state[key] = s[key]; state.colors = 'custom'; }
-      if (['default', 'complementary', 'custom'].includes(s.colors)) state.colors = s.colors;
-      if (['draining', 'filling'].includes(s.fill)) state.fill = s.fill;
-      if (typeof s.slider === 'boolean') state.slider = s.slider;
+      for (const key of ['baseColor', 'accentColor']) if (/^#[0-9a-f]{6}$/i.test(s[key] || '')) state[key] = s[key];
       if (['12', '24'].includes(s.clock)) state.clock = s.clock;
     }
   } catch (e) {}
@@ -305,7 +299,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     try {
       localStorage.setItem(STORE, JSON.stringify({
         bday: state.bday ? fmtInput(state.bday) : null,
-        weekStart: state.weekStart, face: state.face, shape: state.shape, nowShape: state.nowShape, fade: state.fade, fill: state.fill, slider: state.slider, motion: state.motion, theme: state.theme, colors: state.colors, baseHue: state.baseHue, accentHue: state.accentHue, clock: state.clock
+        weekStart: state.weekStart, face: state.face, shape: state.shape, nowShape: state.nowShape, fade: state.fade, fill: state.fill, slider: state.slider, motion: state.motion, theme: state.theme, baseColor: state.baseColor, accentColor: state.accentColor, clock: state.clock
       }));
     } catch (e) {}
   }
@@ -418,20 +412,17 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     o.pop();
     return o;
   }
-  const hourglassPts = () => [[0.5,0.08],[0.78,0.08],[0.78,0.16],[0.55,0.47],[0.55,0.53],[0.78,0.84],[0.78,0.92],
-    [0.5,0.92],[0.22,0.92],[0.22,0.84],[0.45,0.53],[0.45,0.47],[0.22,0.16],[0.22,0.08]];
   const UNIT = {
     box: samplePoly(rrPts(0.1, 0.1, 0.8, 0.8, 0.15), NPTS),
     heart: samplePoly(heartPts(), NPTS),
-    hourglass: samplePoly(hourglassPts(), NPTS),
     cross: samplePoly(rrPts(0.1, 0.1, 0.8, 0.8, 0.15), NPTS),
   };
   const NM = 320;
-  const UNITM = { box: samplePoly(rrPts(0.1, 0.1, 0.8, 0.8, 0.15), NM), heart: samplePoly(heartPts(), NM), hourglass: samplePoly(hourglassPts(), NM) };
+  const UNITM = { box: samplePoly(rrPts(0.1, 0.1, 0.8, 0.8, 0.15), NM), heart: samplePoly(heartPts(), NM) };
   UNITM.cross = UNITM.box;
   const toPath = pts => { const p = new Path2D(); p.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) p.lineTo(pts[i][0], pts[i][1]); p.closePath(); return p; };
-  const PATHS = { box: toPath(UNIT.box), heart: toPath(UNIT.heart), hourglass: toPath(UNIT.hourglass), cross: toPath(UNIT.cross) };
-  const BOUNDS = { box: [0.1, 0.9], cross: [0.1, 0.9], heart: [0.12, 0.9], hourglass: [0.08, 0.92] };
+  const PATHS = { box: toPath(UNIT.box), heart: toPath(UNIT.heart), cross: toPath(UNIT.cross) };
+  const BOUNDS = { box: [0.1, 0.9], cross: [0.1, 0.9], heart: [0.12, 0.9] };
   // Cross-off mark: first stroke, then second stroke, as the unit passes
   function drawX(x, y, w, h, f) {
     const a = 0.3, b = 0.7, p1 = Math.min(1, f * 2), p2 = Math.max(0, f * 2 - 1);
@@ -449,15 +440,24 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const g = n => cs.getPropertyValue(n).trim();
     C = { ink: g('--ink'), pulse: g('--pulse'), bg: g('--bg'), muted: g('--muted'), line: g('--line') };
   }
-  // The palette as lightness and chroma, per appearance. The two colour sliders supply the hue, so any
-  // choice keeps the original contrast between boxes, text and background. Colours has three settings:
-  // Default uses the stylesheet's own colours untouched, Complementary keeps the two hues opposite each
-  // other whichever slider is moved, and Custom leaves both free.
+  // The palette as lightness and chroma, per appearance. Until a colour is picked the stylesheet's own
+  // colours are used untouched. A picked Main colour supplies hue and strength only: each role keeps its
+  // own lightness, so text, boxes and background keep their contrast whatever is chosen, and a grey,
+  // black or white pick gives a black-and-white palette. A picked Now colour is used as it is, nudged
+  // only if it would be too close to the background to see.
   const PALETTE = {
     light: { bg: [0.952, 0.008], surface: [0.982, 0.004], ink: [0.285, 0.066], muted: [0.523, 0.055], line: [0.86, 0.022], pulse: [0.573, 0.197] },
     dark:  { bg: [0.206, 0.042], surface: [0.25, 0.047], ink: [0.933, 0.018], muted: [0.7, 0.056], line: [0.362, 0.062], pulse: [0.686, 0.206] },
   };
-  const TINT = 1.5;                                       // a chosen main colour is tinted a little more strongly than the original
+  const NOW_BAND = { light: [0.35, 0.72], dark: [0.55, 0.9] };   // lightness a Now colour is kept within
+  const ORIGINAL = { baseColor: '#22264a', accentColor: '#d3304d' };
+  // an sRGB hex colour as OKLCH lightness, chroma and hue (degrees)
+  function hexOklch(hex) {
+    const [r, g, b] = [1, 3, 5].map(i => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), q = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * q, B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * q;
+    return { L: 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * q, C: Math.hypot(A, B), h: (Math.atan2(B, A) * 180 / Math.PI + 360) % 360 };
+  }
   // OKLCH to an sRGB hex colour, easing the chroma down until the colour can be shown
   function oklchHex(L, chroma, hue) {
     const h = hue * Math.PI / 180;
@@ -473,19 +473,17 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   function applyTheme() {
     const root = document.documentElement;
     if (state.theme === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', state.theme);
-    const P = PALETTE[state.theme === 'auto' ? (darkMQ.matches ? 'dark' : 'light') : state.theme];
+    const mode = state.theme === 'auto' ? (darkMQ.matches ? 'dark' : 'light') : state.theme, P = PALETTE[mode];
+    const base = state.baseColor && hexOklch(state.baseColor), now = state.accentColor && hexOklch(state.accentColor);
     for (const k of Object.keys(P)) {
-      if (state.colors === 'default') root.style.removeProperty('--' + k);
-      else root.style.setProperty('--' + k, oklchHex(P[k][0], P[k][1] * (k === 'pulse' ? 1 : TINT), k === 'pulse' ? state.accentHue : state.baseHue));
+      let v = null;
+      if (k === 'pulse') { if (now) v = oklchHex(Math.max(NOW_BAND[mode][0], Math.min(NOW_BAND[mode][1], now.L)), now.C, now.h); }
+      else if (base) v = oklchHex(P[k][0], P[k][1] * Math.min(2.5, base.C / PALETTE.light.ink[1]), base.h);
+      if (v) root.style.setProperty('--' + k, v); else root.style.removeProperty('--' + k);
     }
     readColors();
     document.querySelectorAll('meta[name="theme-color"]').forEach(m => { m.content = C.bg; });
-    // each slider's track shows the colours it would give
-    const track = (key, f) => 'linear-gradient(90deg,' + Array.from({ length: 13 }, (_, i) => oklchHex(P[key][0], P[key][1] * f, i * 30)).join(',') + ')';
-    const baseEl = document.getElementById('baseHue'), accentEl = document.getElementById('accentHue');
-    baseEl.style.background = track('muted', TINT); accentEl.style.background = track('pulse', 1);
-    baseEl.value = state.baseHue; accentEl.value = state.accentHue;
-    document.getElementById('baseField').hidden = document.getElementById('accentField').hidden = state.colors === 'default';
+    for (const key of ['baseColor', 'accentColor']) document.getElementById(key).value = state[key] || ORIGINAL[key];
   }
   applyTheme();
   darkMQ.addEventListener('change', applyTheme);
@@ -619,25 +617,10 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     ctx.lineTo(x, y + r); ctx.arcTo(x, y, x + r, y, r);
     ctx.closePath();
   }
-  // One ring cell, turned to face along the ring so its local x axis points clockwise. The current
-  // cell drains or fills along the ring, so its edge keeps moving the way time does.
+  // One ring cell, turned to face along the ring so that it drains or fills along the ring and its
+  // edge keeps moving the way time does. s is the visible box; drawShape's box fills 80% of its cell.
   function ringCell(x, y, s, rot, kind, f, A) {
-    if (s < 1.2) return;
-    const inv = state.invert, col = kind === 0 ? C.pulse : C.ink, r = s * 0.19;
-    const solid = kind !== 0 && (inv ? kind === 1 : kind === -1);
-    ctx.save();
-    ctx.translate(x, y); ctx.rotate(rot);
-    ctx.lineWidth = Math.max(1, s * 0.075); ctx.lineJoin = 'round'; ctx.strokeStyle = col; ctx.fillStyle = col;
-    ctx.globalAlpha = A;
-    rrPath(-s / 2, -s / 2, s, s, r);
-    if (solid) { ctx.fill(); ctx.stroke(); }
-    else if (kind === 0) {
-      ctx.save(); ctx.clip();
-      if (inv) ctx.fillRect(-s / 2 + f * s, -s, 2 * s, 2 * s); else ctx.fillRect(-s * 1.5, -s, s + f * s, 2 * s);
-      ctx.restore();
-      rrPath(-s / 2, -s / 2, s, s, r); ctx.stroke();
-    } else { ctx.globalAlpha = A * 0.42; ctx.stroke(); }
-    ctx.restore();
+    drawShape(x, y, s / 0.8, kind === 0 ? f : kind < 0 ? 1 : 0, kind === 0, A, 0, { rot, flow: true });
   }
   function drawRing(cx, cy, R, n, s, cur, f, A) {
     for (let i = 0; i < n; i++) {
@@ -677,15 +660,16 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     // The same rule upside down: a square drops if the space below is free, otherwise into a free diagonal.
     const T = new Map();
     drops.forEach((d, id) => T.set(sandKey(d.rest[0], -d.rest[1]), { id, r: d.rest[0], c: -d.rest[1] }));
-    const step = it => {
-      const moves = [];
+    // alt flips every step and every second, so neither side of the glass empties ahead of the other
+    const step = (it, k) => {
+      const moves = [], alt = (it + k) % 2;
       for (let r = 1; r < SROWS; r++) {
         const w = Math.min(r, SHW);
         for (let j = 0; j <= 2 * w; j++) {
-          const c = (j % 2 ? 1 : -1) * Math.ceil(j / 2) * (it % 2 ? 1 : -1);    // centre outward, alternating the first side
+          const c = (j % 2 ? 1 : -1) * Math.ceil(j / 2) * (alt ? 1 : -1);        // centre outward, alternating the first side
           const sq = T.get(sandKey(r, c));
           if (!sq) continue;
-          const sides = c === 0 ? (it % 2 ? [1, -1] : [-1, 1]) : [-Math.sign(c), Math.sign(c)];
+          const sides = c === 0 ? (alt ? [1, -1] : [-1, 1]) : [-Math.sign(c), Math.sign(c)];
           const d = [0, ...sides].find(d => sandValid(r - 1, c + d) && !T.has(sandKey(r - 1, c + d)));
           if (d === undefined) continue;
           T.delete(sandKey(r, c)); moves.push({ id: sq.id, it, from: [r, c], to: [r - 1, c + d] });
@@ -698,7 +682,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     for (let k = 0; k < 60; k++) {
       const start = [...T.values()].map(q => ({ id: q.id, r: q.r, c: q.c })), moves = new Map();
       let it = 0;
-      const settle = () => { for (;;) { const mv = step(it); if (!mv.length) break; mv.forEach(m => { if (!moves.has(m.id)) moves.set(m.id, []); moves.get(m.id).push(m); }); it++; } };
+      const settle = () => { for (;;) { const mv = step(it, k); if (!mv.length) break; mv.forEach(m => { if (!moves.has(m.id)) moves.set(m.id, []); moves.get(m.id).push(m); }); it++; } };
       if (k === 0) settle();                             // the slump after the flip
       const slump = it, dropId = T.get(sandKey(0, 0)).id;
       T.delete(sandKey(0, 0));
@@ -739,18 +723,8 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const sec = SAND.seconds[k], drop = SAND.drops[k];
     const topXY = (r, c) => [c * cs, -(neck / 2 + (r + 0.5) * cs)];
     const botXY = (r, c) => [c * cs, neck / 2 + (r + 0.5) * cs];
-    // Draining: sand still to fall is solid, sand fallen is hollow. Filling: the reverse.
-    const aheadFill = state.invert ? 1 : 0, passedFill = 1 - aheadFill;
-    const square = (x, y, now, fill, sx = 1, sy = 1, rot = 0, al = 1) => {
-      if (al <= 0.01) return;
-      const col = now ? C.pulse : C.ink, w = s * sx, h = s * sy;
-      ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
-      ctx.lineWidth = Math.max(1, s * 0.075); ctx.lineJoin = 'round'; ctx.strokeStyle = col; ctx.fillStyle = col;
-      rrPath(-w / 2, -h / 2, w, h, s * 0.19);
-      if (fill > 0) { ctx.globalAlpha = A * al * fill; ctx.fill(); }
-      ctx.globalAlpha = A * al * (now ? 1 : lerp(0.42, 1, fill)); ctx.stroke();
-      ctx.restore();
-    };
+    // f: 0 for sand still to fall, 1 for sand fallen; the square in flight is the current second
+    const square = (x, y, now, f, sx = 1, sy = 1, rot = 0, al = 1) => drawShape(x, y, s / 0.8, f, now, A * al, 0, { rot, sx, sy });
 
     const still = !motionOn();
     const flip = k === 59 && !still ? clamp01((u - 0.3) / 0.7) : 0, turn = easeInOut(flip);
@@ -774,16 +748,16 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       for (const q of sec.start) {
         if (q.id === sec.dropId) continue;
         const mv = sec.moves.get(q.id);
-        if (mv) { square(...topXY(q.r, q.c), false, aheadFill, 1, 1, 0, 1 - x); square(...topXY(...mv[mv.length - 1].to), false, aheadFill, 1, 1, 0, x); }
-        else square(...topXY(q.r, q.c), false, aheadFill);
+        if (mv) { square(...topXY(q.r, q.c), false, 0, 1, 1, 0, 1 - x); square(...topXY(...mv[mv.length - 1].to), false, 0, 1, 1, 0, x); }
+        else square(...topXY(q.r, q.c), false, 0);
       }
-      for (let j = 0; j < k; j++) square(...botXY(...SAND.drops[j].rest), false, passedFill, 1, 1, 0, 1 - swap);
+      for (let j = 0; j < k; j++) square(...botXY(...SAND.drops[j].rest), false, 1, 1, 1, 0, 1 - swap);
       // this second's square leaves the neck and appears where it comes to rest
-      const nowFill = lerp(aheadFill, passedFill, clamp01((u - 0.6) / 0.4));
+      const nowFill = clamp01((u - 0.6) / 0.4);
       square(...topXY(0, 0), true, nowFill, 1, 1, 0, (1 - x) * (1 - swap));
       square(...botXY(...drop.rest), true, nowFill, 1, 1, 0, (k === 59 ? x : clamp01((u - 0.3) / 0.3)) * (1 - swap));
       // at the end of the minute the full glass fades in at the top as the pile fades out
-      if (swap > 0) for (const q of SAND.seconds[0].start) square(...topXY(q.r, q.c), false, aheadFill, 1, 1, 0, swap);
+      if (swap > 0) for (const q of SAND.seconds[0].start) square(...topXY(q.r, q.c), false, 0, 1, 1, 0, swap);
       ctx.restore();
       label();
       return;
@@ -800,7 +774,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       }
       const [x, y] = topXY(r, c);
       if (q.id === sec.dropId) { dropTop = [x, y]; if (u >= sec.delay) continue; }
-      square(x, y, false, aheadFill);
+      square(x, y, false, 0);
     }
 
     // The dropping square: falls under gravity, squashes, then tumbles down the heap if it is not held
@@ -823,7 +797,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
 
     // Bottom bulb: seconds already passed, with a shudder where the square lands.
     // Turning the glass over makes the whole pile "ahead" again.
-    const pileFill = lerp(passedFill, aheadFill, turn);
+    const pileFill = 1 - turn;
     for (let j = 0; j < k; j++) {
       const [r, c] = SAND.drops[j].rest;
       let [x, y] = botXY(r, c);
@@ -833,19 +807,19 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       }
       square(x, y, false, pileFill);
     }
-    if (tf < 0) { if (dropTop) square(dropTop[0], dropTop[1], false, aheadFill); }
+    if (tf < 0) { if (dropTop) square(dropTop[0], dropTop[1], false, 0); }
     else if (flip > 0) square(dx, dy, false, pileFill, sx, sy, spin);
-    else square(dx, dy, true, lerp(aheadFill, passedFill, clamp01((u - 0.6) / 0.4)), sx, sy, spin);
+    else square(dx, dy, true, clamp01((u - 0.6) / 0.4), sx, sy, spin);
     ctx.restore();
     label();
   }
 
   // Today, in one of three faces. Fb is the square holding the outer (Hours) circle. e runs 0..2 as you
-  // move from Hours to Minutes to Seconds: the unit in focus gets a little more room and the full frame
-  // line, while the others drop back to the light line used round a month.
+  // move from Hours to Minutes to Seconds. Nothing changes size: the frame of the unit in focus takes
+  // the full frame line and the others drop back to the light line used round a month.
   // outer: draw the Hours circle too (while today is still opening, drawMorph draws that outline).
   //   default  hours and minutes as rings, seconds as sand, each frame labelled
-  //   analog   three rings round a twelve-hour dial, with a red second hand ticking to the current second
+  //   analog   three rings round a twelve-hour dial, with a red second hand that ticks
   //   digital  three rings round the time in digits
   function drawClock(Fb, A, now, e, outer) {
     const D = Math.min(Fb.w, Fb.h) / 2;
@@ -854,7 +828,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const mf = sec / 60, hf = (m + mf) / 60;
     const cx = Fb.x + Fb.w / 2, cy = Fb.y + Fb.h / 2, gp = D * 0.052;
     const w0 = clamp01(1 - e), w2 = clamp01(e - 1), w1 = 1 - w0 - w2;
-    const fH = w0 + w1 * 0.76 + w2 * 0.62;                                 // hour cell size as a share of the largest that fits
+    const fH = 0.76;                                                       // hour cell size as a share of the largest that fits
     const Rh = (D - gp) / (1 + fH * K24 / 2), sH = fH * K24 * Rh;
     const circle = (r, w) => {
       ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU);
@@ -867,13 +841,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
 
     if (state.face === 'default') {
       const R1 = Rh - sH / 2 - gp;                                         // the Minutes frame
-      // The hourglass keeps one size from Hours to Minutes, so only the minutes gain there,
-      // and grows between Minutes and Seconds.
-      const glassRoom = (fh, fm) => {
-        const rh = (D - gp) / (1 + fh * K24 / 2), r1 = rh - fh * K24 * rh / 2 - gp, rm = (r1 - gp) / (1 + fm * K60 / 2);
-        return rm - fm * K60 * rm / 2 - gp;
-      };
-      const R2 = lerp(glassRoom(1, 0.9), glassRoom(0.62, 0.8), w2);
+      const R2 = D * 0.585;                                                // room for the hourglass
       const Rm = (R1 + R2) / 2, sM = Math.min(K60 * Rm, R1 - R2 - 2 * gp);
       drawRing(cx, cy, Rm, 60, sM, m, mf, A);
       circle(R1, w1);
@@ -887,7 +855,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
 
     // The clock faces: three plain rings set closer together, with no labels or inner frames
     const g = D * 0.062;
-    const fM = w0 * 0.9 + w1 + w2 * 0.85, fS = w0 * 0.85 + w1 * 0.9 + w2;
+    const fM = 1, fS = 0.9;
     const Rm = (Rh - sH / 2 - g) / (1 + fM * K60 / 2), sM = fM * K60 * Rm;
     const Rs = (Rm - sM / 2 - g) / (1 + fS * K60 / 2), sS = fS * K60 * Rs;
     const free = Rs - sS / 2 - g;                                          // radius left for the dial or the digits
@@ -914,9 +882,9 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       };
       hand((h % 12 + m / 60 + sec / 3600) / 12, -free * 0.08, free * 0.5, Math.max(2, free * 0.045), C.ink);
       hand((m + sec / 60) / 60, -free * 0.08, free * 0.78, Math.max(1.5, free * 0.03), C.ink);
-      // The second hand ticks: it settles on each second's box in the ring just outside the dial
+      // The second hand ticks to each second, stopping short of the ring by the same gap that separates the rings
       const tick = motionOn() ? si - 1 + easeOut(Math.min(1, (sec - si) / 0.14)) : si;
-      hand(tick / 60, -free * 0.14, Rs - sS / 2 - 1.5, 1.4, C.pulse);
+      hand(tick / 60, -free * 0.14, free, 1.4, C.pulse);
       ctx.fillStyle = C.pulse; ctx.beginPath(); ctx.arc(cx, cy, Math.max(2.2, free * 0.035), 0, TAU); ctx.fill();
     }
     ctx.restore();
@@ -940,52 +908,43 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     return 1 - 0.9 * Math.pow(u, 0.75);
   }
 
-  function hourglassSand(f, isCur, x, y, w, h) {
-    // unit coordinates mapped into the box (x, y, w, h); inverted, the draining top bulb is the strong part
-    const a = ctx.globalAlpha, inv = state.invert;
-    if (isCur && f < 1) {
-      const ht = (1 - f) * 0.36;
-      ctx.globalAlpha = a * (inv ? 1 : 0.55);
-      ctx.fillRect(x, y + (0.5 - ht) * h, w, ht * h);
-    }
-    ctx.globalAlpha = a * (inv ? 0.35 : 1);
-    const hb = f * 0.38;
-    if (hb > 0) ctx.fillRect(x, y + (0.93 - hb) * h, w, (hb + 0.02) * h);
-    ctx.globalAlpha = a;
-    if (isCur && f > 0 && f < 1) ctx.fillRect(x + 0.485 * w, y + 0.48 * h, 0.03 * w, (0.93 - hb - 0.48) * h);
-  }
-  // X mark that knocks out of the filled part and shows in colour over the hollow part
-  function drawXSplit(x, y, w, h, f, splitY, emptyCol) {
-    ctx.save(); ctx.beginPath(); ctx.rect(x - w, splitY, 3 * w, 3 * h); ctx.clip(); ctx.strokeStyle = C.bg; drawX(x, y, w, h, f); ctx.restore();
-    ctx.save(); ctx.beginPath(); ctx.rect(x - w, splitY - 3 * h, 3 * w, 3 * h); ctx.clip(); ctx.strokeStyle = emptyCol; drawX(x, y, w, h, f); ctx.restore();
+  // X mark that knocks out of the filled part (a rect) and shows in colour over the rest
+  function drawXSplit(x, y, w, h, f, filled, emptyCol) {
+    const [fx, fy, fw, fh] = filled;
+    ctx.save(); ctx.beginPath(); ctx.rect(fx, fy, fw, fh); ctx.clip(); ctx.strokeStyle = C.bg; drawX(x, y, w, h, f); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.rect(x - 2 * w, y - 2 * h, 5 * w, 5 * h); ctx.rect(fx, fy, fw, fh); ctx.clip('evenodd'); ctx.strokeStyle = emptyCol; drawX(x, y, w, h, f); ctx.restore();
   }
 
-  function drawShape(x, y, size, f, isCur, alpha, pulse) {
+  // One unit of time, in the chosen Shape (or the Now shape if it is the current one).
+  // f: how much of it has passed, 0 to 1. opt.rot turns it; opt.flow drains or fills it along its own
+  // x axis, as round a ring, instead of top to bottom; opt.sx and opt.sy squash it. A heart on a ring
+  // stays upright and fills the usual way.
+  function drawShape(x, y, size, f, isCur, alpha, pulse, opt) {
     if (size < 1.2 || alpha <= 0.01) return;
     const scale = size * (pulse > 0 ? 1 + 0.12 * pulse : 1);
     const col = isCur ? C.pulse : C.ink;
     const sh = shapeFor(isCur);
     const path = PATHS[sh];
     const inv = state.invert;
+    const flow = !!(opt && opt.flow) && sh !== 'heart';
+    const rot = opt && opt.rot && !(opt.flow && sh === 'heart') ? opt.rot : 0;
     ctx.save();
-    ctx.translate(x, y); ctx.scale(scale, scale); ctx.translate(-0.5, -0.5);
+    ctx.translate(x, y);
+    if (rot) ctx.rotate(rot);
+    ctx.scale(scale * (opt && opt.sx || 1), scale * (opt && opt.sy || 1)); ctx.translate(-0.5, -0.5);
     ctx.globalAlpha = alpha;
     ctx.fillStyle = col;
-    let fl = 1;
-    if (sh === 'hourglass') {
-      ctx.save(); ctx.clip(path); hourglassSand(f, isCur, 0, 0, 1, 1); ctx.restore();
-    } else {
-      // fill level: normal fills as time passes, inverted drains; cross-off is solid unless inverted
-      fl = sh === 'cross' ? (inv ? 1 - f : 1) : (inv ? 1 - f : f);
-      const [y0, y1] = BOUNDS[sh];
-      const top = y1 - fl * (y1 - y0);
-      if (fl > 0) { ctx.save(); ctx.clip(path); ctx.fillRect(0, top, 1, 1 - top); ctx.restore(); }
-      if (sh === 'cross' && f > 0) {
-        ctx.save();
-        ctx.lineCap = 'round'; ctx.lineWidth = Math.max(0.17, 1.6 / scale);
-        drawXSplit(0, 0, 1, 1, f, top, col);
-        ctx.restore();
-      }
+    // fill level: normal fills as time passes, inverted drains; cross-off is solid unless inverted
+    const fl = sh === 'cross' ? (inv ? 1 - f : 1) : (inv ? 1 - f : f);
+    const [y0, y1] = BOUNDS[sh], span = fl * (y1 - y0);
+    // the filled part: the bottom of the shape or, with flow, the side time has not reached (draining) or has passed (filling)
+    const filled = flow ? (inv ? [y1 - span, 0, span, 1] : [y0, 0, span, 1]) : [0, y1 - span, 1, span + 1 - y1];
+    if (fl > 0) { ctx.save(); ctx.clip(path); ctx.fillRect(...filled); ctx.restore(); }
+    if (sh === 'cross' && f > 0) {
+      ctx.save();
+      ctx.lineCap = 'round'; ctx.lineWidth = Math.max(0.17, 1.6 / scale);
+      drawXSplit(0, 0, 1, 1, f, filled, col);
+      ctx.restore();
     }
     ctx.lineWidth = Math.max(1, size * 0.075) / scale;
     ctx.lineJoin = 'round';
@@ -1031,16 +990,13 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const f0 = sh === 'cross' ? (inv ? 1 - f : 1) : (inv ? 1 - f : f);
     const top = lerp(B.y + B.h * (y1 - f0 * (y1 - y0)), F.y + F.h * (1 - f0), t);
     const bot = Math.max(B.y + B.h, F.y + F.h) + 2;
-    if (sh === 'hourglass') {
-      if (t < 1) { ctx.globalAlpha = (1 - t) * (1 - t); const Rb = lerpRect(B, F, t); hourglassSand(f, true, Rb.x, Rb.y, Rb.w, Rb.h); }
-      ctx.globalAlpha = 0;
-    } else ctx.globalAlpha = lerp(1, 0, t);
+    ctx.globalAlpha = lerp(1, 0, t);
     if (ctx.globalAlpha > 0.003) ctx.fillRect(Math.min(B.x, F.x) - 2, top, Math.max(B.w, F.w) + F.w + 4, bot - top);
     if (sh === 'cross' && t < 1 && f > 0) {
       const Rb = lerpRect(B, F, t);
       ctx.globalAlpha = (1 - t) * (1 - t);
       ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.6, B.w * 0.17);
-      drawXSplit(Rb.x, Rb.y, Rb.w, Rb.h, f, top, C.pulse);
+      drawXSplit(Rb.x, Rb.y, Rb.w, Rb.h, f, [Rb.x - Rb.w, top, 3 * Rb.w, 4 * Rb.h], C.pulse);
     }
     ctx.restore();
 
@@ -1347,7 +1303,6 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       if (!btn) return;
       const setting = seg.dataset.setting, val = btn.dataset.value;
       state[setting] = val;
-      if (setting === 'colors' && val === 'complementary') state.accentHue = opposite(state.baseHue);
       save(); syncUI();
     });
   });
@@ -1361,9 +1316,8 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   });
   $('fade').addEventListener('click', () => { state.fade = !state.fade; save(); syncUI(); });
   $('slider').addEventListener('click', () => { state.slider = !state.slider; save(); syncUI(); });
-  const opposite = h => (h + 180) % 360;
-  $('baseHue').addEventListener('input', e => { state.baseHue = +e.target.value; if (state.colors === 'complementary') state.accentHue = opposite(state.baseHue); save(); applyTheme(); });
-  $('accentHue').addEventListener('input', e => { state.accentHue = +e.target.value; if (state.colors === 'complementary') state.baseHue = opposite(state.accentHue); save(); applyTheme(); });
+  for (const key of ['baseColor', 'accentColor']) $(key).addEventListener('input', e => { state[key] = e.target.value; save(); applyTheme(); });
+  $('resetColours').addEventListener('click', () => { state.baseColor = state.accentColor = null; save(); applyTheme(); });
   $('motion').addEventListener('click', () => { state.motion = !motionOn(); anim = null; z = Math.round(z); save(); syncUI(); });
   reduceMQ.addEventListener('change', () => { if (!motionOn()) { anim = null; z = Math.round(z); } syncUI(); });
 

@@ -16,7 +16,7 @@ const SHOTS = [
   ['3-hours', 2, 'light', {}],
   ['4-seconds', 4, 'dark', {}],
   ['5-days-dark', 1, 'dark', {}],
-  ['6-colours', 2, 'light', { colors: 'complementary', baseHue: 200, accentHue: 20 }],
+  ['6-colours', 2, 'light', { baseColor: '#0b6e4f', accentColor: '#ffb400' }],
 ];
 (async () => {
   const browser = await chromium.launch();
