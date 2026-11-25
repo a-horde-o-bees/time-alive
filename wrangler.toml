@@ -14,11 +14,11 @@ not_found_handling = "404-page"
 [vars]
 # Android app: package name and signing-key SHA-256 fingerprints (comma
 # separated), published at /.well-known/assetlinks.json. See
-# packaging/android-twa/README.md. The fingerprint here is the upload key's.
-# Play's app-signing fingerprint still has to be added after it, or the app
-# installed from Play shows an address bar.
+# packaging/android-twa/README.md. Two fingerprints, in this order:
+#   1. Play's app-signing key, which signs the app people install from Play.
+#   2. The upload key, which signs an APK installed straight onto a phone.
 ANDROID_PACKAGE = "io.github.ahordeobees.timealive"
-ANDROID_FINGERPRINTS = "42:B4:81:42:D5:A9:EE:F5:21:CA:92:41:79:EA:14:29:BE:47:A0:6A:E9:20:8D:E1:65:3E:9C:D7:BD:D4:9E:8C"
+ANDROID_FINGERPRINTS = "3B:8E:5B:B2:C1:37:42:47:17:54:FC:3C:31:A4:F8:04:04:D4:24:83:7E:4B:DD:FA:EB:D0:25:9C:CF:B1:5D:9F,42:B4:81:42:D5:A9:EE:F5:21:CA:92:41:79:EA:14:29:BE:47:A0:6A:E9:20:8D:E1:65:3E:9C:D7:BD:D4:9E:8C"
 
 # Branch previews need their own copy of the vars. They stay empty on purpose:
 # a preview lives at a different address, and the Play app must only ever be
