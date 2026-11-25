@@ -8,19 +8,21 @@ const path = require('path');
 const APP = process.env.APP_URL || 'http://localhost:8787/';
 const OUT = path.join(__dirname, 'screenshots');
 const NOW = [2026, 10, 24, 18, 41, 20];                    // 24 November 2026, 6:41:20 pm
-const BIRTHDAY = '1985-03-09';
-// name, tab to show (0 Years … 4 Seconds), appearance, extra saved settings
+const BIRTHDAY = '1968-06-12';
+// name, tab to show (0 Years … 4 Seconds), appearance, extra saved settings, open the settings menu?
+// Play shows them in name order and takes 2 to 8.
 const SHOTS = [
   ['1-years', 0, 'light', {}],
   ['2-days', 1, 'light', {}],
   ['3-hours', 2, 'light', {}],
-  ['4-seconds', 4, 'dark', {}],
-  ['5-days-dark', 1, 'dark', {}],
-  ['6-colours', 2, 'light', { baseColor: '#0b6e4f', accentColor: '#ffb400' }],
+  ['4-analog', 3, 'light', { face: 'analog' }],
+  ['5-digital', 4, 'light', { face: 'digital' }],
+  ['6-dark', 4, 'dark', {}],
+  ['7-settings', 2, 'light', { baseColor: '#0b6e4f', accentColor: '#ffb400' }, true],
 ];
 (async () => {
   const browser = await chromium.launch();
-  for (const [name, tab, scheme, extra] of SHOTS) {
+  for (const [name, tab, scheme, extra, menu] of SHOTS) {
     // 405 × 720 at this scale gives exactly 1080 × 1920, the 9:16 size Play asks for
     const ctx = await browser.newContext({ viewport: { width: 405, height: 720 }, deviceScaleFactor: 1080 / 405, isMobile: true, hasTouch: true, colorScheme: scheme });
     const page = await ctx.newPage();
@@ -33,6 +35,7 @@ const SHOTS = [
     await page.goto(APP, { waitUntil: 'load' });
     await page.evaluate(() => document.fonts.ready);
     if (tab) await page.locator('#tabs button').nth(tab).click();
+    if (menu) await page.locator('#menuBtn').click();
     await page.waitForTimeout(1600);
     await page.screenshot({ path: path.join(OUT, name + '.png') });
     await ctx.close();

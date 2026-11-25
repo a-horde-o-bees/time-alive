@@ -20,7 +20,7 @@ The words live in `text/`, one file per field, so there is one copy and the work
 |---|---|---|
 | App icon | 512 × 512 PNG | `public/icons/icon-512.png` |
 | Feature graphic | 1024 × 500 PNG or JPEG | `feature-graphic.png` |
-| Phone screenshots | 2 to 8, 9:16, at least 1080 px on the short side | `screenshots/1-years.png` to `6-colours.png` (1080 × 1920) |
+| Phone screenshots | 2 to 8, 9:16, at least 1080 px on the short side | The seven in `screenshots/` (1080 × 1920): Years, Days, Hours, the Analog and Digital displays, dark appearance, and the settings menu with custom colours |
 
 Tablet screenshots are optional. The app has a tablet layout, so they can be added by running the script at a tablet size.
 
