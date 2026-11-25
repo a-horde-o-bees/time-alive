@@ -3,16 +3,22 @@
 //
 //   node play-publish.mjs check             is this version code already on Play?
 //   node play-publish.mjs upload <file.aab>  upload the bundle and release it to a track
+//   node play-publish.mjs listing <dir>      replace the store listing's text and images
+//
+// <dir> holds text/title.txt, text/short-description.txt, text/full-description.txt,
+// feature-graphic.png and screenshots/*.png (sent in name order). PLAY_ICON names the
+// 512 px store icon.
 //
 // Environment:
 //   PLAY_SERVICE_ACCOUNT_JSON  the service account's JSON key (a secret)
 //   PLAY_PACKAGE               the app's package id
-//   PLAY_VERSION_CODE          the version code being built
+//   PLAY_VERSION_CODE          the version code being built (check and upload)
 //   PLAY_VERSION_NAME          the version people see, used as the release name
 //   PLAY_TRACK                 internal (default), alpha (closed testing), beta or production
 
 import { createSign } from 'node:crypto';
-import { readFileSync, appendFileSync } from 'node:fs';
+import { readFileSync, readdirSync, appendFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 const [mode, file] = process.argv.slice(2);
 const account = JSON.parse(process.env.PLAY_SERVICE_ACCOUNT_JSON || '{}');
@@ -71,13 +77,33 @@ async function call(method, url, body, type = 'application/json') {
 const newEdit = async () => (await call('POST', `${app}/edits`)).id;
 const dropEdit = id => call('DELETE', `${app}/edits/${id}`).catch(() => {});
 
+async function commit(id) {
+  try {
+    await call('POST', `${app}/edits/${id}:commit`);
+  } catch (e) {
+    // Play asks for this when the change must be sent for review by hand in Play Console.
+    if (!/changesNotSentForReview/.test(e.detail)) throw e;
+    await call('POST', `${app}/edits/${id}:commit?changesNotSentForReview=true`);
+    console.log('::notice::Saved, but Play wants the change sent for review by hand: Play Console → Publishing overview.');
+  }
+}
+
+// What each track currently holds, so a run's log shows the state of the app on Play.
+async function tracksOf(id) {
+  const tracks = (await call('GET', `${app}/edits/${id}/tracks`)).tracks || [];
+  for (const t of tracks) {
+    const held = (t.releases || []).map(r => `${(r.versionCodes || []).join('+') || 'no bundle'} ${r.status}`);
+    console.log(`Track ${t.track}: ${held.join(', ') || 'empty'}`);
+  }
+  return tracks;
+}
+
 async function check() {
   const id = await newEdit();
   const known = new Set();
   const bundles = await call('GET', `${app}/edits/${id}/bundles`);
   for (const b of bundles.bundles || []) known.add(Number(b.versionCode));
-  const tracks = await call('GET', `${app}/edits/${id}/tracks`);
-  for (const t of tracks.tracks || []) {
+  for (const t of await tracksOf(id)) {
     for (const r of t.releases || []) for (const c of r.versionCodes || []) known.add(Number(c));
   }
   await dropEdit(id);
@@ -103,14 +129,7 @@ async function publish(status) {
       track,
       releases: [{ name: versionName, versionCodes: [String(versionCode)], status }],
     });
-    try {
-      await call('POST', `${app}/edits/${id}:commit`);
-    } catch (e) {
-      // Play asks for this when the change must be sent for review by hand in Play Console.
-      if (!/changesNotSentForReview/.test(e.detail)) throw e;
-      await call('POST', `${app}/edits/${id}:commit?changesNotSentForReview=true`);
-      console.log('::notice::Published, but Play wants the change sent for review by hand: Play Console → Publishing overview.');
-    }
+    await commit(id);
   } catch (e) {
     await dropEdit(id);
     throw e;
@@ -129,12 +148,59 @@ async function upload() {
   }
 }
 
+// Replaces the default-language listing with the repo's copy: text first, then each
+// set of images cleared and sent again in order.
+async function listing() {
+  const dir = file;
+  const text = name => readFileSync(join(dir, 'text', name), 'utf8').trim();
+  const fields = [
+    ['title', text('title.txt'), 30],
+    ['shortDescription', text('short-description.txt'), 80],
+    ['fullDescription', text('full-description.txt'), 4000],
+  ];
+  for (const [name, value, limit] of fields) {
+    const length = [...value].length;
+    if (!length) throw new Error(`The listing's ${name} is empty.`);
+    if (length > limit) throw new Error(`The listing's ${name} is ${length} characters; Play allows ${limit}.`);
+  }
+  const shots = readdirSync(join(dir, 'screenshots')).filter(f => f.endsWith('.png')).sort()
+    .map(f => join(dir, 'screenshots', f));
+  if (shots.length < 2 || shots.length > 8) throw new Error(`Play needs 2 to 8 phone screenshots; found ${shots.length}.`);
+  const images = [
+    ['icon', [process.env.PLAY_ICON]],
+    ['featureGraphic', [join(dir, 'feature-graphic.png')]],
+    ['phoneScreenshots', shots],
+  ];
+  const files = images.map(([type, paths]) => [type, paths.map(p => readFileSync(p))]);
+
+  const id = await newEdit();
+  try {
+    await tracksOf(id);
+    const language = (await call('GET', `${app}/edits/${id}/details`)).defaultLanguage || 'en-US';
+    await call('PUT', `${app}/edits/${id}/listings/${language}`,
+      { language, ...Object.fromEntries(fields.map(([name, value]) => [name, value])) });
+    for (const [type, blobs] of files) {
+      await call('DELETE', `${app}/edits/${id}/listings/${language}/${type}`);
+      for (const blob of blobs) {
+        await call('POST',
+          `${base}/upload/androidpublisher/v3/applications/${pkg}/edits/${id}/listings/${language}/${type}?uploadType=media`,
+          blob, 'image/png');
+      }
+    }
+    await commit(id);
+    console.log(`The ${language} listing now has the repo's text, icon, feature graphic and ${shots.length} screenshots.`);
+  } catch (e) {
+    await dropEdit(id);
+    throw e;
+  }
+}
+
 if (!account.client_email || !account.private_key || !account.token_uri) {
   console.error('PLAY_SERVICE_ACCOUNT_JSON is missing or is not a service-account key.');
   process.exit(1);
 }
-if (!pkg || !versionCode) {
-  console.error('PLAY_PACKAGE and PLAY_VERSION_CODE are required.');
+if (!pkg || (mode !== 'listing' && !versionCode)) {
+  console.error('PLAY_PACKAGE is required, and PLAY_VERSION_CODE for check and upload.');
   process.exit(1);
 }
 
@@ -142,7 +208,8 @@ try {
   token = await accessToken();
   if (mode === 'check') await check();
   else if (mode === 'upload' && file) await upload();
-  else throw new Error('Usage: play-publish.mjs check | upload <file.aab>');
+  else if (mode === 'listing' && file) await listing();
+  else throw new Error('Usage: play-publish.mjs check | upload <file.aab> | listing <dir>');
 } catch (e) {
   console.error(`::error::${e.message}`);
   process.exit(1);

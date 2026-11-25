@@ -55,7 +55,11 @@ Until all three are set the workflow does nothing and says which are missing. Gi
 
 1. In [Google Cloud console](https://console.cloud.google.com), create a project, and enable the **Google Play Android Developer API** in it (APIs & Services → Library).
 2. IAM & Admin → Service accounts → Create service account. It needs no roles in the Cloud project. Open it → Keys → Add key → Create new key → JSON. The file that downloads is the secret.
-3. In Play Console → Users and permissions → Invite new users, enter the service account's email address, and under App permissions add Time Alive with **Release apps to testing tracks**. Leave production off; promoting to production stays a decision made in Play Console.
+3. In Play Console → Users and permissions → Invite new users, enter the service account's email address, and under App permissions add Time Alive with **Release apps to testing tracks** and **Manage store presence**. Leave production off; promoting to production stays a decision made in Play Console.
+
+**The store listing** goes the same way. `.github/workflows/play-listing.yml` sends the name, descriptions, icon, feature graphic and screenshots in `packaging/store/` to Play whenever they change on `main`, replacing Play's copy. For that the service account also needs **Manage store presence** for the app. See `packaging/store/listing.md` for what it covers and what still has to be entered by hand.
+
+Every run of either workflow prints what each Play track currently holds, which is the quickest way to see whether a release is rolled out or still a draft.
 
 The publishing itself is `.github/scripts/play-publish.mjs`, a short script with no dependencies, so the Play credentials are never handed to third-party code.
 

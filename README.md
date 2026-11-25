@@ -68,6 +68,8 @@ The layout follows the screen: a single column on phones, a wider column on tabl
 | `wrangler.toml` | Cloudflare Worker config |
 | `packaging/android-twa/` | Google Play packaging and the planned home-screen widget |
 | `.github/workflows/android-release.yml` | Builds, signs and uploads the Android package to Google Play when the wrapper changes |
+| `.github/workflows/play-listing.yml` | Sends the store listing's text and images to Google Play when they change |
+| `packaging/store/` | The store listing: its text, screenshots and feature graphic, and the script that makes the images |
 
 ## Hosting
 

@@ -1,0 +1,40 @@
+# Sends the store listing's text and images from packaging/store/ to Google
+# Play, replacing what Play holds. See packaging/store/listing.md.
+name: Play store listing
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'packaging/store/text/**'
+      - 'packaging/store/screenshots/**'
+      - 'packaging/store/feature-graphic.png'
+      - 'public/icons/icon-512.png'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: play-listing
+  cancel-in-progress: false
+
+jobs:
+  listing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+      PLAY_ICON: public/icons/icon-512.png
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Send the listing to Play
+        run: |
+          if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then
+            echo "::warning::Nothing was sent. The repository secret PLAY_SERVICE_ACCOUNT_JSON is not set."
+            exit 0
+          fi
+          PLAY_PACKAGE=$(grep -oP '^\s*applicationId "\K[^"]+' packaging/android-twa/app/build.gradle)
+          export PLAY_PACKAGE
+          node .github/scripts/play-publish.mjs listing packaging/store
