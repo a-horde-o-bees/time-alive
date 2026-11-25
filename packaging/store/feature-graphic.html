@@ -30,7 +30,7 @@ function ring(R, n, s, cur, f) { for (let i = 0; i < n; i++) { const a = -Math.P
 function circle(r, strong) { ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.lineWidth = strong ? 1.6 : 1.2; ctx.strokeStyle = strong ? INK : LINE; ctx.stroke(); }
 const gp = D * 0.052, K24 = TAU / 24 * 0.7, K60 = TAU / 60 * 0.76;
 const Rh = (D - gp) / (1 + K24 / 2), sH = K24 * Rh, R1 = Rh - sH / 2 - gp, Rm = (R1 - gp) / (1 + 0.9 * K60 / 2), sM = 0.9 * K60 * Rm, R2 = Rm - sM / 2 - gp;
-circle(D, true); circle(R1); circle(R2);
+circle(D, true); circle(R1);
 ring(Rh, 24, sH, 18, 41 / 60); ring(Rm, 60, sM, 41, 20 / 60);
 // The hourglass as the Seconds frame: 9 squares across, 10 rows a bulb, 40 squares still to fall and 20 fallen
 const HW = 4, ROWS = 10, cs = (R2 - gp * 0.2) / Math.hypot(HW + 0.9, 0.3 + ROWS + 0.4), s = cs * 0.8, neck = 0.6 * cs;
