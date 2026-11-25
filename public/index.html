@@ -10,12 +10,17 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700&display=swap" rel="stylesheet">
 <style>
+/* Bricolage Grotesque, served with the app (SIL Open Font License, see fonts/OFL.txt) */
+@font-face{font-family:"Bricolage Grotesque";font-style:normal;font-weight:200 800;font-display:swap;
+  src:url(fonts/bricolage-grotesque-latin-ext.woff2) format("woff2");
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Bricolage Grotesque";font-style:normal;font-weight:200 800;font-display:swap;
+  src:url(fonts/bricolage-grotesque-latin.woff2) format("woff2");
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root{
   --bg:#EDEFF5; --surface:#F8F9FC; --ink:#22264A; --muted:#62678A; --line:#CDD0E0; --pulse:#D3304D;
+  --maxw:600px;
   color-scheme:light;
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);
@@ -36,7 +41,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);
   font-family:"Bricolage Grotesque",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   -webkit-font-smoothing:antialiased}
-main{max-width:600px;margin:0 auto;padding:14px 16px 40px}
+main{max-width:var(--maxw);margin:0 auto;padding:14px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
 .hero{padding:6px 2px 14px}
 .since{margin:0;color:var(--muted);font-size:.95rem}
 .count{margin:.15em 0 0}
@@ -69,7 +74,7 @@ canvas{display:block;width:100%;height:100%}
 .err{color:var(--pulse);font-size:.9rem;min-height:1.2em;margin:0 0 8px}
 .primary{font:inherit;font-weight:500;width:100%;border:0;border-radius:12px;padding:12px;background:var(--ink);color:var(--bg);cursor:pointer}
 
-.settings{position:fixed;z-index:20;top:calc(env(safe-area-inset-top,0px) + 58px);right:max(12px,calc((100vw - 600px) / 2 + 12px));
+.settings{position:fixed;z-index:20;top:calc(env(safe-area-inset-top,0px) + 58px);right:max(12px,calc((100vw - var(--maxw)) / 2 + 12px));
   width:min(360px,calc(100vw - 24px));max-height:calc(100svh - 80px);overflow:auto;background:var(--surface);
   border:1px solid var(--line);border-radius:16px;padding:4px 16px;box-shadow:0 14px 36px -14px rgba(20,22,50,.4)}
 .settings[hidden]{display:none}
@@ -81,6 +86,7 @@ canvas{display:block;width:100%;height:100%}
 .settings h2{font-size:1.05rem;font-weight:500;margin:14px 0 2px}
 .field{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 12px;padding:13px 0;border-bottom:1px solid var(--line)}
 .field:last-child{border-bottom:0}
+.field[hidden]{display:none}
 .field>.label{font-weight:500}
 .field small{display:block;color:var(--muted);font-weight:400;font-size:.82rem;margin-top:2px}
 input[type=date]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:40px}
@@ -97,13 +103,34 @@ input[type=date]{font:inherit;color:var(--ink);background:var(--bg);border:1px s
 .hue{-webkit-appearance:none;appearance:none;flex:1 1 150px;min-width:140px;height:28px;margin:0;border-radius:14px;border:1px solid var(--line);background:var(--line);cursor:pointer}
 .hue::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:24px;height:24px;border-radius:50%;background:var(--surface);border:2px solid var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.3)}
 .hue::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--surface);border:2px solid var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.3)}
-.textbtn{font:inherit;font-size:.86rem;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 13px;border-radius:10px;cursor:pointer}
 .switch{width:48px;height:28px;border-radius:14px;border:0;background:var(--line);position:relative;cursor:pointer;flex:none}
 .switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--surface);transition:transform .2s}
 .switch[aria-checked="true"]{background:var(--pulse)}
 .switch[aria-checked="true"]::after{transform:translateX(20px)}
 button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-visible{outline:2px solid var(--pulse);outline-offset:2px}
+.about{padding:16px 0 12px;color:var(--muted);font-size:.9rem}
+.about h2{color:var(--ink);margin:0 0 6px}
+.about p{margin:0 0 8px}
+.about a{color:var(--ink)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media (prefers-reduced-motion: reduce){.switch::after,.tabs button{transition:none}}
+/* Tablets: a wider column and a taller picture */
+@media (min-width:720px) and (min-height:820px){
+  :root{--maxw:720px}
+  .stage,body.has-tabs .stage{height:min(calc(100svh - 270px),960px)}
+}
+/* Short and wide, such as a phone on its side: text and tabs on the left, the picture on the right at full height */
+@media (orientation:landscape) and (max-height:560px) and (min-width:560px){
+  :root{--maxw:1100px}
+  main{display:grid;grid-template-columns:minmax(280px,36%) 1fr;grid-template-rows:auto auto auto 1fr;column-gap:20px;padding-bottom:14px}
+  .topbar{grid-column:1;grid-row:1}
+  .hero{grid-column:1;grid-row:2}
+  .tabs{grid-column:1;grid-row:3;align-self:start}
+  .tabs button{font-size:.76rem;padding:9px 0}
+  #count{font-size:clamp(1.5rem,4.4vw,2.4rem)}
+  .stage,body.has-tabs .stage{grid-column:2;grid-row:1 / -1;margin-top:0;
+    height:calc(100svh - 28px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+}
 </style>
 </head>
 <body>
@@ -121,7 +148,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
 
 
   <nav class="tabs" id="tabs" role="tablist" aria-label="Time unit" hidden><div class="indicator" id="indicator" aria-hidden="true"></div></nav>
-  <div class="stage" id="stage" tabindex="0" aria-label="Time grid. Use the left and right arrow keys to zoom.">
+  <div class="stage" id="stage" tabindex="0" role="group" aria-label="Your time alive. Use the left and right arrow keys to change unit.">
     <canvas id="cv" aria-hidden="true"></canvas>
     <div class="setup" id="setup" hidden>
       <div class="setup-card">
@@ -185,16 +212,20 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       </div>
     </div>
     <div class="field">
+      <span class="label" id="colorsLabel">Colours</span>
+      <div class="seg" data-setting="colors" role="group" aria-labelledby="colorsLabel">
+        <button data-value="default">Default</button>
+        <button data-value="complementary">Complementary</button>
+        <button data-value="custom">Custom</button>
+      </div>
+    </div>
+    <div class="field" id="baseField">
       <label class="label" for="baseHue">Main colour<small>Boxes, text and background</small></label>
       <input type="range" class="hue" id="baseHue" min="0" max="359" step="1">
     </div>
-    <div class="field">
+    <div class="field" id="accentField">
       <label class="label" for="accentHue">Now colour<small>The unit you’re in right now</small></label>
       <input type="range" class="hue" id="accentHue" min="0" max="359" step="1">
-    </div>
-    <div class="field">
-      <span class="label" id="resetLabel">Original colours</span>
-      <button class="textbtn" id="resetColours" aria-describedby="resetLabel">Reset</button>
     </div>
     <div class="field">
       <span class="label" id="motionLabel">Motion<small>Off swaps zooming and falling sand for fades</small></span>
@@ -203,6 +234,12 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     <div class="field">
       <span class="label" id="sliderLabel">Unit slider<small>Unit tabs above the grid</small></span>
       <button class="switch" id="slider" role="switch" aria-checked="true" aria-labelledby="sliderLabel"></button>
+    </div>
+    <div class="about">
+      <h2>About</h2>
+      <p>Time Alive shows the time you’ve been alive, from years down to the current second.</p>
+      <p>Your birthday and settings are kept only on this device. Nothing is sent anywhere.</p>
+      <p><a href="privacy">Privacy policy</a> · <a href="https://github.com/a-horde-o-bees/time-alive" target="_blank" rel="noopener">Source code</a> · Version 1.0.0</p>
     </div>
   </section>
 </main>
@@ -229,7 +266,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
 
   /* ---------- state ---------- */
   const prefers12 = (() => { try { return new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12 === true; } catch (e) { return false; } })();
-  const state = { bday: null, weekStart: '0', shape: 'box', nowShape: 'default', fill: 'draining', slider: true, fade: false, motion: null, theme: 'auto', baseHue: null, accentHue: null, clock: prefers12 ? '12' : '24' };
+  const state = { bday: null, weekStart: '0', shape: 'box', nowShape: 'default', fill: 'draining', slider: true, fade: false, motion: null, theme: 'auto', colors: 'default', baseHue: 277, accentHue: 16, clock: prefers12 ? '12' : '24' };
   // Motion follows the device's reduce-motion setting until the Motion switch is used (null = follow it).
   // With motion off, screens and sand fade from one state to the next and nothing zooms, rolls or pulses.
   const motionOn = () => state.motion === null ? !reduceMQ.matches : state.motion;
@@ -248,7 +285,8 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       state.fade = !!s.fade;
       if (typeof s.motion === 'boolean') state.motion = s.motion;
       if (['auto', 'light', 'dark'].includes(s.theme)) state.theme = s.theme;
-      for (const key of ['baseHue', 'accentHue']) if (Number.isFinite(s[key]) && s[key] >= 0 && s[key] < 360) state[key] = s[key];
+      for (const key of ['baseHue', 'accentHue']) if (Number.isFinite(s[key]) && s[key] >= 0 && s[key] < 360) { state[key] = s[key]; state.colors = 'custom'; }
+      if (['default', 'complementary', 'custom'].includes(s.colors)) state.colors = s.colors;
       if (['draining', 'filling'].includes(s.fill)) state.fill = s.fill;
       if (typeof s.slider === 'boolean') state.slider = s.slider;
       if (['12', '24'].includes(s.clock)) state.clock = s.clock;
@@ -258,7 +296,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     try {
       localStorage.setItem(STORE, JSON.stringify({
         bday: state.bday ? fmtInput(state.bday) : null,
-        weekStart: state.weekStart, shape: state.shape, nowShape: state.nowShape, fade: state.fade, fill: state.fill, slider: state.slider, motion: state.motion, theme: state.theme, baseHue: state.baseHue, accentHue: state.accentHue, clock: state.clock
+        weekStart: state.weekStart, shape: state.shape, nowShape: state.nowShape, fade: state.fade, fill: state.fill, slider: state.slider, motion: state.motion, theme: state.theme, colors: state.colors, baseHue: state.baseHue, accentHue: state.accentHue, clock: state.clock
       }));
     } catch (e) {}
   }
@@ -403,13 +441,14 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     C = { ink: g('--ink'), pulse: g('--pulse'), bg: g('--bg'), muted: g('--muted'), line: g('--line') };
   }
   // The palette as lightness and chroma, per appearance. The two colour sliders supply the hue, so any
-  // choice keeps the original contrast between boxes, text and background. Until a slider is moved
-  // (hue null) the stylesheet's own colours are used untouched.
+  // choice keeps the original contrast between boxes, text and background. Colours has three settings:
+  // Default uses the stylesheet's own colours untouched, Complementary keeps the two hues opposite each
+  // other whichever slider is moved, and Custom leaves both free.
   const PALETTE = {
     light: { bg: [0.952, 0.008], surface: [0.982, 0.004], ink: [0.285, 0.066], muted: [0.523, 0.055], line: [0.86, 0.022], pulse: [0.573, 0.197] },
     dark:  { bg: [0.206, 0.042], surface: [0.25, 0.047], ink: [0.933, 0.018], muted: [0.7, 0.056], line: [0.362, 0.062], pulse: [0.686, 0.206] },
   };
-  const BASE_HUE = 277, ACCENT_HUE = 16, TINT = 1.5;      // the original hues; a chosen main colour is tinted a little more strongly
+  const TINT = 1.5;                                       // a chosen main colour is tinted a little more strongly than the original
   // OKLCH to an sRGB hex colour, easing the chroma down until the colour can be shown
   function oklchHex(L, chroma, hue) {
     const h = hue * Math.PI / 180;
@@ -427,9 +466,8 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     if (state.theme === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', state.theme);
     const P = PALETTE[state.theme === 'auto' ? (darkMQ.matches ? 'dark' : 'light') : state.theme];
     for (const k of Object.keys(P)) {
-      const hue = k === 'pulse' ? state.accentHue : state.baseHue;
-      if (hue === null) root.style.removeProperty('--' + k);
-      else root.style.setProperty('--' + k, oklchHex(P[k][0], P[k][1] * (k === 'pulse' ? 1 : TINT), hue));
+      if (state.colors === 'default') root.style.removeProperty('--' + k);
+      else root.style.setProperty('--' + k, oklchHex(P[k][0], P[k][1] * (k === 'pulse' ? 1 : TINT), k === 'pulse' ? state.accentHue : state.baseHue));
     }
     readColors();
     document.querySelectorAll('meta[name="theme-color"]').forEach(m => { m.content = C.bg; });
@@ -437,8 +475,8 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const track = (key, f) => 'linear-gradient(90deg,' + Array.from({ length: 13 }, (_, i) => oklchHex(P[key][0], P[key][1] * f, i * 30)).join(',') + ')';
     const baseEl = document.getElementById('baseHue'), accentEl = document.getElementById('accentHue');
     baseEl.style.background = track('muted', TINT); accentEl.style.background = track('pulse', 1);
-    baseEl.value = state.baseHue === null ? BASE_HUE : state.baseHue;
-    accentEl.value = state.accentHue === null ? ACCENT_HUE : state.accentHue;
+    baseEl.value = state.baseHue; accentEl.value = state.accentHue;
+    document.getElementById('baseField').hidden = document.getElementById('accentField').hidden = state.colors === 'default';
   }
   applyTheme();
   darkMQ.addEventListener('change', applyTheme);
@@ -1126,7 +1164,16 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   const DECIMALS = { years: 8, days: 6, hours: 4, minutes: 2, seconds: 0 };
   const UNIT_MS = { days: 864e5, hours: 36e5, minutes: 6e4, seconds: 1e3 };
 
+  // What the picture shows, in words, for screen readers. It changes once a minute, not every frame.
+  let spoken = '';
+  const plural = (n, word) => n.toLocaleString() + ' ' + word + (n === 1 ? '' : 's');
+  function updateSpoken(level, data, now) {
+    const text = `You have been alive ${plural(data.k, 'year')}, ${plural(data.L[1].cur, 'day')}, ${plural(now.getHours(), 'hour')} and ${plural(now.getMinutes(), 'minute')}. ` +
+      `Showing ${SPEC[LEVELS[level]].name}. Use the left and right arrow keys to change unit.`;
+    if (text !== spoken) { spoken = text; stage.setAttribute('aria-label', text); }
+  }
   function updateText(level, data, now) {
+    updateSpoken(level, data, now);
     const key = LEVELS[level], d = DECIMALS[key];
     const v = key === 'years'
       ? data.k + (+now - +data.yS) / (+data.yE - +data.yS)
@@ -1243,6 +1290,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       if (!btn) return;
       const setting = seg.dataset.setting, val = btn.dataset.value;
       state[setting] = val;
+      if (setting === 'colors' && val === 'complementary') state.accentHue = opposite(state.baseHue);
       save(); syncUI();
     });
   });
@@ -1256,8 +1304,9 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   });
   $('fade').addEventListener('click', () => { state.fade = !state.fade; save(); syncUI(); });
   $('slider').addEventListener('click', () => { state.slider = !state.slider; save(); syncUI(); });
-  for (const key of ['baseHue', 'accentHue']) $(key).addEventListener('input', e => { state[key] = +e.target.value; save(); applyTheme(); });
-  $('resetColours').addEventListener('click', () => { state.baseHue = state.accentHue = null; save(); applyTheme(); });
+  const opposite = h => (h + 180) % 360;
+  $('baseHue').addEventListener('input', e => { state.baseHue = +e.target.value; if (state.colors === 'complementary') state.accentHue = opposite(state.baseHue); save(); applyTheme(); });
+  $('accentHue').addEventListener('input', e => { state.accentHue = +e.target.value; if (state.colors === 'complementary') state.baseHue = opposite(state.accentHue); save(); applyTheme(); });
   $('motion').addEventListener('click', () => { state.motion = !motionOn(); anim = null; z = Math.round(z); save(); syncUI(); });
   reduceMQ.addEventListener('change', () => { if (!motionOn()) { anim = null; z = Math.round(z); } syncUI(); });
 

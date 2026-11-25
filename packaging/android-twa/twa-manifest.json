@@ -4,7 +4,7 @@
   "name": "Time Alive",
   "launcherName": "Time Alive",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "default",
   "themeColor": "#13152A",
   "themeColorDark": "#13152A",
   "navigationColor": "#13152A",

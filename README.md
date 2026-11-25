@@ -20,7 +20,7 @@ The number at the top is your total time lived in the unit on screen, with decim
 
 Swipe left or right, use the unit slider, or press the arrow keys to move between units. Faster swipes move faster.
 
-Settings are in the ⋯ menu: birthday, week start day (any of the seven), shape (Box or Cross-off), now shape (Default, Heart or Hourglass), fill (Draining or Filling), fade the future, appearance (Auto, Light or Dark), main colour, now colour, motion, and the unit slider. Shape and now shape apply to the boxes on the Years and Days screens, not to the rings.
+Settings are in the ⋯ menu: birthday, week start day (any of the seven), shape (Box or Cross-off), now shape (Default, Heart or Hourglass), fill (Draining or Filling), fade the future, appearance (Auto, Light or Dark), colours (Default, Complementary or Custom, with a main colour and a now colour), motion, and the unit slider. An About section at the bottom links to the privacy policy. Shape and now shape apply to the boxes on the Years and Days screens, not to the rings.
 
 ## Design notes
 
@@ -32,7 +32,7 @@ Settings are in the ⋯ menu: birthday, week start day (any of the seven), shape
 
 **Hours, minutes and seconds share one screen.** They used to be three screens of boxes, each a frame inside the last. The rings replaced them: smaller units still sit inside larger ones, but as circles, and the three tabs remain so that each unit keeps its own count at the top and its own emphasis in the picture.
 
-**Colour sliders change hue only.** The palette is stored as lightness and strength for each role (background, boxes, text, the "now" colour), and the two sliders supply the hue. Whatever is picked, the contrast between boxes, text and background stays the same as the original design, in both light and dark. Until a slider is moved the original colours are used exactly.
+**Colour sliders change hue only.** The palette is stored as lightness and strength for each role (background, boxes, text, the "now" colour), and the two sliders supply the hue. Whatever is picked, the contrast between boxes, text and background stays the same as the original design, in both light and dark. Default uses the original colours exactly. Complementary keeps the two hues opposite each other whichever slider is moved. Custom leaves both free.
 
 **Motion follows the device until you choose.** The Motion switch starts out matching the device's reduce-motion setting, which exists for people who feel ill from zooming and sliding. With motion off, changing unit fades the picture out and back in, a swipe changes the unit when you let go without tracking your finger, the pulse stops, and the sand fades from where it was to where it belongs. The switch overrides the device in either direction.
 
@@ -40,13 +40,17 @@ Settings are in the ⋯ menu: birthday, week start day (any of the seven), shape
 
 ## How it's built
 
-A static app with no build step. Settings are saved in the browser's local storage, so nothing about you leaves your device.
+A static app with no build step. Settings are saved in the browser's local storage, so nothing about you leaves your device. The app makes no requests to any other site.
+
+The layout follows the screen: a single column on phones, a wider column on tablets, and on a phone turned sideways the number and tabs sit to the left of the picture. For screen readers, the picture carries a spoken summary such as "You have been alive 41 years, 260 days, 18 hours and 41 minutes", refreshed each minute.
 
 | Path | Purpose |
 |---|---|
 | `public/index.html` | The whole app |
 | `public/manifest.webmanifest` | Makes it installable as an app |
 | `public/sw.js` | Service worker, so it opens offline |
+| `public/privacy.html` | Privacy policy, served at `/privacy` |
+| `public/fonts/` | The app's typeface, hosted with the app so nothing loads from another company |
 | `public/icons/` | App icons, including a maskable one for Android |
 | `src/worker.js` | Serves `/.well-known/assetlinks.json` for the Play app; everything else is plain files |
 | `wrangler.toml` | Cloudflare Worker config |
