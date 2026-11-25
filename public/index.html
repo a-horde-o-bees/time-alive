@@ -104,6 +104,7 @@ input[type=date]{font:inherit;color:var(--ink);background:var(--bg);border:1px s
 .look{appearance:none;display:block;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer}
 .look[aria-checked="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .look canvas{display:block;width:132px;height:36px}
+.swatches{display:inline-flex;gap:8px}
 .swatch{-webkit-appearance:none;appearance:none;width:60px;height:40px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer}
 .swatch::-webkit-color-swatch-wrapper{padding:0}
 .swatch::-webkit-color-swatch{border:0;border-radius:6px}
@@ -174,52 +175,12 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       <input type="date" id="bday">
     </div>
     <div class="field">
-      <span class="label" id="wsLabel">Weeks start on</span>
-      <div class="stepper" id="weekStart" role="spinbutton" tabindex="0" aria-labelledby="wsLabel" aria-valuemin="0" aria-valuemax="6">
-        <button type="button" tabindex="-1" data-step="-1" aria-label="Previous day"><svg width="8" height="12" viewBox="0 0 8 12" aria-hidden="true"><path d="M6.5 1.5 2 6l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        <span class="stepper-value" id="weekStartValue">Sunday</span>
-        <button type="button" tabindex="-1" data-step="1" aria-label="Next day"><svg width="8" height="12" viewBox="0 0 8 12" aria-hidden="true"><path d="M1.5 1.5 6 6l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      </div>
-    </div>
-    <div class="field">
-      <span class="label" id="faceLabel">Hours / Minutes / Seconds display</span>
-      <div class="seg" data-setting="face" role="group" aria-labelledby="faceLabel">
-        <button data-value="hourglass">Hourglass</button>
-        <button data-value="analog">Analog</button>
-        <button data-value="digital">Digital</button>
-      </div>
-    </div>
-    <div class="field">
-      <span class="label" id="shLabel">Shape</span>
-      <div class="looks" role="radiogroup" aria-labelledby="shLabel">
-        <button type="button" class="look" role="radio" data-value="draining" aria-label="Draining: time passed is empty, the current unit empties, time ahead is full"><canvas></canvas></button>
-        <button type="button" class="look" role="radio" data-value="filling" aria-label="Filling: time passed is full, the current unit fills, time ahead is empty"><canvas></canvas></button>
-        <button type="button" class="look" role="radio" data-value="cross" aria-label="Crossing off: time passed is crossed out, the current unit is being crossed out, time ahead is empty"><canvas></canvas></button>
-      </div>
-    </div>
-    <div class="field">
-      <span class="label" id="fadeLabel">Fade the future</span>
-      <button class="switch" id="fade" role="switch" aria-checked="false" aria-labelledby="fadeLabel"></button>
-    </div>
-    <div class="field">
       <span class="label" id="themeLabel">Appearance</span>
       <div class="seg" data-setting="theme" role="group" aria-labelledby="themeLabel">
         <button data-value="auto">Auto</button>
         <button data-value="light">Light</button>
         <button data-value="dark">Dark</button>
       </div>
-    </div>
-    <div class="field">
-      <label class="label" for="baseColor">Main colour<small>Tints the boxes, text and background</small></label>
-      <input type="color" class="swatch" id="baseColor">
-    </div>
-    <div class="field">
-      <label class="label" for="accentColor">Now colour<small>The unit you’re in right now</small></label>
-      <input type="color" class="swatch" id="accentColor">
-    </div>
-    <div class="field">
-      <span class="label" id="resetLabel">Original colours</span>
-      <button class="textbtn" id="resetColours">Reset</button>
     </div>
     <div class="field">
       <span class="label" id="motionLabel">Motion</span>
@@ -229,12 +190,50 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       </div>
     </div>
     <div class="field">
+      <span class="label" id="coloursLabel">Colours</span>
+      <div class="swatches" role="group" aria-labelledby="coloursLabel">
+        <input type="color" class="swatch" id="baseColor" aria-label="Main colour: boxes, text and background">
+        <input type="color" class="swatch" id="accentColor" aria-label="Now colour: the unit you are in right now">
+      </div>
+    </div>
+    <div class="field">
+      <span class="label" id="shLabel">Shapes</span>
+      <div class="looks" role="radiogroup" aria-labelledby="shLabel">
+        <button type="button" class="look" role="radio" data-value="draining" aria-label="Draining: time passed is empty, the current unit empties, time ahead is full"><canvas></canvas></button>
+        <button type="button" class="look" role="radio" data-value="filling" aria-label="Filling: time passed is full, the current unit fills, time ahead is empty"><canvas></canvas></button>
+        <button type="button" class="look" role="radio" data-value="cross" aria-label="Crossing off: time passed is crossed out, the current unit is being crossed out, time ahead is empty"><canvas></canvas></button>
+      </div>
+    </div>
+    <div class="field">
       <span class="label" id="sliderLabel">Unit slider</span>
       <button class="switch" id="slider" role="switch" aria-checked="true" aria-labelledby="sliderLabel"></button>
     </div>
+    <div class="field">
+      <span class="label" id="faceLabel">Time display</span>
+      <div class="seg" data-setting="face" role="group" aria-labelledby="faceLabel">
+        <button data-value="hourglass">Hourglass</button>
+        <button data-value="analog">Analog</button>
+        <button data-value="digital">Digital</button>
+      </div>
+    </div>
+    <div class="field">
+      <span class="label" id="wsLabel">Weeks start on</span>
+      <div class="stepper" id="weekStart" role="spinbutton" tabindex="0" aria-labelledby="wsLabel" aria-valuemin="0" aria-valuemax="6">
+        <button type="button" tabindex="-1" data-step="-1" aria-label="Previous day"><svg width="8" height="12" viewBox="0 0 8 12" aria-hidden="true"><path d="M6.5 1.5 2 6l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <span class="stepper-value" id="weekStartValue">Sunday</span>
+        <button type="button" tabindex="-1" data-step="1" aria-label="Next day"><svg width="8" height="12" viewBox="0 0 8 12" aria-hidden="true"><path d="M1.5 1.5 6 6l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+    </div>
+    <div class="field">
+      <span class="label" id="fadeLabel">Fade future years</span>
+      <button class="switch" id="fade" role="switch" aria-checked="false" aria-labelledby="fadeLabel"></button>
+    </div>
+    <div class="field">
+      <button class="textbtn" id="resetAll">Reset to Defaults</button>
+    </div>
     <div class="about">
       <h2>About</h2>
-      <p>Time Alive shows the time you’ve been alive, from years down to the current second.</p>
+      <p>Time Alive shows the time you’ve been alive.</p>
       <p>Your birthday and settings are kept only on this device. Nothing is sent anywhere.</p>
       <p><a href="privacy">Privacy policy</a> · <a href="https://github.com/a-horde-o-bees/time-alive" target="_blank" rel="noopener">Source code</a> · Version 1.0.0</p>
     </div>
@@ -263,7 +262,9 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
 
   /* ---------- state ---------- */
   const prefers12 = (() => { try { return new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12 === true; } catch (e) { return false; } })();
-  const state = { bday: null, weekStart: '0', face: 'hourglass', shape: 'draining', slider: true, fade: false, motion: null, theme: 'auto', baseColor: null, accentColor: null, clock: prefers12 ? '12' : '24' };
+  // What a fresh install starts with. Appearance 'auto' and motion null both mean "follow the device".
+  const DEFAULTS = { weekStart: '0', face: 'hourglass', shape: 'draining', slider: true, fade: true, motion: null, theme: 'auto', baseColor: null, accentColor: null };
+  const state = { bday: null, ...DEFAULTS, clock: prefers12 ? '12' : '24' };
   // Motion follows the device's reduce-motion setting until the Motion switch is used (null = follow it).
   // With motion off, screens and sand fade from one state to the next and nothing zooms, rolls or pulses.
   const motionOn = () => state.motion === null ? !reduceMQ.matches : state.motion;
@@ -282,7 +283,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       if (['hourglass', 'analog', 'digital'].includes(s.face)) state.face = s.face;
       // older saves kept Shape (box or cross) and Fill (draining or filling) apart
       state.shape = ['draining', 'filling', 'cross'].includes(s.shape) ? s.shape : s.fill === 'filling' ? 'filling' : 'draining';
-      state.fade = !!s.fade;
+      if (typeof s.fade === 'boolean') state.fade = s.fade;
       if (typeof s.slider === 'boolean') state.slider = s.slider;
       if (typeof s.motion === 'boolean') state.motion = s.motion;
       if (['auto', 'light', 'dark'].includes(s.theme)) state.theme = s.theme;
@@ -702,7 +703,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const topXY = (r, c) => [c * cs, -(neck / 2 + (r + 0.5) * cs)];
     const botXY = (r, c) => [c * cs, neck / 2 + (r + 0.5) * cs];
     // f: 0 for sand still to fall, 1 for sand fallen; the square in flight is the current second
-    const square = (x, y, now, f, sx = 1, sy = 1, rot = 0, al = 1) => drawShape(x, y, s / 0.8, f, now, A * al, 0, { rot, sx, sy });
+    const square = (x, y, now, f, sx = 1, sy = 1, rot = 0, al = 1) => drawShape(x, y, s / 0.8, f, now, A * al, 0, { rot, sx, sy, fade: true });
 
     const still = !motionOn();
     const flip = k === 59 && !still ? clamp01((u - 0.3) / 0.7) : 0, turn = easeInOut(flip);
@@ -890,7 +891,8 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   // Draining and filling are a box whose fill level follows f. Crossing off is an empty box with an X
   // drawn across it stroke by stroke as it passes, and no fill at any stage.
   // opt.rot turns the unit; opt.flow drains or fills it along its own x axis, as round a ring, instead
-  // of top to bottom; opt.sx and opt.sy squash it.
+  // of top to bottom; opt.fade changes its fill by fading rather than by level, as the sand does;
+  // opt.sx and opt.sy squash it.
   function drawShape(x, y, size, f, isCur, alpha, pulse, opt) {
     if (size < 1.2 || alpha <= 0.01) return;
     const scale = size * (pulse > 0 ? 1 + 0.12 * pulse : 1);
@@ -898,7 +900,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const sh = shapeFor(isCur);
     const path = PATHS[sh];
     const inv = state.invert;
-    const flow = !!(opt && opt.flow), rot = opt && opt.rot || 0;
+    const flow = !!(opt && opt.flow), rot = opt && opt.rot || 0, fade = !!(opt && opt.fade);
     ctx.save();
     ctx.translate(x, y);
     if (rot) ctx.rotate(rot);
@@ -909,18 +911,22 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const [y0, y1] = BOUNDS[sh], span = fl * (y1 - y0);
     // the filled part: the bottom of the shape or, with flow, the side time has not reached (draining) or has passed (filling)
     const filled = flow ? (inv ? [y1 - span, 0, span, 1] : [y0, 0, span, 1]) : [0, y1 - span, 1, span + 1 - y1];
-    if (fl > 0) { ctx.save(); ctx.clip(path); ctx.fillRect(...filled); ctx.restore(); }
+    if (fl > 0) {
+      if (fade) { ctx.globalAlpha = alpha * fl; ctx.fill(path); ctx.globalAlpha = alpha; }
+      else { ctx.save(); ctx.clip(path); ctx.fillRect(...filled); ctx.restore(); }
+    }
     if (sh === 'cross' && f > 0) {
       ctx.save();
       ctx.lineCap = 'round'; ctx.lineWidth = Math.max(0.17, 1.6 / scale);
-      ctx.strokeStyle = col; drawX(0, 0, 1, 1, f);
+      ctx.strokeStyle = col;
+      if (fade && !isCur) { ctx.globalAlpha = alpha * f; drawX(0, 0, 1, 1, 1); } else drawX(0, 0, 1, 1, f);
       ctx.restore();
     }
     ctx.lineWidth = Math.max(1, size * 0.075) / scale;
     ctx.lineJoin = 'round';
     ctx.strokeStyle = col;
     if (pulse > 0.03) { ctx.shadowColor = C.pulse; ctx.shadowBlur = pulse * Math.min(20, size * 0.7) * dpr; }
-    ctx.globalAlpha = alpha * (fl > 0 || isCur || (sh === 'cross' && f > 0) ? 1 : 0.42);
+    ctx.globalAlpha = alpha * (isCur ? 1 : fade ? lerp(0.42, 1, sh === 'cross' ? f : fl) : fl > 0 || (sh === 'cross' && f > 0) ? 1 : 0.42);
     ctx.stroke(path);
     ctx.restore();
   }
@@ -1289,7 +1295,8 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   $('fade').addEventListener('click', () => { state.fade = !state.fade; save(); syncUI(); });
   $('slider').addEventListener('click', () => { state.slider = !state.slider; save(); syncUI(); });
   for (const key of ['baseColor', 'accentColor']) $(key).addEventListener('input', e => { state[key] = e.target.value; save(); applyTheme(); });
-  $('resetColours').addEventListener('click', () => { state.baseColor = state.accentColor = null; save(); applyTheme(); });
+  // Every setting back to a fresh install's; the birthday is kept
+  $('resetAll').addEventListener('click', () => { Object.assign(state, DEFAULTS); anim = null; z = Math.round(z); save(); syncUI(); });
   // The three Shape choices, each shown as passed, now and ahead. The middle one runs through a whole
   // unit every second, so each choice explains itself.
   const lookBtns = [...document.querySelectorAll('.look')];
