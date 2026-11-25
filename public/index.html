@@ -259,7 +259,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   };
   // Hours, Minutes and Seconds share one screen of rings; moving between them shifts the emphasis.
   const LEVELS = ['years', 'days', 'hours', 'minutes', 'seconds'];
-  const MAXZ = LEVELS.length - 1;
+  const MAXZ = LEVELS.length - 1, CLOCK_Z = LEVELS.indexOf('hours');   // from CLOCK_Z on, the picture is today's clock
   const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const STORE = 'time-lived-v1';
   const $ = id => document.getElementById(id);
@@ -1039,7 +1039,9 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   const FADE_MS = 260;
   function animateTo(target, dur, ease = easeOut) {
     target = clampZ(target);
-    if (!motionOn()) {
+    // Between Hours, Minutes and Seconds nothing moves, only frame lines change, so that step is the
+    // same whatever the Motion setting. Every other step fades when Motion is Reduced.
+    if (!motionOn() && !(z >= CLOCK_Z && target >= CLOCK_Z)) {
       anim = null; target = Math.round(target);
       if (target !== (fade ? fade.to : Math.round(z))) fade = { to: target, t0: performance.now(), swapped: false };
       return;
@@ -1087,6 +1089,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     }
     drag.zv = clampZ(drag.z0 - dx / (W * 0.55));
     if (motionOn()) z = drag.zv;
+    else if (drag.z0 >= CLOCK_Z) z = Math.max(CLOCK_Z, drag.zv);
     drag.samples.push({ t: performance.now(), z: drag.zv });
     if (drag.samples.length > 12) drag.samples.shift();
   });
@@ -1144,19 +1147,20 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     if (!tdrag || tdrag.id !== e.pointerId) return;
     const dx = e.clientX - tdrag.x0, dy = e.clientY - tdrag.y0;
     if (!tdrag.active) {
-      if (motionOn() && Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) {
+      if ((motionOn() || z >= CLOCK_Z) && Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) {
         tdrag.active = true; anim = null; tdrag.x0 = e.clientX; tdrag.z0 = z;
         try { tabsEl.setPointerCapture(e.pointerId); } catch (_) {}
       }
       return;
     }
-    z = clampZ(tdrag.z0 + dx / (tabPos.length ? tabPos[0].w : 60));
-    tdrag.samples.push({ t: performance.now(), z });
+    tdrag.zv = clampZ(tdrag.z0 + dx / (tabPos.length ? tabPos[0].w : 60));
+    z = motionOn() ? tdrag.zv : Math.max(CLOCK_Z, tdrag.zv);     // with Motion reduced, only the clock's own tabs follow the drag
+    tdrag.samples.push({ t: performance.now(), z: tdrag.zv });
     if (tdrag.samples.length > 12) tdrag.samples.shift();
   });
   const endTabDrag = e => {
     if (!tdrag || tdrag.id !== e.pointerId) return;
-    if (tdrag.active) { suppressClick = true; settle(velocity(tdrag.samples)); setTimeout(() => { suppressClick = false; }, 50); }
+    if (tdrag.active) { suppressClick = true; settle(velocity(tdrag.samples), tdrag.zv == null ? z : tdrag.zv); setTimeout(() => { suppressClick = false; }, 50); }
     tdrag = null;
   };
   tabsEl.addEventListener('pointerup', endTabDrag);
