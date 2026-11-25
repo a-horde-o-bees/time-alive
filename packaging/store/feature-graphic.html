@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Time Alive feature graphic (1024 × 500)</title>
+<style>
+@font-face{font-family:"Bricolage Grotesque";font-weight:200 800;src:url(../../public/fonts/bricolage-grotesque-latin.woff2) format("woff2")}
+html,body{margin:0}
+body{width:1024px;height:500px;overflow:hidden;background:#13152A;color:#E6E8F5;font-family:"Bricolage Grotesque",system-ui,sans-serif;position:relative}
+.text{position:absolute;left:64px;top:0;bottom:0;width:372px;display:flex;flex-direction:column;justify-content:center;gap:14px}
+h1{margin:0;font-size:78px;font-weight:500;letter-spacing:-.03em;line-height:1}
+p{margin:0;font-size:24px;line-height:1.3;color:#959CC2}
+canvas{position:absolute;right:-120px;top:-90px;width:680px;height:680px}
+</style></head>
+<body>
+<div class="text"><h1>Time Alive</h1><p>See the time you’ve been alive, from years down to the current second.</p></div>
+<canvas id="cv" width="1360" height="1360"></canvas>
+<script>
+// A still of the app's clock at 6:41:20 pm: 24 hours around, 60 minutes within, the seconds as sand.
+const ctx = document.getElementById('cv').getContext('2d'); ctx.scale(2, 2);
+const INK = '#E6E8F5', LINE = '#363A5E', NOW = '#FF5470', TAU = Math.PI * 2, cx = 340, cy = 340, D = 300;
+function box(x, y, s, rot, kind, f) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  const col = kind === 0 ? NOW : INK; ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = Math.max(1, s * 0.075); ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.roundRect(-s / 2, -s / 2, s, s, s * 0.19);
+  if (kind === 1) { ctx.fill(); ctx.stroke(); }
+  else if (kind === 0) { ctx.save(); ctx.clip(); ctx.fillRect(-s / 2 + f * s, -s, 2 * s, 2 * s); ctx.restore(); ctx.stroke(); }
+  else { ctx.globalAlpha = 0.42; ctx.stroke(); }
+  ctx.restore();
+}
+function ring(R, n, s, cur, f) { for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + i / n * TAU; box(cx + R * Math.cos(a), cy + R * Math.sin(a), s, a + Math.PI / 2, Math.sign(i - cur), f); } }
+function circle(r, strong) { ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.lineWidth = strong ? 1.6 : 1.2; ctx.strokeStyle = strong ? INK : LINE; ctx.stroke(); }
+const gp = D * 0.052, K24 = TAU / 24 * 0.7, K60 = TAU / 60 * 0.76;
+const Rh = (D - gp) / (1 + K24 / 2), sH = K24 * Rh, R1 = Rh - sH / 2 - gp, Rm = (R1 - gp) / (1 + 0.9 * K60 / 2), sM = 0.9 * K60 * Rm, R2 = Rm - sM / 2 - gp;
+circle(D, true); circle(R1); circle(R2);
+ring(Rh, 24, sH, 18, 41 / 60); ring(Rm, 60, sM, 41, 20 / 60);
+// hourglass with 40 squares still to fall and 20 fallen
+const cs = (R2 - gp) / Math.hypot(7.9, 8.7), s = cs * 0.8, neck = 0.6 * cs, xs = 7.9 * cs, yt = 8.7 * cs, xw = 0.6 * cs, ys = xs - xw;
+ctx.beginPath(); [[-xs, -yt], [xs, -yt], [xs, -ys], [xw, 0], [xs, ys], [xs, yt], [-xs, yt], [-xs, ys], [-xw, 0], [-xs, -ys]].forEach((q, i) => i ? ctx.lineTo(cx + q[0], cy + q[1]) : ctx.moveTo(cx + q[0], cy + q[1]));
+ctx.closePath(); ctx.lineWidth = 1.6; ctx.strokeStyle = INK; ctx.lineJoin = 'round'; ctx.stroke();
+let left = 40; for (let r = 0; r < 8 && left > 0; r++) { const w = Math.min(2 * Math.min(r, 3 + Math.floor(r / 2)) + 1, left); for (let i = 0; i < w; i++) box(cx + (i - (w - 1) / 2) * cs, cy - (neck / 2 + (r + 0.5) * cs), s, 0, 1); left -= w; }
+let done = 20; for (let r = 7; r >= 0 && done > 0; r--) { const w = Math.min(2 * (r - 2) + 1 - (7 - r) * 2 + 4, done, 2 * r + 1); if (w <= 0) break; for (let i = 0; i < w; i++) box(cx + (i - (w - 1) / 2) * cs, cy + (neck / 2 + (r + 0.5) * cs), s, 0, -1); done -= w; }
+box(cx, cy + neck / 2 + 2.2 * cs, s, 0, 0, 0.3);
+</script>
+</body></html>
