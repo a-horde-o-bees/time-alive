@@ -3,8 +3,10 @@
 *.jks
 packaging/android-twa/app/build/
 packaging/android-twa/.gradle/
+packaging/android-twa/build/
 packaging/android-twa/*.aab
 packaging/android-twa/*.apk
+packaging/android-twa/*.idsig
 node_modules/
 .wrangler/
 .dev.vars

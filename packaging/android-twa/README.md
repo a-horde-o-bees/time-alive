@@ -9,17 +9,39 @@ The app is served from `https://time-alive.a-horde-o-bees.workers.dev`. That add
 1. **The Worker is deployed** (see the main README) and the site loads.
 2. **The package id is `io.github.ahordeobees.timealive`**, set in `twa-manifest.json` and `wrangler.toml`. It's permanent once published. It follows the reversed-domain convention, using the `a-horde-o-bees.github.io` address GitHub reserves for the account (hyphens aren't allowed in package ids).
 3. **Play Console account** ($25 one-off). Personal accounts created after 13 November 2023 must run a closed test with at least 12 testers, opted in for 14 days in a row, before production access ([Google's rules](https://support.google.com/googleplay/android-developer/answer/14151465)). Organization accounts skip this but need a D-U-N-S number. Start the test as early as possible; it's the longest step.
-4. **Tools:** Node, a JDK, and [Bubblewrap](https://github.com/GoogleChromeLabs/bubblewrap) (`npm i -g @bubblewrap/cli`). Bubblewrap can download the JDK and Android SDK for you on first run.
+4. **Tools:** Node, JDK 17, the Android SDK and [Bubblewrap](https://github.com/GoogleChromeLabs/bubblewrap) (`npm i -g @bubblewrap/cli`). Bubblewrap can download the JDK and Android SDK for you on first run.
+
+The app needs Android 7 or later (`minSdkVersion` 24), the lowest the Trusted Web Activity library supports.
 
 ## Build
 
+The Android project Bubblewrap generates from `twa-manifest.json` is committed here (`app/`, the Gradle files), so a build is:
+
 ```bash
 cd packaging/android-twa
-bubblewrap init --manifest https://time-alive.a-horde-o-bees.workers.dev/manifest.webmanifest
+bubblewrap update --skipVersionUpgrade   # only after editing twa-manifest.json
 bubblewrap build
 ```
 
-The first build creates `android.keystore`. **Back it up and never commit it** (`.gitignore` excludes it). Losing it means the listing can never be updated.
+`bubblewrap build` asks for the keystore password, or reads it from `BUBBLEWRAP_KEYSTORE_PASSWORD` and `BUBBLEWRAP_KEY_PASSWORD`. It writes `app-release-bundle.aab` (for Play) and `app-release-signed.apk` (for installing straight onto a phone); neither is committed.
+
+For every later upload, raise `appVersionCode` by one in `twa-manifest.json` (Play rejects a repeated code), set `appVersion` to the version people see, and run `bubblewrap update` before building.
+
+## The signing key
+
+`android.keystore` (alias `android`) is the **upload key**. It is never committed (`.gitignore` excludes it); it and its password are kept privately by the developer and have to be put back in this folder to build.
+
+Play App Signing, the default for new apps, means Google holds the key the installed app is really signed with, and the upload key only proves an upload comes from the developer. If it is lost or exposed, Play support can replace it ([Google's steps](https://support.google.com/googleplay/android-developer/answer/9842756)); the listing is not lost.
+
+## Building in a Claude cloud session
+
+Version 1.0.0 was built this way, with no computer involved. What it took:
+
+- The environment's network must allow `dl.google.com` (Android SDK downloads).
+- `apt-get install openjdk-17-jdk-headless`, then the SDK command-line tools unpacked to `<sdk>/cmdline-tools/latest`, with `platform-tools`, `platforms;android-35` and `build-tools;35.0.0` installed through `sdkmanager`. Bubblewrap also looks for `<sdk>/bin`, so link that to `cmdline-tools/latest/bin`.
+- `~/.bubblewrap/config.json` written by hand (`jdkPath`, `androidSdkPath`), which skips Bubblewrap's first-run questions.
+- Bubblewrap's own downloads ignore the session's proxy. Pass `--fetchEngine=node-fetch` to `update` and `build`, and load [global-agent](https://github.com/gajus/global-agent) with `NODE_OPTIONS="-r global-agent/bootstrap"` and `GLOBAL_AGENT_HTTPS_PROXY=$HTTPS_PROXY`.
+- `--skipPwaValidation` on `build`, since the validation calls a Google service the session cannot reach.
 
 ## Asset links
 
@@ -28,7 +50,7 @@ Chrome only hides the URL bar if the site publishes `/.well-known/assetlinks.jso
 ```toml
 [vars]
 ANDROID_PACKAGE = "io.github.ahordeobees.timealive"
-ANDROID_FINGERPRINTS = "AB:CD:..."   # comma-separated SHA-256 fingerprints
+ANDROID_FINGERPRINTS = "AB:CD:...,EF:01:..."   # comma-separated SHA-256 fingerprints
 ```
 
 Get the upload key's fingerprint with:
@@ -37,7 +59,9 @@ Get the upload key's fingerprint with:
 keytool -list -v -keystore android.keystore -alias android   # the SHA256 line
 ```
 
-If you use Play App Signing (the default), also add Play's app-signing fingerprint: Play Console → Test and release → App integrity. Deploy the Worker, then check `https://time-alive.a-horde-o-bees.workers.dev/.well-known/assetlinks.json`. Until both values are set it returns 404, which is expected.
+The upload key's fingerprint is already in `wrangler.toml`. It covers an APK installed straight onto a phone. The app people install from Play is signed by Google instead, so Play's app-signing fingerprint must be added as well, after the first upload: Play Console → Test and release → App integrity → App signing. Without it the Play app opens with an address bar across the top.
+
+Deploy the Worker, then check `https://time-alive.a-horde-o-bees.workers.dev/.well-known/assetlinks.json`. It returns 404 while no fingerprint is set.
 
 ## Upload
 
