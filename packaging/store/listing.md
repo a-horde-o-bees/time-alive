@@ -18,7 +18,8 @@ Everything the Play Console asks for when creating the listing. The images are g
 > A running count at the top shows your exact time lived in whichever unit you are looking at, from years down to seconds.
 >
 > • Swipe or tap to move between years, days, hours, minutes and seconds
-> • Choose whether time drains away or fills up
+> • Choose whether time drains away, fills up or is crossed off
+> • See today as an hourglass, an analog clock or a digital clock
 > • Light and dark appearance, and your own colours
 > • Works offline once opened
 > • A motion setting for anyone who prefers things still

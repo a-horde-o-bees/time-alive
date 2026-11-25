@@ -88,18 +88,22 @@ canvas{display:block;width:100%;height:100%}
 .field:last-child{border-bottom:0}
 .field[hidden]{display:none}
 .field>.label{font-weight:500}
+/* every control hugs the right edge: beside its label when there is room, on the next line when not */
+.field>:last-child{margin-left:auto}
 .field small{display:block;color:var(--muted);font-weight:400;font-size:.82rem;margin-top:2px}
 input[type=date]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:40px}
 .seg{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
 .seg button{font:inherit;font-size:.86rem;border:0;background:none;color:var(--muted);padding:7px 11px;border-radius:7px;cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .seg button:disabled{opacity:.4;cursor:not-allowed}
-.stepper{display:inline-flex;align-items:stretch;background:var(--bg);border:1px solid var(--line);border-radius:10px;overflow:hidden;height:48px}
-.stepper-value{display:grid;place-items:center;min-width:7.4em;padding:0 10px;font-size:.92rem}
-.stepper-arrows{display:grid;grid-template-rows:1fr 1fr;border-left:1px solid var(--line)}
-.stepper-arrows button{appearance:none;border:0;background:none;color:var(--muted);width:44px;padding:0;display:grid;place-items:center;cursor:pointer}
-.stepper-arrows button+button{border-top:1px solid var(--line)}
-.stepper-arrows button:hover,.stepper-arrows button:active{color:var(--ink);background:var(--surface)}
+.stepper{display:inline-flex;align-items:stretch;background:var(--bg);border:1px solid var(--line);border-radius:10px;overflow:hidden;height:42px}
+.stepper-value{display:grid;place-items:center;min-width:6.4em;padding:0 6px;font-size:.92rem;border-left:1px solid var(--line);border-right:1px solid var(--line)}
+.stepper button{appearance:none;border:0;background:none;color:var(--muted);width:42px;padding:0;display:grid;place-items:center;cursor:pointer}
+.stepper button:hover,.stepper button:active{color:var(--ink);background:var(--surface)}
+.looks{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.look{appearance:none;display:block;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer}
+.look[aria-checked="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.look canvas{display:block;width:132px;height:36px}
 .swatch{-webkit-appearance:none;appearance:none;width:60px;height:40px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer}
 .swatch::-webkit-color-swatch-wrapper{padding:0}
 .swatch::-webkit-color-swatch{border:0;border-radius:6px}
@@ -172,45 +176,30 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     <div class="field">
       <span class="label" id="wsLabel">Weeks start on</span>
       <div class="stepper" id="weekStart" role="spinbutton" tabindex="0" aria-labelledby="wsLabel" aria-valuemin="0" aria-valuemax="6">
+        <button type="button" tabindex="-1" data-step="-1" aria-label="Previous day"><svg width="8" height="12" viewBox="0 0 8 12" aria-hidden="true"><path d="M6.5 1.5 2 6l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <span class="stepper-value" id="weekStartValue">Sunday</span>
-        <span class="stepper-arrows">
-          <button type="button" tabindex="-1" data-step="1" aria-label="Next day"><svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 6.5 6 2l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-          <button type="button" tabindex="-1" data-step="-1" aria-label="Previous day"><svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5 6 6l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        </span>
+        <button type="button" tabindex="-1" data-step="1" aria-label="Next day"><svg width="8" height="12" viewBox="0 0 8 12" aria-hidden="true"><path d="M1.5 1.5 6 6l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
     </div>
     <div class="field">
-      <span class="label" id="faceLabel">Face<small>How today’s hours, minutes and seconds are shown</small></span>
+      <span class="label" id="faceLabel">Hours / Minutes / Seconds display</span>
       <div class="seg" data-setting="face" role="group" aria-labelledby="faceLabel">
-        <button data-value="default">Default</button>
+        <button data-value="hourglass">Hourglass</button>
         <button data-value="analog">Analog</button>
         <button data-value="digital">Digital</button>
       </div>
     </div>
     <div class="field">
       <span class="label" id="shLabel">Shape</span>
-      <div class="seg" data-setting="shape" role="group" aria-labelledby="shLabel">
-        <button data-value="box">Box</button>
-        <button data-value="cross">Cross-off</button>
+      <div class="looks" role="radiogroup" aria-labelledby="shLabel">
+        <button type="button" class="look" role="radio" data-value="draining" aria-label="Draining: time passed is empty, the current unit empties, time ahead is full"><canvas></canvas></button>
+        <button type="button" class="look" role="radio" data-value="filling" aria-label="Filling: time passed is full, the current unit fills, time ahead is empty"><canvas></canvas></button>
+        <button type="button" class="look" role="radio" data-value="cross" aria-label="Crossing off: time passed is crossed out, the current unit is being crossed out, time ahead is empty"><canvas></canvas></button>
       </div>
     </div>
     <div class="field">
-      <span class="label" id="nsLabel">Now shape<small>The unit you’re in right now</small></span>
-      <div class="seg" data-setting="nowShape" role="group" aria-labelledby="nsLabel">
-        <button data-value="default">Default</button>
-        <button data-value="heart">Heart</button>
-      </div>
-    </div>
-    <div class="field">
-      <span class="label" id="fadeLabel">Fade the future<small>Time ahead grows fainter toward age 100</small></span>
+      <span class="label" id="fadeLabel">Fade the future</span>
       <button class="switch" id="fade" role="switch" aria-checked="false" aria-labelledby="fadeLabel"></button>
-    </div>
-    <div class="field">
-      <span class="label" id="fillLabel">Fill</span>
-      <div class="seg" data-setting="fill" role="group" aria-labelledby="fillLabel">
-        <button data-value="draining">Draining</button>
-        <button data-value="filling">Filling</button>
-      </div>
     </div>
     <div class="field">
       <span class="label" id="themeLabel">Appearance</span>
@@ -233,11 +222,14 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       <button class="textbtn" id="resetColours">Reset</button>
     </div>
     <div class="field">
-      <span class="label" id="motionLabel">Motion<small>Off swaps zooming and falling sand for fades</small></span>
-      <button class="switch" id="motion" role="switch" aria-checked="true" aria-labelledby="motionLabel"></button>
+      <span class="label" id="motionLabel">Motion</span>
+      <div class="seg" data-setting="motion" role="group" aria-labelledby="motionLabel">
+        <button data-value="full">Full</button>
+        <button data-value="reduced">Reduced</button>
+      </div>
     </div>
     <div class="field">
-      <span class="label" id="sliderLabel">Unit slider<small>Unit tabs above the grid</small></span>
+      <span class="label" id="sliderLabel">Unit slider</span>
       <button class="switch" id="slider" role="switch" aria-checked="true" aria-labelledby="sliderLabel"></button>
     </div>
     <div class="about">
@@ -271,24 +263,27 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
 
   /* ---------- state ---------- */
   const prefers12 = (() => { try { return new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12 === true; } catch (e) { return false; } })();
-  const state = { bday: null, weekStart: '0', face: 'default', shape: 'box', nowShape: 'default', fill: 'draining', slider: true, fade: false, motion: null, theme: 'auto', baseColor: null, accentColor: null, clock: prefers12 ? '12' : '24' };
+  const state = { bday: null, weekStart: '0', face: 'hourglass', shape: 'draining', slider: true, fade: false, motion: null, theme: 'auto', baseColor: null, accentColor: null, clock: prefers12 ? '12' : '24' };
   // Motion follows the device's reduce-motion setting until the Motion switch is used (null = follow it).
   // With motion off, screens and sand fade from one state to the next and nothing zooms, rolls or pulses.
   const motionOn = () => state.motion === null ? !reduceMQ.matches : state.motion;
   // Draining: past hollow, future solid, the current unit empties. Filling: the reverse.
-  Object.defineProperty(state, 'invert', { get: () => state.fill === 'draining' });
+  // Shape is one of three looks: 'draining' (passed empty, ahead full), 'filling' (the reverse) and
+  // 'cross' (empty boxes, crossed off as they pass). lookOverride lets the settings draw the other two.
+  let lookOverride = null;
+  const look = () => lookOverride || state.shape;
+  Object.defineProperty(state, 'invert', { get: () => look() === 'draining' });
   try {
     const raw = localStorage.getItem(STORE);
     if (raw) {
       const s = JSON.parse(raw);
       if (s.bday) state.bday = parseDate(s.bday);
       if (/^[0-6]$/.test(s.weekStart)) state.weekStart = s.weekStart;
-      if (['default', 'analog', 'digital'].includes(s.face)) state.face = s.face;
-      if (['box', 'cross'].includes(s.shape)) state.shape = s.shape;
-      if (['default', 'heart'].includes(s.nowShape)) state.nowShape = s.nowShape;
-      // Saves from when Heart was a shape for every unit: keep it on the current one
-      if (s.shape === 'heart' && state.nowShape === 'default') state.nowShape = 'heart';
+      if (['hourglass', 'analog', 'digital'].includes(s.face)) state.face = s.face;
+      // older saves kept Shape (box or cross) and Fill (draining or filling) apart
+      state.shape = ['draining', 'filling', 'cross'].includes(s.shape) ? s.shape : s.fill === 'filling' ? 'filling' : 'draining';
       state.fade = !!s.fade;
+      if (typeof s.slider === 'boolean') state.slider = s.slider;
       if (typeof s.motion === 'boolean') state.motion = s.motion;
       if (['auto', 'light', 'dark'].includes(s.theme)) state.theme = s.theme;
       for (const key of ['baseColor', 'accentColor']) if (/^#[0-9a-f]{6}$/i.test(s[key] || '')) state[key] = s[key];
@@ -299,7 +294,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     try {
       localStorage.setItem(STORE, JSON.stringify({
         bday: state.bday ? fmtInput(state.bday) : null,
-        weekStart: state.weekStart, face: state.face, shape: state.shape, nowShape: state.nowShape, fade: state.fade, fill: state.fill, slider: state.slider, motion: state.motion, theme: state.theme, baseColor: state.baseColor, accentColor: state.accentColor, clock: state.clock
+        weekStart: state.weekStart, face: state.face, shape: state.shape, fade: state.fade, slider: state.slider, motion: state.motion, theme: state.theme, baseColor: state.baseColor, accentColor: state.accentColor, clock: state.clock
       }));
     } catch (e) {}
   }
@@ -396,33 +391,16 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     out.push([x, y + r]); arc(x + r, y + r, Math.PI);
     return out;
   }
-  function bez(out, p0, p1, p2, p3) {
-    for (let j = 1; j <= 20; j++) {
-      const t = j / 20, u = 1 - t;
-      out.push([u*u*u*p0[0] + 3*u*u*t*p1[0] + 3*u*t*t*p2[0] + t*t*t*p3[0],
-                u*u*u*p0[1] + 3*u*u*t*p1[1] + 3*u*t*t*p2[1] + t*t*t*p3[1]]);
-    }
-  }
-  function heartPts() {
-    const o = [[0.5, 0.27]];
-    bez(o, [0.5,0.27], [0.56,0.1], [0.78,0.08], [0.88,0.24]);
-    bez(o, [0.88,0.24], [0.98,0.4], [0.9,0.62], [0.5,0.9]);
-    bez(o, [0.5,0.9], [0.1,0.62], [0.02,0.4], [0.12,0.24]);
-    bez(o, [0.12,0.24], [0.22,0.08], [0.44,0.1], [0.5,0.27]);
-    o.pop();
-    return o;
-  }
   const UNIT = {
     box: samplePoly(rrPts(0.1, 0.1, 0.8, 0.8, 0.15), NPTS),
-    heart: samplePoly(heartPts(), NPTS),
     cross: samplePoly(rrPts(0.1, 0.1, 0.8, 0.8, 0.15), NPTS),
   };
   const NM = 320;
-  const UNITM = { box: samplePoly(rrPts(0.1, 0.1, 0.8, 0.8, 0.15), NM), heart: samplePoly(heartPts(), NM) };
+  const UNITM = { box: samplePoly(rrPts(0.1, 0.1, 0.8, 0.8, 0.15), NM) };
   UNITM.cross = UNITM.box;
   const toPath = pts => { const p = new Path2D(); p.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) p.lineTo(pts[i][0], pts[i][1]); p.closePath(); return p; };
-  const PATHS = { box: toPath(UNIT.box), heart: toPath(UNIT.heart), cross: toPath(UNIT.cross) };
-  const BOUNDS = { box: [0.1, 0.9], cross: [0.1, 0.9], heart: [0.12, 0.9] };
+  const PATHS = { box: toPath(UNIT.box), cross: toPath(UNIT.cross) };
+  const BOUNDS = { box: [0.1, 0.9], cross: [0.1, 0.9] };
   // Cross-off mark: first stroke, then second stroke, as the unit passes
   function drawX(x, y, w, h, f) {
     const a = 0.3, b = 0.7, p1 = Math.min(1, f * 2), p2 = Math.max(0, f * 2 - 1);
@@ -431,7 +409,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     if (p2 > 0) { ctx.moveTo(x + b * w, y + a * h); ctx.lineTo(x + (b - (b - a) * p2) * w, y + (a + (b - a) * p2) * h); }
     ctx.stroke();
   }
-  const shapeFor = isCur => (isCur && state.nowShape !== 'default') ? state.nowShape : state.shape;
+  const shapeFor = () => look() === 'cross' ? 'cross' : 'box';
 
   /* ---------- colors ---------- */
   let C = {};
@@ -818,7 +796,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   // move from Hours to Minutes to Seconds. Nothing changes size: the frame of the unit in focus takes
   // the full frame line and the others drop back to the light line used round a month.
   // outer: draw the Hours circle too (while today is still opening, drawMorph draws that outline).
-  //   default  hours and minutes as rings, seconds as sand, each frame labelled
+  //   hourglass  hours and minutes as rings, seconds as sand, each frame labelled
   //   analog   three rings round a twelve-hour dial, with a red second hand that ticks
   //   digital  three rings round the time in digits
   function drawClock(Fb, A, now, e, outer) {
@@ -839,7 +817,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     if (outer) circle(D, w0);
     drawRing(cx, cy, Rh, 24, sH, h, hf, A);
 
-    if (state.face === 'default') {
+    if (state.face === 'hourglass') {
       const R1 = Rh - sH / 2 - gp;                                         // the Minutes frame
       const R2 = D * 0.585;                                                // room for the hourglass
       const Rm = (R1 + R2) / 2, sM = Math.min(K60 * Rm, R1 - R2 - 2 * gp);
@@ -908,17 +886,11 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     return 1 - 0.9 * Math.pow(u, 0.75);
   }
 
-  // X mark that knocks out of the filled part (a rect) and shows in colour over the rest
-  function drawXSplit(x, y, w, h, f, filled, emptyCol) {
-    const [fx, fy, fw, fh] = filled;
-    ctx.save(); ctx.beginPath(); ctx.rect(fx, fy, fw, fh); ctx.clip(); ctx.strokeStyle = C.bg; drawX(x, y, w, h, f); ctx.restore();
-    ctx.save(); ctx.beginPath(); ctx.rect(x - 2 * w, y - 2 * h, 5 * w, 5 * h); ctx.rect(fx, fy, fw, fh); ctx.clip('evenodd'); ctx.strokeStyle = emptyCol; drawX(x, y, w, h, f); ctx.restore();
-  }
-
-  // One unit of time, in the chosen Shape (or the Now shape if it is the current one).
-  // f: how much of it has passed, 0 to 1. opt.rot turns it; opt.flow drains or fills it along its own
-  // x axis, as round a ring, instead of top to bottom; opt.sx and opt.sy squash it. A heart on a ring
-  // stays upright and fills the usual way.
+  // One unit of time, drawn in the chosen Shape. f: how much of it has passed, 0 to 1.
+  // Draining and filling are a box whose fill level follows f. Crossing off is an empty box with an X
+  // drawn across it stroke by stroke as it passes, and no fill at any stage.
+  // opt.rot turns the unit; opt.flow drains or fills it along its own x axis, as round a ring, instead
+  // of top to bottom; opt.sx and opt.sy squash it.
   function drawShape(x, y, size, f, isCur, alpha, pulse, opt) {
     if (size < 1.2 || alpha <= 0.01) return;
     const scale = size * (pulse > 0 ? 1 + 0.12 * pulse : 1);
@@ -926,16 +898,14 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const sh = shapeFor(isCur);
     const path = PATHS[sh];
     const inv = state.invert;
-    const flow = !!(opt && opt.flow) && sh !== 'heart';
-    const rot = opt && opt.rot && !(opt.flow && sh === 'heart') ? opt.rot : 0;
+    const flow = !!(opt && opt.flow), rot = opt && opt.rot || 0;
     ctx.save();
     ctx.translate(x, y);
     if (rot) ctx.rotate(rot);
     ctx.scale(scale * (opt && opt.sx || 1), scale * (opt && opt.sy || 1)); ctx.translate(-0.5, -0.5);
     ctx.globalAlpha = alpha;
     ctx.fillStyle = col;
-    // fill level: normal fills as time passes, inverted drains; cross-off is solid unless inverted
-    const fl = sh === 'cross' ? (inv ? 1 - f : 1) : (inv ? 1 - f : f);
+    const fl = sh === 'cross' ? 0 : (inv ? 1 - f : f);
     const [y0, y1] = BOUNDS[sh], span = fl * (y1 - y0);
     // the filled part: the bottom of the shape or, with flow, the side time has not reached (draining) or has passed (filling)
     const filled = flow ? (inv ? [y1 - span, 0, span, 1] : [y0, 0, span, 1]) : [0, y1 - span, 1, span + 1 - y1];
@@ -943,7 +913,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     if (sh === 'cross' && f > 0) {
       ctx.save();
       ctx.lineCap = 'round'; ctx.lineWidth = Math.max(0.17, 1.6 / scale);
-      drawXSplit(0, 0, 1, 1, f, filled, col);
+      ctx.strokeStyle = col; drawX(0, 0, 1, 1, f);
       ctx.restore();
     }
     ctx.lineWidth = Math.max(1, size * 0.075) / scale;
@@ -987,16 +957,16 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     ctx.fillStyle = C.pulse;
     const [y0, y1] = BOUNDS[sh];
     const inv = state.invert;
-    const f0 = sh === 'cross' ? (inv ? 1 - f : 1) : (inv ? 1 - f : f);
+    const f0 = sh === 'cross' ? 0 : (inv ? 1 - f : f);
     const top = lerp(B.y + B.h * (y1 - f0 * (y1 - y0)), F.y + F.h * (1 - f0), t);
     const bot = Math.max(B.y + B.h, F.y + F.h) + 2;
     ctx.globalAlpha = lerp(1, 0, t);
-    if (ctx.globalAlpha > 0.003) ctx.fillRect(Math.min(B.x, F.x) - 2, top, Math.max(B.w, F.w) + F.w + 4, bot - top);
+    if (f0 > 0 && ctx.globalAlpha > 0.003) ctx.fillRect(Math.min(B.x, F.x) - 2, top, Math.max(B.w, F.w) + F.w + 4, bot - top);
     if (sh === 'cross' && t < 1 && f > 0) {
       const Rb = lerpRect(B, F, t);
       ctx.globalAlpha = (1 - t) * (1 - t);
       ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.6, B.w * 0.17);
-      drawXSplit(Rb.x, Rb.y, Rb.w, Rb.h, f, [Rb.x - Rb.w, top, 3 * Rb.w, 4 * Rb.h], C.pulse);
+      ctx.strokeStyle = C.pulse; drawX(Rb.x, Rb.y, Rb.w, Rb.h, f);
     }
     ctx.restore();
 
@@ -1213,6 +1183,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       if (fp >= 1) fade = null;
     }
     updateTabs();
+    if (!panel.hidden) drawLooks();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
     if (!state.bday || W < 10) return;
@@ -1302,7 +1273,8 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       const btn = e.target.closest('button');
       if (!btn) return;
       const setting = seg.dataset.setting, val = btn.dataset.value;
-      state[setting] = val;
+      if (setting === 'motion') { state.motion = val === 'full'; anim = null; z = Math.round(z); }
+      else state[setting] = val;
       save(); syncUI();
     });
   });
@@ -1318,7 +1290,22 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   $('slider').addEventListener('click', () => { state.slider = !state.slider; save(); syncUI(); });
   for (const key of ['baseColor', 'accentColor']) $(key).addEventListener('input', e => { state[key] = e.target.value; save(); applyTheme(); });
   $('resetColours').addEventListener('click', () => { state.baseColor = state.accentColor = null; save(); applyTheme(); });
-  $('motion').addEventListener('click', () => { state.motion = !motionOn(); anim = null; z = Math.round(z); save(); syncUI(); });
+  // The three Shape choices, each shown as passed, now and ahead. The middle one runs through a whole
+  // unit every second, so each choice explains itself.
+  const lookBtns = [...document.querySelectorAll('.look')];
+  lookBtns.forEach(bt => bt.addEventListener('click', () => { state.shape = bt.dataset.value; save(); syncUI(); }));
+  function drawLooks() {
+    const f = (Date.now() % 1000) / 1000, main = ctx, w = 132, h = 36;
+    for (const bt of lookBtns) {
+      const cvs = bt.firstElementChild;
+      if (cvs.width !== Math.round(w * dpr)) { cvs.width = Math.round(w * dpr); cvs.height = Math.round(h * dpr); }
+      ctx = cvs.getContext('2d'); lookOverride = bt.dataset.value;
+      try {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+        drawShape(22, h / 2, 40, 1, false, 1, 0); drawShape(w / 2, h / 2, 40, f, true, 1, 0); drawShape(w - 22, h / 2, 40, 0, false, 1, 0);
+      } finally { ctx = main; lookOverride = null; }
+    }
+  }
   reduceMQ.addEventListener('change', () => { if (!motionOn()) { anim = null; z = Math.round(z); } syncUI(); });
 
   const menuBtn = $('menuBtn'), panel = $('settings');
@@ -1337,12 +1324,12 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
 
   function syncUI() {
     document.querySelectorAll('.seg').forEach(seg => {
-      const val = state[seg.dataset.setting];
+      const val = seg.dataset.setting === 'motion' ? (motionOn() ? 'full' : 'reduced') : state[seg.dataset.setting];
       seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.value === val ? 'true' : 'false'));
     });
     $('fade').setAttribute('aria-checked', state.fade ? 'true' : 'false');
     $('slider').setAttribute('aria-checked', state.slider ? 'true' : 'false');
-    $('motion').setAttribute('aria-checked', motionOn() ? 'true' : 'false');
+    lookBtns.forEach(bt => bt.setAttribute('aria-checked', bt.dataset.value === state.shape ? 'true' : 'false'));
     tabsEl.hidden = !state.slider;
     document.body.classList.toggle('has-tabs', state.slider);
     applyTheme();

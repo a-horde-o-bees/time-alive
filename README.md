@@ -20,7 +20,9 @@ The number at the top is your total time lived in the unit on screen, with decim
 
 Swipe left or right, use the unit slider, or press the arrow keys to move between units. Faster swipes move faster.
 
-Settings are in the ⋯ menu: birthday, week start day (any of the seven), face (Default, Analog or Digital), shape (Box or Cross-off), now shape (Default or Heart), fill (Draining or Filling), fade the future, appearance (Auto, Light or Dark), a main colour and a now colour with a reset, motion, and the unit slider. Shape and now shape apply everywhere, including the rings and the sand. An About section at the bottom links to the privacy policy.
+Settings are in the ⋯ menu: birthday, week start day (any of the seven), the hours / minutes / seconds display (Hourglass, Analog or Digital), shape, fade the future, appearance (Auto, Light or Dark), a main colour and a now colour with a reset, motion (Full or Reduced), and the unit slider. An About section at the bottom links to the privacy policy.
+
+Shape has three choices, and applies everywhere including the rings and the sand: draining (time passed is empty, time ahead is full), filling (the reverse) and crossing off (every box is empty, and an X is drawn across each as it passes). The settings show each choice as three boxes, passed, now and ahead, with the middle one running through a whole unit every second.
 
 ## Design notes
 
@@ -34,9 +36,13 @@ Settings are in the ⋯ menu: birthday, week start day (any of the seven), face 
 
 **Colours are picked freely, contrast is kept.** Both colours use the browser's own colour picker, so any colour can be chosen, including greys for a black-and-white look. The Main colour supplies hue and strength only: background, boxes and text each keep their designed lightness, so they stay readable whatever is picked, in light and dark. The Now colour is used as picked, nudged only if it would be too close to the background to see. Reset returns to the original palette exactly.
 
-**Motion follows the device until you choose.** The Motion switch starts out matching the device's reduce-motion setting, which exists for people who feel ill from zooming and sliding. With motion off, changing unit fades the picture out and back in, a swipe changes the unit when you let go without tracking your finger, the pulse stops, and the sand fades from where it was to where it belongs. The switch overrides the device in either direction.
+**Shape choices are shown, not named.** Shape and Fill used to be separate settings, and a Now shape (Heart or Hourglass) sat beside them. They were merged into three complete looks because crossing off has no draining or filling version, and the combinations were easier to show than to name. The Heart and Hourglass shapes were dropped.
 
-**Three faces for today.** Default is the rings with the hourglass and labelled frames. Analog and Digital swap the hourglass for a third ring of seconds and put a clock in the middle: a twelve-hour dial whose red second hand ticks to the current second's box, or the time in digits. The two clock faces carry no labels or inner frames, so their rings sit closer together. The second hand stops short of the seconds ring by the same gap that separates the rings.
+**Settings controls line up on the right.** Each control sits beside its label when there is room and drops to the next line, still against the right edge, when there is not. Controls that step through values move left and right.
+
+**Motion follows the device until you choose.** The Motion setting starts out matching the device's reduce-motion setting, which exists for people who feel ill from zooming and sliding. With motion off, changing unit fades the picture out and back in, a swipe changes the unit when you let go without tracking your finger, the pulse stops, and the sand fades from where it was to where it belongs. Choosing Full or Reduced overrides the device in either direction.
+
+**Three displays for today.** Hourglass, the default, is the rings with the hourglass and labelled frames. Analog and Digital swap the hourglass for a third ring of seconds and put a clock in the middle: a twelve-hour dial whose red second hand ticks to the current second's box, or the time in digits. The two clock faces carry no labels or inner frames, so their rings sit closer together. The second hand stops short of the seconds ring by the same gap that separates the rings.
 
 **The rings do not zoom.** An earlier version resized the rings as you moved between Hours, Minutes and Seconds. It was dropped: the change of frame line is enough to show which unit is selected, and the sizes are now fixed at the proportions that looked best.
 
