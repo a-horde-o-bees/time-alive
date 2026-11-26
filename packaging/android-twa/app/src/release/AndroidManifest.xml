@@ -2,18 +2,36 @@
 <!-- Merged into Bubblewrap's manifest when the release is built. It lives in the release source set
      because Bubblewrap rewrites the main manifest whenever the project is regenerated. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Lets the widget redraw on the minute. Android 13 and later leave it off until the user allows it. -->
+    <!-- Lets the widgets redraw on the minute. Android 13 and later leave it off until the user allows it. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <application>
-        <receiver android:name="io.github.ahordeobees.timealive.widget.TimeCircleWidget"
-            android:exported="true" android:label="@string/widget_time_circle">
+        <receiver android:name="io.github.ahordeobees.timealive.widget.HourglassWidget"
+            android:exported="true" android:label="@string/widget_hourglass">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_hourglass_info" />
+        </receiver>
+        <receiver android:name="io.github.ahordeobees.timealive.widget.AnalogClockWidget"
+            android:exported="true" android:label="@string/widget_analog">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_analog_info" />
+        </receiver>
+        <receiver android:name="io.github.ahordeobees.timealive.widget.DigitalClockWidget"
+            android:exported="true" android:label="@string/widget_digital">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_digital_info" />
+        </receiver>
+        <receiver android:name="io.github.ahordeobees.timealive.widget.WidgetClock" android:exported="true">
+            <intent-filter>
                 <action android:name="android.intent.action.TIME_SET" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_time_circle_info" />
         </receiver>
         <activity android:name="io.github.ahordeobees.timealive.widget.TimeCircleConfigActivity"
             android:exported="true" android:theme="@style/WidgetConfig" android:excludeFromRecents="true">

@@ -4,11 +4,13 @@ import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
+import android.appwidget.AppWidgetProviderInfo;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.res.Configuration;
-import android.graphics.Bitmap;
+import android.content.res.Resources;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.os.Build;
@@ -24,100 +26,154 @@ import java.util.Locale;
 import io.github.ahordeobees.timealive.R;
 
 /**
- * The time circle on the home screen: today's hours and minutes as rings, with an hourglass, an
- * analog dial or the digital time in the middle.
+ * The time circle on the home screen: today's hours and minutes as rings, with something in the
+ * middle. There are three widgets, one for each thing that can sit there (HourglassWidget,
+ * AnalogClockWidget, DigitalClockWidget); they differ only in which display they draw, and all the work
+ * is here.
  *
- * A widget is a still picture, so this redraws itself once a minute. Android only allows that on
- * the minute if the user has granted "Alarms and reminders" (asked for when the widget is placed);
- * without it the redraw can be up to ten minutes late. The parts in the middle that should not
- * wait for a redraw are views the home screen keeps moving itself: the current minute's box (twelve
- * pictures, one every five seconds), the digital time (a TextClock) and the hourglass (sixty pictures,
- * one a second). See widget_time_circle.xml.
+ * A widget is a still picture, so the rings are redrawn once a minute (WidgetClock asks for that).
+ * Android only allows it on the minute if the user has granted "Alarms and reminders"; without it the
+ * redraw can be up to ten minutes late. The parts that should not wait for a redraw are views the home
+ * screen keeps moving itself: the current minute's box (twelve pictures, one every five seconds), the
+ * digital time (a TextClock) and the hourglass (sixty pictures, one a second). See
+ * widget_time_circle.xml and make-sand.cjs.
+ *
+ * Every half hour, and whenever a widget is placed, resized or recoloured, the whole widget is sent
+ * afresh: sizes, colours and all. The once-a-minute redraw sends only what a minute changes.
  */
-public class TimeCircleWidget extends AppWidgetProvider {
-    static final String ACTION_TICK = "io.github.ahordeobees.timealive.widget.TICK";
+public abstract class TimeCircleWidget extends AppWidgetProvider {
     static final String PREFS = "time_circle";
-    private static final int MINUTE_STEPS = 12;          // as MINUTE_STEPS in make-sand.cjs
-    private static final String EXACT_ALARM_CHANGED = "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED";
-
-    @Override
-    public void onReceive(Context context, Intent intent) {
-        super.onReceive(context, intent);
-        String action = intent.getAction();
-        if (ACTION_TICK.equals(action) || Intent.ACTION_TIME_CHANGED.equals(action)
-                || Intent.ACTION_TIMEZONE_CHANGED.equals(action) || EXACT_ALARM_CHANGED.equals(action)) {
-            updateAll(context);
-        }
-    }
+    static final int MINUTE_STEPS = 12;          // as MINUTE_STEPS in make-sand.cjs
+    private static final Class<?>[] KINDS = {HourglassWidget.class, AnalogClockWidget.class, DigitalClockWidget.class};
 
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
-        updateAll(context);
+        for (int id : ids) update(context, manager, id, true);
+        WidgetClock.schedule(context);
     }
 
     @Override
     public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager, int id, Bundle options) {
-        update(context, manager, id);
+        update(context, manager, id, true);
     }
 
     @Override
     public void onDeleted(Context context, int[] ids) {
-        android.content.SharedPreferences.Editor e = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit();
-        for (int id : ids) e.remove("face_" + id);
+        SharedPreferences.Editor e = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit();
+        for (int id : ids) e.remove("base_" + id).remove("now_" + id);
         e.apply();
     }
 
     @Override
     public void onDisabled(Context context) {
-        AlarmManager alarms = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-        if (alarms != null) alarms.cancel(tick(context));
+        if (!anyPlaced(context)) WidgetClock.cancel(context);
     }
 
-    static void updateAll(Context context) {
+    static boolean anyPlaced(Context context) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
-        int[] ids = manager.getAppWidgetIds(new ComponentName(context, TimeCircleWidget.class));
-        if (ids.length == 0) return;
-        for (int id : ids) update(context, manager, id);
-        schedule(context);
+        for (Class<?> kind : KINDS) if (manager.getAppWidgetIds(new ComponentName(context, kind)).length > 0) return true;
+        return false;
     }
 
-    static void update(Context context, AppWidgetManager manager, int id) {
-        int face = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("face_" + id, ClockRenderer.DIGITAL);
+    /** Redraws every placed widget of every kind. full: send everything, not only what a minute changes. */
+    static void updateAll(Context context, boolean full) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        for (Class<?> kind : KINDS) {
+            for (int id : manager.getAppWidgetIds(new ComponentName(context, kind))) update(context, manager, id, full);
+        }
+    }
+
+    /** Which display a placed widget shows, from which of the three widgets it is. */
+    static int faceOf(AppWidgetManager manager, int id) {
+        AppWidgetProviderInfo info = manager.getAppWidgetInfo(id);
+        String name = info == null || info.provider == null ? "" : info.provider.getClassName();
+        if (name.equals(HourglassWidget.class.getName())) return ClockRenderer.HOURGLASS;
+        if (name.equals(AnalogClockWidget.class.getName())) return ClockRenderer.ANALOG;
+        return ClockRenderer.DIGITAL;
+    }
+
+    static ClockRenderer.Palette paletteOf(Context context, int id) {
+        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         Configuration config = context.getResources().getConfiguration();
         boolean dark = (config.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        return new ClockRenderer.Palette(dark, prefs.getInt("base_" + id, ClockRenderer.Palette.DEFAULT), prefs.getInt("now_" + id, ClockRenderer.Palette.DEFAULT));
+    }
+
+    static void update(Context context, AppWidgetManager manager, int id, boolean full) {
+        Resources res = context.getResources();
+        int face = faceOf(manager, id);
+        boolean glass = face == ClockRenderer.HOURGLASS;
+        ClockRenderer.Palette p = paletteOf(context, id);
         Calendar now = Calendar.getInstance();
         int second = now.get(Calendar.SECOND);
-
-        int size = pictureSize(context, manager.getAppWidgetOptions(id), config);
-        Bitmap rings = ClockRenderer.draw(size, face, dark, now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE), second);
+        int size = pictureSize(context, manager.getAppWidgetOptions(id));
 
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_time_circle);
-        views.setImageViewBitmap(R.id.widget_rings, rings);
-        views.setViewVisibility(R.id.widget_sand, face == ClockRenderer.HOURGLASS ? View.VISIBLE : View.GONE);
-        // The sand's sixty pictures step on by themselves once a second; each redraw puts them back in step.
-        if (face == ClockRenderer.HOURGLASS) views.setDisplayedChild(R.id.widget_sand, second);
+        views.setImageViewBitmap(R.id.widget_rings,
+                ClockRenderer.draw(size, face, p, now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE), second));
+
         // The current minute's box drains through twelve pictures, one every five seconds. They are drawn
         // at the top of the ring and turned to this minute; each redraw puts them back in step.
-        boolean glass = face == ClockRenderer.HOURGLASS;
         String ring = glass ? "glass" : "clock";
-        views.setViewVisibility(R.id.widget_minute_glass, glass ? View.VISIBLE : View.GONE);
-        views.setViewVisibility(R.id.widget_minute_clock, glass ? View.GONE : View.VISIBLE);
         int turn = Math.round(now.get(Calendar.MINUTE) * 10000f / 60);
         for (int k = 0; k < MINUTE_STEPS; k++) {
-            int picture = context.getResources().getIdentifier(String.format(Locale.US, "widget_minute_%s_%02d", ring, k), "id", context.getPackageName());
-            if (picture != 0) views.setInt(picture, "setImageLevel", turn);
+            int picture = idOf(context, "widget_minute_%s_%02d", ring, k);
+            if (picture == 0) continue;
+            views.setInt(picture, "setImageLevel", turn);
+            if (full) views.setInt(picture, "setColorFilter", p.now);
         }
         views.setDisplayedChild(glass ? R.id.widget_minute_glass : R.id.widget_minute_clock, second * MINUTE_STEPS / 60);
+        // The sand's sixty pictures step on by themselves once a second; each redraw puts them back in step.
+        if (glass) {
+            views.setDisplayedChild(R.id.widget_sand_ink, second);
+            views.setDisplayedChild(R.id.widget_sand_now, second);
+        }
+        if (!full) {
+            manager.partiallyUpdateAppWidget(id, views);
+            return;
+        }
+
+        views.setInt(R.id.widget_bg, "setColorFilter", p.bg);
+        views.setViewVisibility(R.id.widget_minute_glass, glass ? View.VISIBLE : View.GONE);
+        views.setViewVisibility(R.id.widget_minute_clock, glass ? View.GONE : View.VISIBLE);
+        views.setViewVisibility(R.id.widget_sand_ink, glass ? View.VISIBLE : View.GONE);
+        views.setViewVisibility(R.id.widget_sand_now, glass ? View.VISIBLE : View.GONE);
+        if (glass) {
+            // the pictures are drawn in one colour each and tinted here, so a widget can have its own colours
+            for (int k = 0; k < 60; k++) {
+                views.setInt(idOf(context, "widget_sand_%s_%02d", "ink", k), "setColorFilter", p.ink);
+                views.setInt(idOf(context, "widget_sand_%s_%02d", "now", k), "setColorFilter", p.now);
+            }
+        }
         boolean digital = face == ClockRenderer.DIGITAL, twelve = !DateFormat.is24HourFormat(context);
         views.setViewVisibility(R.id.widget_digits, digital ? View.VISIBLE : View.GONE);
         views.setViewVisibility(R.id.widget_ampm, digital && twelve ? View.VISIBLE : View.GONE);
-        if (digital) placeDigits(context, views, ClockRenderer.freeRadius(size));
+        if (digital) {
+            views.setTextColor(R.id.widget_digits, p.ink);
+            views.setTextColor(R.id.widget_ampm, p.muted);
+            placeDigits(context, views, ClockRenderer.freeRadius(size));
+        }
         Intent launch = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
         if (launch != null) {
             views.setOnClickPendingIntent(R.id.widget_root, PendingIntent.getActivity(context, 0, launch,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         }
         manager.updateAppWidget(id, views);
+    }
+
+    private static int idOf(Context context, String pattern, String part, int k) {
+        return context.getResources().getIdentifier(String.format(Locale.US, pattern, part, k), "id", context.getPackageName());
+    }
+
+    /** The widest a time can be and the height of a digit, for a text size of 1, in the widget's typeface. */
+    static float[] digitBox(Context context, Paint paint) {
+        if (Build.VERSION.SDK_INT >= 26) paint.setTypeface(context.getResources().getFont(R.font.widget_digits));
+        paint.setTextSize(100);
+        float widest = 0;
+        for (char d = '0'; d <= '9'; d++) widest = Math.max(widest, paint.measureText(String.valueOf(d)));
+        Rect zero = new Rect();
+        paint.getTextBounds("0", 0, 1, zero);
+        return new float[]{(4 * widest + paint.measureText(":")) / 100, zero.height() / 100f};
     }
 
     /**
@@ -128,14 +184,8 @@ public class TimeCircleWidget extends AppWidgetProvider {
      */
     private static void placeDigits(Context context, RemoteViews views, float free) {
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        if (Build.VERSION.SDK_INT >= 26) paint.setTypeface(context.getResources().getFont(R.font.widget_digits));
-        paint.setTextSize(100);
-        float widest = 0;
-        for (char d = '0'; d <= '9'; d++) widest = Math.max(widest, paint.measureText(String.valueOf(d)));
-        Rect zero = new Rect();
-        paint.getTextBounds("0", 0, 1, zero);
-        float boxW = (4 * widest + paint.measureText(":")) / 100, boxH = zero.height() / 100f;
-        float big = free / (float) Math.hypot(boxW / 2, boxH / 2);
+        float[] box = digitBox(context, paint);
+        float big = free / (float) Math.hypot(box[0] / 2, box[1] / 2);
         float small = Math.max(7 * context.getResources().getDisplayMetrics().density, big * 0.34f);
         views.setTextViewTextSize(R.id.widget_digits, TypedValue.COMPLEX_UNIT_PX, big);
         views.setTextViewTextSize(R.id.widget_ampm, TypedValue.COMPLEX_UNIT_PX, small);
@@ -143,36 +193,22 @@ public class TimeCircleWidget extends AppWidgetProvider {
         // line. `drop` is how far below, per unit of text size. Padding one side of a centred view by
         // twice a distance moves its text that distance the other way.
         Paint.FontMetrics m = paint.getFontMetrics();
-        float drop = (-m.ascent - m.descent - zero.height()) / 2 / 100;
+        float drop = (-m.ascent - m.descent) / 2 / 100 - box[1] / 2;
         int lift = Math.round(2 * drop * big);
         views.setViewPadding(R.id.widget_digits, 0, Math.max(0, -lift), 0, Math.max(0, lift));
-        float below = boxH * big / 2 + 0.2f * big + boxH * small / 2;      // from the centre to the middle of AM or PM
+        float below = box[1] * big / 2 + 0.2f * big + box[1] * small / 2;      // from the centre to the middle of AM or PM
         views.setViewPadding(R.id.widget_ampm, 0, Math.max(0, Math.round(2 * (below - drop * small))), 0, 0);
     }
 
     /** The picture is drawn at the size the widget is shown at, so nothing in it is scaled afterwards. */
-    private static int pictureSize(Context context, Bundle options, Configuration config) {
-        boolean upright = config.orientation != Configuration.ORIENTATION_LANDSCAPE;
+    private static int pictureSize(Context context, Bundle options) {
+        Resources res = context.getResources();
+        boolean upright = res.getConfiguration().orientation != Configuration.ORIENTATION_LANDSCAPE;
         int w = options.getInt(upright ? AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH : AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH);
         int h = options.getInt(upright ? AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT : AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT);
         int dp = Math.min(w, h);
         if (dp <= 0) dp = 150;
-        float density = context.getResources().getDisplayMetrics().density;
-        int padding = context.getResources().getDimensionPixelSize(R.dimen.widget_padding);
-        return Math.max(120, Math.min(640, Math.round(dp * density) - 2 * padding));
-    }
-
-    /** Asks to be woken at the top of the next minute. Not a wake-up alarm: it waits while the phone sleeps. */
-    static void schedule(Context context) {
-        AlarmManager alarms = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-        if (alarms == null) return;
-        long next = (System.currentTimeMillis() / 60000 + 1) * 60000;
-        if (Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()) alarms.setExact(AlarmManager.RTC, next, tick(context));
-        else alarms.setWindow(AlarmManager.RTC, next, 60000, tick(context));   // Android stretches this to ten minutes
-    }
-
-    private static PendingIntent tick(Context context) {
-        Intent intent = new Intent(context, TimeCircleWidget.class).setAction(ACTION_TICK);
-        return PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        int padding = res.getDimensionPixelSize(R.dimen.widget_padding);
+        return Math.max(120, Math.min(640, Math.round(dp * res.getDisplayMetrics().density) - 2 * padding));
     }
 }

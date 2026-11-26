@@ -1,13 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The home-screen widget's own values. Kept apart from Bubblewrap's files; see ../../../README.md. -->
 <resources>
+    <string name="widget_hourglass">Hourglass</string>
+    <string name="widget_analog">Analog clock</string>
+    <string name="widget_digital">Digital clock</string>
     <string name="widget_time_circle">Time circle</string>
-    <string name="widget_time_circle_description">Today as rings: the hours around the outside, this hour\'s minutes inside.</string>
-    <string name="widget_config_title">Time circle</string>
-    <string name="widget_config_intro">Choose what sits in the middle. You can change it later from the widget\'s edit button.</string>
-    <string name="widget_config_hourglass">Hourglass</string>
-    <string name="widget_config_analog">Analog</string>
-    <string name="widget_config_digital">Digital</string>
+    <string name="widget_hourglass_description">Today as rings, with the seconds as sand in an hourglass.</string>
+    <string name="widget_analog_description">Today as rings, round an analog clock.</string>
+    <string name="widget_digital_description">Today as rings, round the time in digits.</string>
+    <string name="widget_config_preview">How the widget will look</string>
+    <string name="widget_config_main">Main colour</string>
+    <string name="widget_config_main_hue">Main colour, any hue</string>
+    <string name="widget_config_now">Now colour</string>
+    <string name="widget_config_now_hue">Now colour, any hue</string>
+    <string name="widget_config_done">Done</string>
     <string name="widget_config_exact">To redraw on the minute, Android needs Time Alive to be allowed under Alarms &amp; reminders. Without it the rings can run up to ten minutes behind.</string>
     <string name="widget_config_allow">Allow</string>
     <color name="widget_bg">#EDEFF5</color>

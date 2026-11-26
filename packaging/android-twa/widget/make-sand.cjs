@@ -43,15 +43,23 @@ for (let k = 0; k < 60; k++) {
   const above = sec.start.filter(q => q.id !== sec.dropId).map(q => full(top(q.r, q.c))).join('');
   const fallen = SAND.drops.slice(0, k).map(d => hollow(bottom(...d.rest))).join('');
   const now = full(bottom(...SAND.drops[k].rest));
+  // Each picture is drawn in one flat colour and tinted by the widget, so a widget can have colours of
+  // its own: one set for everything in the main colour, one for the square in the now colour.
   const part = (d, attrs) => d ? `    <path android:pathData="${d}" ${attrs} />\n` : '';
-  fs.writeFileSync(path.join(res, 'drawable', `widget_sand_${String(k).padStart(2, '0')}.xml`),
-    `<?xml version="1.0" encoding="utf-8"?>\n<!-- Made by make-sand.cjs: the hourglass at second ${k}. -->\n` +
-    `<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="200dp" android:height="200dp" android:viewportWidth="1000" android:viewportHeight="1000">\n` +
-    part(glass, `android:strokeColor="@color/widget_ink" android:strokeWidth="${n(1000 / 320 * 1.25)}" android:strokeLineJoin="round"`) +
-    part(above, `android:fillColor="@color/widget_ink"`) +
-    part(fallen, `android:strokeColor="@color/widget_ink" android:strokeAlpha="0.42" android:strokeWidth="${n(line)}"`) +
-    part(now, `android:fillColor="@color/widget_now"`) + `</vector>\n`);
+  const vector = (name, what, body) => fs.writeFileSync(path.join(res, 'drawable', `${name}_${String(k).padStart(2, '0')}.xml`),
+    `<?xml version="1.0" encoding="utf-8"?>\n<!-- Made by make-sand.cjs: ${what} at second ${k}. -->\n` +
+    `<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="200dp" android:height="200dp" android:viewportWidth="1000" android:viewportHeight="1000">\n` + body + `</vector>\n`);
+  vector('widget_sand_ink', 'the glass and its sand',
+    part(glass, `android:strokeColor="#FFFFFF" android:strokeWidth="${n(1000 / 320 * 1.25)}" android:strokeLineJoin="round"`) +
+    part(above, `android:fillColor="#FFFFFF"`) +
+    part(fallen, `android:strokeColor="#FFFFFF" android:strokeAlpha="0.42" android:strokeWidth="${n(line)}"`));
+  vector('widget_sand_now', "this second's square", part(now, `android:fillColor="#FFFFFF"`));
 }
+const sandFlipper = kind => `        <ViewFlipper android:id="@+id/widget_sand_${kind}" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:autoStart="true" android:flipInterval="1000" android:visibility="gone">
+${Array.from({ length: 60 }, (_, k) => `            <ImageView android:id="@+id/widget_sand_${kind}_${String(k).padStart(2, '0')}" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_sand_${kind}_${String(k).padStart(2, '0')}" android:importantForAccessibility="no" />`).join('\n')}
+        </ViewFlipper>`;
+
 // The current minute's box, draining. The rings are redrawn only once a minute, so this box is not in
 // that picture: it is shown by a second set of still pictures, MINUTE_STEPS of them, one every
 // 60 / MINUTE_STEPS seconds. Each picture draws the box at the top of the minutes ring; the widget turns
@@ -74,8 +82,8 @@ for (const [kind, { rm, sm }] of Object.entries(minuteRing)) {
     fs.writeFileSync(path.join(res, 'drawable', `${name}.xml`),
       `<?xml version="1.0" encoding="utf-8"?>\n<!-- Made by make-sand.cjs: the current minute's box, ${Math.round(f * 100)}% gone. -->\n` +
       `<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="200dp" android:height="200dp" android:viewportWidth="1000" android:viewportHeight="1000">\n` +
-      `    <group>\n        <clip-path android:pathData="${outline}" />\n        <path android:pathData="${left}" android:fillColor="@color/widget_now" />\n    </group>\n` +
-      `    <path android:pathData="${outline}" android:strokeColor="@color/widget_now" android:strokeWidth="${n(lw)}" android:strokeLineJoin="round" />\n</vector>\n`);
+      `    <group>\n        <clip-path android:pathData="${outline}" />\n        <path android:pathData="${left}" android:fillColor="#FFFFFF" />\n    </group>\n` +
+      `    <path android:pathData="${outline}" android:strokeColor="#FFFFFF" android:strokeWidth="${n(lw)}" android:strokeLineJoin="round" />\n</vector>\n`);
     fs.writeFileSync(path.join(res, 'drawable', `${name}_turn.xml`),
       `<?xml version="1.0" encoding="utf-8"?>\n<!-- Made by make-sand.cjs. Its level, 0 to 10000, is how far round the ring it is turned. -->\n` +
       `<rotate xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/${name}"\n    android:fromDegrees="0" android:toDegrees="360" android:pivotX="50%" android:pivotY="50%" />\n`);
@@ -86,34 +94,34 @@ const minuteFlipper = kind => `    <ViewFlipper android:id="@+id/widget_minute_$
 ${Array.from({ length: MINUTE_STEPS }, (_, k) => `        <ImageView android:id="@+id/widget_minute_${kind}_${String(k).padStart(2, '0')}" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_minute_${kind}_${String(k).padStart(2, '0')}_turn" android:importantForAccessibility="no" />`).join('\n')}
     </ViewFlipper>`;
 
-const frames = Array.from({ length: 60 }, (_, k) =>
-  `        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_sand_${String(k).padStart(2, '0')}" android:importantForAccessibility="no" />`).join('\n');
 fs.writeFileSync(path.join(res, 'layout', 'widget_time_circle.xml'), `<?xml version="1.0" encoding="utf-8"?>
-<!-- Made by make-sand.cjs. The rings are one picture, redrawn by TimeCircleWidget. Over it sit the two
+<!-- Made by make-sand.cjs. The rings are one picture, redrawn by TimeCircleWidget. Over it sit the
      things the home screen keeps moving by itself: the current minute's box, twelve pictures shown one
      every five seconds; the sand, sixty pictures shown one a second; and the digital time. Only those
-     that belong to the chosen display are made visible. -->
+     that belong to the widget's display are made visible. The pictures and the background are drawn in
+     white and tinted to the widget's colours. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="@drawable/widget_bg" android:padding="@dimen/widget_padding">
-    <ImageView android:id="@+id/widget_rings" android:layout_width="match_parent" android:layout_height="match_parent"
-        android:scaleType="fitCenter" android:contentDescription="@string/widget_time_circle" />
+    android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:id="@+id/widget_bg" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:scaleType="fitXY" android:src="@drawable/widget_bg" android:importantForAccessibility="no" />
+    <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent" android:padding="@dimen/widget_padding">
+        <ImageView android:id="@+id/widget_rings" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:scaleType="fitCenter" android:contentDescription="@string/widget_time_circle" />
 ${minuteFlipper('glass')}
 ${minuteFlipper('clock')}
-    <ViewFlipper android:id="@+id/widget_sand" android:layout_width="match_parent" android:layout_height="match_parent"
-        android:autoStart="true" android:flipInterval="1000" android:visibility="gone">
-${frames}
-    </ViewFlipper>
-    <!-- Each is centred by itself; TimeCircleWidget pads them into place, the digits dead centre and
-         AM or PM beneath. -->
-    <TextClock android:id="@+id/widget_digits" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:layout_gravity="center" android:format12Hour="h:mm" android:format24Hour="HH:mm"
-        android:fontFamily="@font/widget_digits" android:includeFontPadding="false"
-        android:textColor="@color/widget_ink" android:visibility="gone" />
-    <TextClock android:id="@+id/widget_ampm" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:layout_gravity="center" android:format12Hour="a" android:format24Hour="a"
-        android:fontFamily="@font/widget_digits" android:includeFontPadding="false"
-        android:textColor="@color/widget_muted" android:visibility="gone" />
+${sandFlipper('ink')}
+${sandFlipper('now')}
+        <!-- Each is centred by itself; TimeCircleWidget pads them into place, the digits dead centre and
+             AM or PM beneath. -->
+        <TextClock android:id="@+id/widget_digits" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_gravity="center" android:format12Hour="h:mm" android:format24Hour="HH:mm"
+            android:fontFamily="@font/widget_digits" android:includeFontPadding="false"
+            android:textColor="@color/widget_ink" android:visibility="gone" />
+        <TextClock android:id="@+id/widget_ampm" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_gravity="center" android:format12Hour="a" android:format24Hour="a"
+            android:fontFamily="@font/widget_digits" android:includeFontPadding="false"
+            android:textColor="@color/widget_muted" android:visibility="gone" />
+    </FrameLayout>
 </FrameLayout>
 `);
 console.log('Wrote 60 sand pictures, the draining minute box and the widget layout.');

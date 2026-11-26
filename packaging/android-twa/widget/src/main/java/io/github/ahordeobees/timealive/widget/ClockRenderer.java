@@ -26,13 +26,78 @@ final class ClockRenderer {
     private static final float HOUR_CELL = 0.76f;   // an hour box's size as a share of the largest that fits
     static final float GLASS_ROOM = 0.585f;         // the hourglass's share of the circle's radius, as in the app
 
-    /** The app's default colours, light and dark. The widget cannot read colours picked in the app. */
+    /**
+     * The widget's colours, worked out as the app works out its own (applyTheme in public/index.html).
+     * With nothing picked they are the app's defaults. A picked main colour supplies hue and strength
+     * only: background, boxes and text each keep their designed lightness, so they stay readable
+     * whatever is picked. A picked now colour is used as it is, kept within a band of lightness so it
+     * shows against the background. A widget cannot read colours picked in the app; these are its own.
+     */
     static final class Palette {
-        final int ink, muted, now;
-        Palette(boolean dark) {
-            ink = dark ? 0xFFE6E8F5 : 0xFF22264A;
-            muted = dark ? 0xFF959CC2 : 0xFF62678A;
-            now = dark ? 0xFFFF5470 : 0xFFD3304D;
+        // lightness and chroma of each role, light then dark, in OKLCH
+        private static final double[][] BG = {{0.952, 0.008}, {0.206, 0.042}}, INK = {{0.285, 0.066}, {0.933, 0.018}},
+                MUTED = {{0.523, 0.055}, {0.7, 0.056}}, NOW_BAND = {{0.35, 0.72}, {0.55, 0.9}};
+        static final int DEFAULT = -1;
+        final int bg, ink, muted, now;
+
+        /** base and accent are colours as 0xRRGGBB, or DEFAULT. Black is a colour (it gives greys), so the default cannot be 0. */
+        Palette(boolean dark, int base, int accent) {
+            int m = dark ? 1 : 0;
+            if (base < 0) {
+                bg = dark ? 0xFF13152A : 0xFFEDEFF5;
+                ink = dark ? 0xFFE6E8F5 : 0xFF22264A;
+                muted = dark ? 0xFF959CC2 : 0xFF62678A;
+            } else {
+                double[] c = toOklch(base);
+                double strength = Math.min(2.5, c[1] / INK[0][1]);
+                bg = fromOklch(BG[m][0], BG[m][1] * strength, c[2]);
+                ink = fromOklch(INK[m][0], INK[m][1] * strength, c[2]);
+                muted = fromOklch(MUTED[m][0], MUTED[m][1] * strength, c[2]);
+            }
+            if (accent < 0) now = dark ? 0xFFFF5470 : 0xFFD3304D;
+            else {
+                double[] c = toOklch(accent);
+                now = fromOklch(Math.max(NOW_BAND[m][0], Math.min(NOW_BAND[m][1], c[0])), c[1], c[2]);
+            }
+        }
+
+        /** An sRGB colour as OKLCH lightness, chroma and hue in degrees. */
+        static double[] toOklch(int rgb) {
+            double[] v = new double[3];
+            for (int i = 0; i < 3; i++) {
+                double x = ((rgb >> (16 - 8 * i)) & 0xFF) / 255.0;
+                v[i] = x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+            }
+            double l = Math.cbrt(0.4122214708 * v[0] + 0.5363325363 * v[1] + 0.0514459929 * v[2]);
+            double m = Math.cbrt(0.2119034982 * v[0] + 0.6806995451 * v[1] + 0.1073969566 * v[2]);
+            double q = Math.cbrt(0.0883024619 * v[0] + 0.2817188376 * v[1] + 0.6299787005 * v[2]);
+            double a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * q, b = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * q;
+            return new double[]{0.2104542553 * l + 0.793617785 * m - 0.0040720468 * q, Math.hypot(a, b),
+                    (Math.toDegrees(Math.atan2(b, a)) + 360) % 360};
+        }
+
+        /** OKLCH to an opaque sRGB colour, easing the chroma down until the colour can be shown. */
+        static int fromOklch(double L, double chroma, double hue) {
+            double h = Math.toRadians(hue), c = chroma;
+            double[] v = linear(L, c, h);
+            for (int i = 0; i < 24 && !(inRange(v[0]) && inRange(v[1]) && inRange(v[2])); i++) { c *= 0.92; v = linear(L, c, h); }
+            int out = 0xFF;
+            for (double x : v) {
+                x = Math.max(0, Math.min(1, x));
+                x = x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055;
+                out = (out << 8) | (int) Math.round(x * 255);
+            }
+            return out;
+        }
+
+        private static boolean inRange(double x) { return x >= -0.001 && x <= 1.001; }
+
+        private static double[] linear(double L, double c, double h) {
+            double a = c * Math.cos(h), b = c * Math.sin(h);
+            double l = Math.pow(L + 0.3963377774 * a + 0.2158037573 * b, 3), m = Math.pow(L - 0.1055613458 * a - 0.0638541728 * b, 3),
+                    q = Math.pow(L - 0.0894841775 * a - 1.291485548 * b, 3);
+            return new double[]{4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * q,
+                    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * q, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * q};
         }
     }
 
@@ -49,10 +114,9 @@ final class ClockRenderer {
         return rm - sm / 2 - g;
     }
 
-    static Bitmap draw(int size, int face, boolean dark, int hour, int minute, int second) {
+    static Bitmap draw(int size, int face, Palette p, int hour, int minute, int second) {
         Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
-        Palette p = new Palette(dark);
         float c = size / 2f, d = radius(size), gp = d * 0.052f;
         float hair = Math.max(1f, size / 320f);           // the app's one-pixel line, at this picture's scale
         float mf = second / 60f, hf = (minute + mf) / 60f;

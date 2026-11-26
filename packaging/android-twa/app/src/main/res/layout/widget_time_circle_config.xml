@@ -1,23 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="wrap_content"
-    android:orientation="vertical" android:padding="24dp">
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:text="@string/widget_config_title" android:textAppearance="?android:attr/textAppearanceLarge" />
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:layout_marginTop="8dp" android:layout_marginBottom="12dp"
-        android:text="@string/widget_config_intro" android:textAppearance="?android:attr/textAppearanceSmall" />
-    <Button android:id="@+id/config_hourglass" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:text="@string/widget_config_hourglass" />
-    <Button android:id="@+id/config_analog" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:text="@string/widget_config_analog" />
-    <Button android:id="@+id/config_digital" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:text="@string/widget_config_digital" />
-    <LinearLayout android:id="@+id/config_exact" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="vertical" android:layout_marginTop="16dp" android:visibility="gone">
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="@string/widget_config_exact" android:textAppearance="?android:attr/textAppearanceSmall" />
-        <Button android:id="@+id/config_allow" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="4dp" android:text="@string/widget_config_allow" />
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="20dp">
+        <ImageView android:id="@+id/config_preview" android:layout_width="180dp" android:layout_height="180dp"
+            android:layout_gravity="center_horizontal" android:contentDescription="@string/widget_config_preview" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16dp"
+            android:text="@string/widget_config_main" android:textAppearance="?android:attr/textAppearanceMedium" />
+        <LinearLayout android:id="@+id/config_main_swatches" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:layout_marginTop="8dp" />
+        <SeekBar android:id="@+id/config_main_hue" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="6dp" android:contentDescription="@string/widget_config_main_hue" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="14dp"
+            android:text="@string/widget_config_now" android:textAppearance="?android:attr/textAppearanceMedium" />
+        <LinearLayout android:id="@+id/config_now_swatches" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:layout_marginTop="8dp" />
+        <SeekBar android:id="@+id/config_now_hue" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="6dp" android:contentDescription="@string/widget_config_now_hue" />
+        <LinearLayout android:id="@+id/config_exact" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:layout_marginTop="16dp" android:visibility="gone">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/widget_config_exact" android:textAppearance="?android:attr/textAppearanceSmall" />
+            <Button android:id="@+id/config_allow" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" android:text="@string/widget_config_allow" />
+        </LinearLayout>
+        <Button android:id="@+id/config_done" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:text="@string/widget_config_done" />
     </LinearLayout>
-</LinearLayout>
+</ScrollView>
