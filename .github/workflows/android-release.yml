@@ -110,6 +110,18 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           printf '%s' "$KEYSTORE" | base64 --decode --ignore-garbage > "$RUNNER_TEMP/upload.keystore"
+          # A secret pasted from a file often carries a line break or spaces at its ends
+          KEYSTORE_PASSWORD=$(printf '%s' "$KEYSTORE_PASSWORD" | tr -d '\r\n' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
+          export KEYSTORE_PASSWORD
+          # Open the keystore before signing, so a wrong secret is named instead of failing obscurely.
+          # Sizes are safe to print; the values never are.
+          if ! keytool -list -keystore "$RUNNER_TEMP/upload.keystore" -storepass:env KEYSTORE_PASSWORD > /dev/null 2>&1; then
+            bytes=$(wc -c < "$RUNNER_TEMP/upload.keystore")
+            inner=""; case "$KEYSTORE_PASSWORD" in *[[:space:]]*) inner=", and it has a space inside it";; esac
+            echo "::error::The keystore will not open with the saved password. ANDROID_KEYSTORE_BASE64 decodes to $bytes bytes and ANDROID_KEYSTORE_PASSWORD is ${#KEYSTORE_PASSWORD} characters long$inner. One of the two was not pasted exactly; save it again and rerun."
+            rm "$RUNNER_TEMP/upload.keystore"
+            exit 1
+          fi
           alias=$(node -p "require('./twa-manifest.json').signingKey.alias")
           out="$RUNNER_TEMP/time-alive-$PLAY_VERSION_NAME.aab"
           cp app/build/outputs/bundle/release/app-release.aab "$out"
