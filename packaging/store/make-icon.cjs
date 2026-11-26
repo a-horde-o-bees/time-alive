@@ -9,8 +9,9 @@
 // and the heap below.
 //   - Each bulb's rows start at the waist: one cell, then three, then five, so the sand steps out
 //     one cell per row and the glass can slope at exactly 45 degrees beside it.
-//   - The glass keeps the same clearance (PAD of a cell) from the sand along its straight walls and
-//     its slopes, which also sets the width of the waist. Nothing is tuned by eye.
+//   - The glass keeps one clearance from the sand everywhere, along its straight walls, its flat ends
+//     and its slopes: twice the gap between two blocks. That also sets the width of the waist.
+//     Nothing is tuned by eye. (The app, with its hairline glass, leaves a little more.)
 //   - The two bulbs are NECK of a cell apart.
 // The app draws the glass as a hairline. Here it is a thick line, laid on the outside of that
 // hairline, so the inside edge of the glass is where the app's line would be.
@@ -19,22 +20,27 @@ const fs = require('fs'), path = require('path');
 const OUT = path.join(__dirname, '..', '..', 'public', 'icons');
 const BG = '#13152A', INK = '#E6E8F5', NOW = '#FF5470';
 const HALF = 2, ROWS = 4;                      // cells either side of the centre column; rows in each bulb
-const PAD = 0.4, NECK = 0.6;                   // as PADK and NECKK in the app, in cells
+const BOX = 0.8, NECK = 0.6;                   // a block's share of its cell; the bulbs' distance apart, in cells
+const CLEAR = 2 * (1 - BOX);                   // from a block's edge to the inside of the glass, in cells
 const HEIGHT = 392, LINE = 13;                 // overall height on a 512 canvas; thickness of the glass
 // [row counted from the waist, column counted from the centre]
 const ABOVE = [[0, 0, true], [1, -1], [1, 1], [2, -2], [2, 2]];      // true: the block about to fall
 const BELOW = [[1, 0], [2, -1], [2, 0], [2, 1], [3, -2], [3, -1], [3, 0], [3, 1], [3, 2]];
 
 function glyph() {
-  const cs = (HEIGHT - LINE) / (2 * (NECK / 2 + ROWS + PAD)), s = cs * 0.8, r = s * 0.22, c = 256, h = LINE / 2;
-  // the app's hairline: chamber wall, flat end, half-width at the waist, and where the slope meets the wall
-  const xs = (HALF + 0.5 + PAD) * cs, yt = (NECK / 2 + ROWS + PAD) * cs, xw = (0.5 + PAD - NECK / 2) * cs;
+  const edge = (1 - BOX) / 2;                  // from a cell's edge to its block's
+  const end = NECK / 2 + ROWS - edge + CLEAR;  // the flat end's distance from the waist, in cells
+  const cs = (HEIGHT - LINE) / (2 * end), s = cs * BOX, r = s * 0.22, c = 256, h = LINE / 2;
+  // the inside of the glass: chamber wall, flat end, and half-width at the waist. The slope passes CLEAR
+  // from the nearest corner of the block at the neck, measured square to the slope.
+  const xs = (HALF + BOX / 2 + CLEAR) * cs, yt = end * cs, xw = (BOX / 2 - (NECK / 2 + edge) + CLEAR * Math.SQRT2) * cs;
   // the thick line's centre, half a line outside it; a 45 degree wall moves out by root two of that along x
   const X = xs + h, Y = yt + h, Xw = xw + h * Math.SQRT2, Ys = X - Xw;
   const pts = [[-X, -Y], [X, -Y], [X, -Ys], [Xw, 0], [X, Ys], [X, Y], [-X, Y], [-X, Ys], [-Xw, 0], [-X, -Ys]];
-  // the app's corner radii belong to the inside edge: the centre line's radius is larger by half a line at
-  // the corners and shoulders, where the inside is the inside of the bend, and smaller at the waist
-  const rc = 0.7 * cs + h, rsh = 0.9 * cs + h, rw = Math.max(1, 0.5 * cs - h);
+  // Radii are given for the inside edge: the centre line's is larger by half a line at the corners and
+  // shoulders, where the inside is the inside of the bend, and smaller at the waist. A corner curves
+  // round the block that sits in it, so its radius is the block's own plus the clearance.
+  const rc = r + CLEAR * cs + h, rsh = 0.9 * cs + h, rw = Math.max(1, 0.5 * cs - h);
   const radii = [rc, rc, rsh, rw, rsh, rc, rc, rsh, rw, rsh];
   let d = '';
   pts.forEach((b, i) => {
