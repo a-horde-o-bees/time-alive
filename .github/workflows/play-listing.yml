@@ -11,6 +11,11 @@ on:
       - 'packaging/store/feature-graphic.png'
       - 'public/icons/icon-512.png'
   workflow_dispatch:
+    inputs:
+      probe:
+        description: Diagnose a refusal by saving each part on its own
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -37,4 +42,4 @@ jobs:
           fi
           PLAY_PACKAGE=$(grep -oP '^\s*applicationId "\K[^"]+' packaging/android-twa/app/build.gradle)
           export PLAY_PACKAGE
-          node .github/scripts/play-publish.mjs listing packaging/store
+          node .github/scripts/play-publish.mjs ${{ inputs.probe && 'probe' || 'listing' }} packaging/store

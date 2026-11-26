@@ -195,11 +195,52 @@ async function listing() {
   }
 }
 
+// Diagnosis for a refused listing: saves each part in an edit of its own and reports
+// which ones Play accepts. Parts that are accepted stay saved.
+async function probe() {
+  const dir = file;
+  const text = name => readFileSync(join(dir, 'text', name), 'utf8').trim();
+  const shots = readdirSync(join(dir, 'screenshots')).filter(f => f.endsWith('.png')).sort()
+    .map(f => readFileSync(join(dir, 'screenshots', f)));
+  const sendImages = (type, blobs) => async (id, language) => {
+    await call('DELETE', `${app}/edits/${id}/listings/${language}/${type}`);
+    for (const blob of blobs) {
+      await call('POST',
+        `${base}/upload/androidpublisher/v3/applications/${pkg}/edits/${id}/listings/${language}/${type}?uploadType=media`,
+        blob, 'image/png');
+    }
+  };
+  const parts = [
+    ['nothing at all', async () => {}],
+    ['text', async (id, language) => call('PUT', `${app}/edits/${id}/listings/${language}`, {
+      language, title: text('title.txt'), shortDescription: text('short-description.txt'),
+      fullDescription: text('full-description.txt'),
+    })],
+    ['icon', sendImages('icon', [readFileSync(process.env.PLAY_ICON)])],
+    ['feature graphic', sendImages('featureGraphic', [readFileSync(join(dir, 'feature-graphic.png'))])],
+    ['phone screenshots', sendImages('phoneScreenshots', shots)],
+  ];
+  for (const [name, change] of parts) {
+    const id = await newEdit();
+    let stage = 'staging';
+    try {
+      const language = (await call('GET', `${app}/edits/${id}/details`)).defaultLanguage || 'en-US';
+      await change(id, language);
+      stage = 'saving';
+      await commit(id);
+      console.log(`SAVED    ${name}`);
+    } catch (e) {
+      console.log(`REFUSED  ${name} (while ${stage}): ${e.message}`);
+      await dropEdit(id);
+    }
+  }
+}
+
 if (!account.client_email || !account.private_key || !account.token_uri) {
   console.error('PLAY_SERVICE_ACCOUNT_JSON is missing or is not a service-account key.');
   process.exit(1);
 }
-if (!pkg || (mode !== 'listing' && !versionCode)) {
+if (!pkg || (!['listing', 'probe'].includes(mode) && !versionCode)) {
   console.error('PLAY_PACKAGE is required, and PLAY_VERSION_CODE for check and upload.');
   process.exit(1);
 }
@@ -209,6 +250,7 @@ try {
   if (mode === 'check') await check();
   else if (mode === 'upload' && file) await upload();
   else if (mode === 'listing' && file) await listing();
+  else if (mode === 'probe' && file) await probe();
   else throw new Error('Usage: play-publish.mjs check | upload <file.aab> | listing <dir>');
 } catch (e) {
   console.error(`::error::${e.message}`);
