@@ -236,11 +236,29 @@ async function probe() {
   }
 }
 
+// Diagnosis for an address bar in the installed app: prints the certificate Play signs
+// each version's APKs with, to compare with the fingerprints the site publishes.
+async function certs() {
+  const id = await newEdit();
+  const codes = new Set();
+  for (const t of await tracksOf(id)) {
+    for (const r of t.releases || []) for (const c of r.versionCodes || []) codes.add(Number(c));
+  }
+  await dropEdit(id);
+  for (const code of codes) {
+    const out = await call('GET', `${app}/generatedApks/${code}`);
+    for (const g of out.generatedApks || []) {
+      const hex = String(g.certificateSha256Fingerprint || '').replace(/[^0-9a-f]/gi, '').toUpperCase();
+      console.log(`Version code ${code} is signed by Play with ${hex.match(/../g)?.join(':') || 'an unknown certificate'}`);
+    }
+  }
+}
+
 if (!account.client_email || !account.private_key || !account.token_uri) {
   console.error('PLAY_SERVICE_ACCOUNT_JSON is missing or is not a service-account key.');
   process.exit(1);
 }
-if (!pkg || (!['listing', 'probe'].includes(mode) && !versionCode)) {
+if (!pkg || (!['listing', 'probe', 'certs'].includes(mode) && !versionCode)) {
   console.error('PLAY_PACKAGE is required, and PLAY_VERSION_CODE for check and upload.');
   process.exit(1);
 }
@@ -251,6 +269,7 @@ try {
   else if (mode === 'upload' && file) await upload();
   else if (mode === 'listing' && file) await listing();
   else if (mode === 'probe' && file) await probe();
+  else if (mode === 'certs') await certs();
   else throw new Error('Usage: play-publish.mjs check | upload <file.aab> | listing <dir>');
 } catch (e) {
   console.error(`::error::${e.message}`);

@@ -16,6 +16,10 @@ on:
         description: Diagnose a refusal by saving each part on its own
         type: boolean
         default: false
+      certs:
+        description: Only print the certificate Play signs the app with
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -42,4 +46,4 @@ jobs:
           fi
           PLAY_PACKAGE=$(grep -oP '^\s*applicationId "\K[^"]+' packaging/android-twa/app/build.gradle)
           export PLAY_PACKAGE
-          node .github/scripts/play-publish.mjs ${{ inputs.probe && 'probe' || 'listing' }} packaging/store
+          node .github/scripts/play-publish.mjs ${{ inputs.certs && 'certs' || inputs.probe && 'probe' || 'listing' }} packaging/store
