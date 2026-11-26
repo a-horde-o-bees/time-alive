@@ -949,7 +949,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   }
   // round: the frame is the circle inside F rather than a rounded rectangle
   // strong: 1 draws the full frame line and a dark label (the selected unit), 0 the light month line
-  const HOLLOW_BY = 0.12;                                 // the share of a step by which the opening unit has emptied
+  const HOLLOW_BY = 0.05;                                 // the share of a step by which the opening unit has emptied
   function drawMorph(B, F, t, f, pulse, label, round, strong = 1) {
     if (pulse > 0) {
       const k = 1 + 0.12 * pulse, cx = B.x + B.w / 2, cy = B.y + B.h / 2;

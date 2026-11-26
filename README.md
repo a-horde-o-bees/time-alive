@@ -32,7 +32,7 @@ Shapes has three choices, and applies everywhere including the rings and the san
 
 Three layouts that tried to keep the Days page tied to the year of life were built and dropped. The first showed the year of life itself, with the current month as a calendar and the other twelve part-months as rows of small boxes: exact, but nothing recognisable, and stepping in from Years felt like very little happened. The second drew the calendar year with a line across it at the birthday. The third opened two year boxes at once, each into an enclosure round its own part of the calendar. Both of those were correct and both made the picture about the birthday boundary, which is not what the page is for. In a birth year, the days before the birth are faint ghost boxes.
 
-**A box empties as it opens.** When you step from one unit into the next, the current box grows into the next frame. Its level used to fade out over the whole step. The frame it becomes does not carry that level, so it is now let go in the first eighth of the step and the box opens hollow.
+**A box empties as it opens.** When you step from one unit into the next, the current box grows into the next frame. Its level used to fade out over the whole step. The frame it becomes does not carry that level, so it is now let go in the first twentieth of the step and the box opens hollow.
 
 **Frame labels carry no count.** Labels like "41 Years" were tried and removed twice while years were calendar years, because the boxes and your age disagreed for part of each year. That clash is gone now, but the number at the top already gives the exact count, so the labels stay as plain unit names.
 
