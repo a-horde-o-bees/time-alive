@@ -340,34 +340,33 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     for (let i = 0; i < nY; i++) { ys.push(+addYears(b, i)); ye.push(+addYears(b, i + 1)); }
     L.push({ key: 'years', ...SPEC.years, n: nY, cur: k, s: ys, e: ye });
 
-    // Days of this year of life, birthday to birthday, grouped by calendar month
-    const key = k + '|' + state.weekStart + '|' + (+b);
+    // Days of the calendar year that contains today, January to December, each month a small calendar.
+    // Years of life run birthday to birthday, so this page usually holds parts of two of them; `turn`
+    // is the birthday inside it, where the dividing line is drawn.
+    const y0 = now.getFullYear(), cS = new Date(y0, 0, 1), cE = new Date(y0 + 1, 0, 1);
+    const first = b > cS ? b : cS;                          // born this year: the days before birth are ghosts
+    const key = y0 + '|' + state.weekStart + '|' + (+b);
     if (dayCache.key !== key) {
-      const ws0 = +state.weekStart, nD = dayDiff(yS, yE);
-      const ds = [], de = [], day = [], groups = [], ghosts = [];
-      // Week row and weekday column within the month, so a month's first day sits under its own weekday
-      const place = (d, gi) => {
-        const off = (new Date(d.getFullYear(), d.getMonth(), 1).getDay() - ws0 + 7) % 7, r = Math.floor((d.getDate() - 1 + off) / 7);
-        const g = groups[gi];
-        g.r0 = Math.min(g.r0, r); g.r1 = Math.max(g.r1, r);
-        return { g: gi, date: d.getDate(), r, c: (d.getDay() - ws0 + 7) % 7 };
-      };
-      for (let i = 0; i < nD; i++) {
-        const d = addDays(yS, i), ym = d.getFullYear() * 12 + d.getMonth();
-        ds.push(+d); de.push(+addDays(yS, i + 1));
-        if (!groups.length || groups[groups.length - 1].ym !== ym) groups.push({ ym, label: d.toLocaleDateString(undefined, { month: 'short' }), r0: 9, r1: 0 });
-        day.push(place(d, groups.length - 1));
+      const ws0 = +state.weekStart, nD = dayDiff(first, cE);
+      const ds = [], de = [], day = [], ghosts = [], groups = [];
+      for (let m = 0; m < 12; m++) {
+        const d1 = new Date(y0, m, 1), off = (d1.getDay() - ws0 + 7) % 7;
+        groups.push({ label: d1.toLocaleDateString(undefined, { month: 'short' }), off, rows: Math.ceil((off + new Date(y0, m + 1, 0).getDate()) / 7) });
       }
-      // Ghosts: the rest of the birthday month at each end of the year. Those days belong to the year
-      // before or after, but holding their places keeps the first and last months the shape of a month.
-      for (let d = new Date(yS.getFullYear(), yS.getMonth(), 1); d < yS; d = addDays(d, 1)) ghosts.push(place(d, 0));
-      const lastDay = addDays(yE, -1);
-      for (let d = yE; d.getMonth() === lastDay.getMonth(); d = addDays(d, 1)) ghosts.push(place(d, groups.length - 1));
-      groups.forEach(g => { g.rows = g.r1 - g.r0 + 1; });
-      dayCache = { key, val: { n: nD, s: ds, e: de, day, groups, ghosts } };
+      // Week row and weekday column within the month, so a month's first day sits under its own weekday
+      const place = d => ({ g: d.getMonth(), date: d.getDate(), r: Math.floor((d.getDate() - 1 + groups[d.getMonth()].off) / 7), c: (d.getDay() - ws0 + 7) % 7 });
+      for (let d = cS; d < first; d = addDays(d, 1)) ghosts.push(place(d));
+      for (let i = 0; i < nD; i++) {
+        const d = addDays(first, i);
+        ds.push(+d); de.push(+addDays(first, i + 1));
+        day.push(place(d));
+      }
+      const bd = addYears(b, y0 - b.getFullYear());
+      const turn = y0 > b.getFullYear() && bd > cS && bd < cE ? place(bd) : null;
+      dayCache = { key, val: { n: nD, s: ds, e: de, day, groups, ghosts, turn } };
     }
     const dv = dayCache.val;
-    L.push({ ...dv, key: 'days', ...SPEC.days, cur: Math.max(0, Math.min(dv.n - 1, dayDiff(yS, today))) });
+    L.push({ ...dv, key: 'days', ...SPEC.days, cur: Math.max(0, Math.min(dv.n - 1, dayDiff(first, today))) });
     // Today: hours, minutes and seconds are drawn together as rings (see drawClock)
     L.push({ key: 'hours', ...SPEC.hours, rings: true, n: 1, cur: 0 });
     return { L, k, yS, yE, today };
@@ -537,59 +536,78 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     return p;
   }
 
-  /* ---------- days: this month opened into a calendar, every other month of the year as a labelled row ---------- */
+  /* ---------- days: the calendar year, twelve small month calendars, with a line at the birthday ---------- */
   const FONT = '"Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif';
-  function daysLayout(lv, R) {
-    const k = Math.min(1, R.w / 320);                       // paddings shrink with the frame while it grows in
-    const fs = Math.min(11, R.w * 0.032), labW = fs * 2.6, p = Math.max(0, (R.w - labW) / 31), g = 12 * k;
-    const G = lv.groups, cg = lv.day[lv.cur].g, cur = G[cg], nA = cg, nB = G.length - cg - 1, n = Math.max(1, nA + nB);
-    const gaps = (nA ? g : 0) + (nB ? g : 0);
-    // The month box hugs its calendar on every side, like a page of a wall calendar: the days are as
-    // large as the width or the leftover height allows, and the box is no bigger than they need.
-    const rowMin = Math.min(p * 1.35, (R.h * 0.62 - gaps) / n);
-    const q = Math.max(0, Math.min((R.w - 16 * k) / 7, (R.h - (nA + nB) * rowMin - gaps - 20 * k) / cur.rows));
-    const bw = 7 * q + 16 * k, bh = cur.rows * q + 20 * k;
-    const rowH = Math.max(rowMin, Math.min(p * 2.6, (R.h - bh - gaps) / n));
-    const top = R.y + Math.max(0, (R.h - ((nA + nB) * rowH + gaps + bh)) / 2);     // spare height is shared above and below
-    const F = { x: R.x + (R.w - bw) / 2, y: top + nA * rowH + (nA ? g : 0), w: bw, h: bh };
-    const ox = F.x + 8 * k, oy = F.y + 12 * k;
-    const rowY = gi => gi < cg ? top + (gi + 0.5) * rowH : F.y + F.h + g + (gi - cg - 0.5) * rowH;
-    // In the month box a day sits in its weekday column, so the first week starts wherever the month does.
-    // In a row it sits at its day of the month.
-    const pos = d => d.g === cg
-      ? { x: ox + (d.c + 0.5) * q, y: oy + (d.r - cur.r0 + 0.5) * q, s: q * 0.78 }
-      : { x: R.x + labW + (d.date - 0.5) * p, y: rowY(d.g), s: p * 0.8 };
-    const cells = lv.day.map(pos);
-    const rows = [];
-    G.forEach((gr, gi) => { if (gi !== cg) rows.push({ label: gr.label, y: rowY(gi) }); });
-    return { cells, days: { F, fs, r: 6 * k, label: cur.label, rows, x: R.x + 1, ghosts: lv.ghosts.map(pos) } };
+  const MGX = 0.9, MGY = 0.7;                               // gaps between month blocks, in day cells
+  let padNow = 9;                                           // the frames' inner padding this frame (see frame())
+  function daysLayout(lv, R, fitR) {
+    const G = lv.groups, fs = Math.min(11, R.w * 0.032), lab = fs * 1.5;
+    // As many months across as gives the largest days: three on a phone held upright, more when wide
+    let best = null;
+    for (const cols of [3, 4, 6, 2]) {
+      const rows = 12 / cols, weeks = [];
+      for (let r = 0; r < rows; r++) weeks.push(Math.max(...G.slice(r * cols, r * cols + cols).map(g => g.rows)));
+      const sum = weeks.reduce((a, v) => a + v, 0);
+      const q = Math.max(0, Math.min(R.w / (7 * cols + (cols - 1) * MGX), (R.h - rows * lab) / (sum + (rows - 1) * MGY)));
+      if (!best || q > best.q + 0.01) best = { cols, rows, weeks, sum, q };
+    }
+    const { cols, rows, weeks, sum, q } = best;
+    // Whichever direction has room to spare spreads the months a little, up to a limit, so they sit
+    // across the frame instead of bunching in its middle.
+    const gx = q > 0 ? Math.max(MGX, Math.min(2.2, (R.w / q - 7 * cols) / (cols - 1))) : MGX;
+    const gy = q > 0 ? Math.max(MGY, Math.min(1.6, ((R.h - rows * lab) / q - sum) / (rows - 1))) : MGY;
+    const ox = R.x + (R.w - q * (7 * cols + (cols - 1) * gx)) / 2;
+    const oy = R.y + (R.h - rows * lab - q * (sum + (rows - 1) * gy)) / 2;
+    const bx = c => ox + c * (7 + gx) * q, yTop = [oy];
+    for (let r = 1; r < rows; r++) yTop.push(yTop[r - 1] + lab + (weeks[r - 1] + gy) * q);
+    const pos = d => ({ x: bx(d.g % cols) + (d.c + 0.5) * q, y: yTop[Math.floor(d.g / cols)] + lab + (d.r + 0.5) * q, s: q * 0.78 });
+    const labels = G.map((g, i) => ({ label: g.label, x: bx(i % cols) + q * 0.11, y: yTop[Math.floor(i / cols)] + lab * 0.45 }));
+
+    // The dividing line: every day before the birthday on one side, the birthday and every day after it
+    // on the other. It runs from edge to edge of the frame, stepping round the birthday inside its month.
+    let line = null;
+    const tn = lv.turn;
+    if (tn) {
+      const gr = Math.floor(tn.g / cols), gc = tn.g % cols, whole = tn.date === 1;
+      const ext = padNow * (fitR ? Math.min(1, R.w / fitR.w) : 1);
+      const xL = R.x - ext, xR = R.x + R.w + ext, yT = R.y - ext * (1 + 6 / padNow), yB = R.y + R.h + ext;
+      const rowLine = r => yTop[r] - gy * q / 2;            // midway between two rows of months
+      const cl = bx(gc) - gx * q / 2, cr = bx(gc + 1) - gx * q / 2;
+      const rt = gr === 0 ? yT : rowLine(gr), rb = gr === rows - 1 ? yB : rowLine(gr + 1);
+      const yHigh = whole ? rt : yTop[gr] + lab + tn.r * q, yLow = whole || tn.c === 0 ? yHigh : yHigh + q;
+      const pts = [];
+      if (gc === 0) pts.push([xL, yLow]);
+      else if (gr === rows - 1) pts.push([cl, yB], [cl, yLow]);
+      else pts.push([xL, rb], [cl, rb], [cl, yLow]);
+      if (yLow !== yHigh) pts.push([bx(gc) + tn.c * q, yLow], [bx(gc) + tn.c * q, yHigh]);
+      if (!(whole && gr === 0)) {
+        if (gc === cols - 1) pts.push([xR, yHigh]);
+        else if (gr === 0) pts.push([cr, yHigh], [cr, yT]);
+        else pts.push([cr, yHigh], [cr, rt], [xR, rt]);
+      }
+      if (!(whole && tn.g === 0)) line = pts;
+    }
+    return { cells: lv.day.map(pos), days: { fs, labels, line, ghosts: lv.ghosts.map(pos), w: R.w } };
   }
   function layoutLevel(L, lv, R, fitR) {
-    if (lv.key === 'days') return daysLayout(lv, R);
+    if (lv.key === 'days') return daysLayout(lv, R, fitR);
     return { cells: gridCells(lv.n, R, bestCols(lv.n, fitR, lv.cands)) };
   }
-  // Month names, ghost days and the light box round the current month. It is deliberately not a unit frame:
-  // the unit on this screen is still days.
+  // Month names, ghost days (the part of a birth year before the birth) and the birthday line. The line
+  // is drawn like a frame because it is one: the edge of the current year of life, crossing the calendar.
   function drawDaysDeco(lay, alpha) {
     const d = lay.days;
-    if (!d || alpha <= 0.01 || d.F.w < 30) return;
-    const { F, fs, r } = d, text = fs >= 6.5;
+    if (!d || alpha <= 0.01 || d.w < 30) return;
     ctx.save();
     ctx.globalAlpha = alpha; ctx.strokeStyle = C.line; ctx.lineWidth = 1;
-    ctx.font = `500 ${fs}px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = C.muted;
-    if (text) for (const row of d.rows) ctx.fillText(row.label, d.x, row.y + 0.5);
+    ctx.font = `500 ${d.fs}px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = C.muted;
+    if (d.fs >= 6.5) for (const m of d.labels) ctx.fillText(m.label, m.x, m.y + 0.5);
     // same outline as a real box: the unit box fills the middle 80% of its cell
     for (const q of d.ghosts) if (q.s >= 2) { ctx.lineWidth = Math.max(1, q.s * 0.075); rrPath(q.x - q.s * 0.4, q.y - q.s * 0.4, q.s * 0.8, q.s * 0.8, q.s * 0.15); ctx.stroke(); }
-    if (F.h > 2 * r) {
-      const gA = F.x + r + 3, gB = gA + ctx.measureText(d.label).width + 9;
+    if (d.line) {
       ctx.beginPath();
-      ctx.moveTo(text ? gB : F.x + r, F.y); ctx.lineTo(F.x + F.w - r, F.y); ctx.arcTo(F.x + F.w, F.y, F.x + F.w, F.y + r, r);
-      ctx.lineTo(F.x + F.w, F.y + F.h - r); ctx.arcTo(F.x + F.w, F.y + F.h, F.x + F.w - r, F.y + F.h, r);
-      ctx.lineTo(F.x + r, F.y + F.h); ctx.arcTo(F.x, F.y + F.h, F.x, F.y + F.h - r, r);
-      ctx.lineTo(F.x, F.y + r); ctx.arcTo(F.x, F.y, F.x + r, F.y, r);
-      if (text) ctx.lineTo(gA, F.y); else ctx.closePath();
-      ctx.stroke();
-      if (text) ctx.fillText(d.label, gA + 4.5, F.y + 0.5);
+      d.line.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]));
+      ctx.lineJoin = 'round'; ctx.lineCap = 'butt'; ctx.lineWidth = 1.25; ctx.strokeStyle = C.ink; ctx.stroke();
     }
     ctx.restore();
   }
@@ -1180,7 +1198,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   let spoken = '';
   const plural = (n, word) => n.toLocaleString() + ' ' + word + (n === 1 ? '' : 's');
   function updateSpoken(level, data, now) {
-    const text = `You have been alive ${plural(data.k, 'year')}, ${plural(data.L[1].cur, 'day')}, ${plural(now.getHours(), 'hour')} and ${plural(now.getMinutes(), 'minute')}. ` +
+    const text = `You have been alive ${plural(data.k, 'year')}, ${plural(dayDiff(data.yS, data.today), 'day')}, ${plural(now.getHours(), 'hour')} and ${plural(now.getMinutes(), 'minute')}. ` +
       `Showing ${SPEC[LEVELS[level]].name}. Use the left and right arrow keys to change unit.`;
     if (text !== spoken) { spoken = text; stage.setAttribute('aria-label', text); }
   }
@@ -1217,6 +1235,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     fadeNow = nowMs; fadeEnd = +addYears(state.bday, 100);
     const b = motionOn() ? beat() : 0;
     const p = chooseP(data);
+    padNow = Math.max(7, p);
 
     // Past the Hours tab the picture stays on the clock and only its emphasis changes
     const CLOCK = data.L.length - 1, zc = Math.min(z, CLOCK);
