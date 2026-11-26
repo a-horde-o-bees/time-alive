@@ -249,9 +249,9 @@ async function certs() {
     const out = await call('GET', `${app}/generatedApks/${code}`);
     if (!(out.generatedApks || []).length) console.log(`  Play answered with: ${JSON.stringify(out).slice(0, 1500)}`);
     for (const g of out.generatedApks || []) {
-      const hex = String(g.certificateSha256Fingerprint || '').replace(/[^0-9a-f]/gi, '').toUpperCase();
+      const hex = String(g.certificateSha256Hash || g.certificateSha256Fingerprint || '').replace(/[^0-9a-f]/gi, '').toUpperCase();
       console.log(`Version code ${code} is signed by Play with ${hex.match(/../g)?.join(':') || 'an unknown certificate'}`);
-      if (!hex) console.log(`  Play answered with: ${JSON.stringify(g).slice(0, 1500)}`);
+      if (!hex) console.log(`  Play answered with: ${JSON.stringify(g).slice(0, 300)}`);
     }
   }
 }
