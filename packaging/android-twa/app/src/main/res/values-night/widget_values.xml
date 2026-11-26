@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_bg">#13152A</color>
+    <color name="widget_ink">#E6E8F5</color>
+    <color name="widget_muted">#959CC2</color>
+    <color name="widget_now">#FF5470</color>
+    <style name="WidgetConfig" parent="@android:style/Theme.DeviceDefault.Dialog.MinWidth" />
+</resources>

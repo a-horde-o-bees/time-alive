@@ -111,8 +111,32 @@ Upload `app-release-bundle.aab` to a closed testing track, fill in the store lis
 
 ## Home-screen widget
 
-Android widgets are native code. The web's own widget feature only runs on Windows (Edge) today, and a TWA has no web-to-native bridge, so the widget is a small Kotlin [Jetpack Glance](https://developer.android.com/develop/ui/compose/glance) module added to the Bubblewrap-generated project.
+The package carries one widget, the **time circle**: today's 24 hours and this hour's 60 minutes as rings, with an hourglass, an analog dial or the digital time in the middle. It needs no birthday, because it only shows today. It is two cells by two at the least and can be stretched. The display is chosen when the widget is placed and can be changed from its edit button.
 
-- **Data:** the birthday the web app saved lives in Chrome's storage, which native code can't read. The widget asks for the birthday once in its own configuration screen when it's placed. (A later refinement: an "Add widget" button in the web app that opens the app with the birthday in the link.)
-- **First widget:** one row of the current year as a filling bar plus "35.4 years lived", redrawn every 30 minutes. Widgets can't animate, so no seconds or heartbeat.
-- Keep the widget code in its own files so it survives regenerating the project with `bubblewrap update`.
+Widgets are native code, and a Trusted Web Activity has no bridge from the web app, so the widget is plain Java with no libraries. It cannot read anything the web app has saved (that lives in Chrome's storage), so it uses the default colours and follows the phone's light or dark setting.
+
+**Where it lives.** `bubblewrap update` deletes and regenerates `app/`, so the widget's source is in `widget/`, laid out like `app/src`, and is copied in:
+
+```bash
+cd packaging/android-twa
+bubblewrap update --skipVersionUpgrade   # after editing twa-manifest.json
+widget/apply.sh                          # always, after an update
+```
+
+Both copies are committed. The release workflow refuses to build if they differ. The widget's manifest entries are in `widget/src/release/AndroidManifest.xml`, which Gradle merges into Bubblewrap's manifest for the release build.
+
+**How it keeps time.** A widget is a still picture that the app redraws. `TimeCircleWidget` redraws once a minute, which Android only allows on the minute if the user has granted Alarms & reminders; the chooser offers this when the widget is placed. Without it the rings can run up to ten minutes behind. Two things in the middle do not wait for a redraw, because the home screen keeps them moving itself: the digital time is a `TextClock`, and the hourglass is sixty still pictures shown one a second, put back in step at each redraw. The sand cannot tumble as it does in the app; each second's square simply appears where it lands. The analog hands are drawn with the rings, so they move once a minute and there is no second hand.
+
+**Files.**
+
+| Path under `widget/` | Purpose |
+|---|---|
+| `src/main/java/.../widget/ClockRenderer.java` | Draws the rings and the dial, following `drawClock` in the web app |
+| `src/main/java/.../widget/TimeCircleWidget.java` | Redraws the widget and schedules the next redraw |
+| `src/main/java/.../widget/TimeCircleConfigActivity.java` | The chooser shown when a widget is placed |
+| `make-sand.cjs` | Writes the sixty sand pictures and the widget layout from the web app's own sand; rerun it if the app's hourglass changes |
+| `apply.sh` | Copies the widget into `app/` |
+
+The digital time's typeface is the app's, cut down to plain Latin at medium weight (`res/font/bricolage_medium.ttf`).
+
+**Checking it without a phone.** The drawing code can be run on a computer with Robolectric's native graphics, which is how the rings were checked before the first upload. How the home screen treats the widget (the one-a-second pictures, the redraw timing, resizing) can only be seen on a phone.

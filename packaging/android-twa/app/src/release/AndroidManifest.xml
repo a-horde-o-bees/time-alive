@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Merged into Bubblewrap's manifest when the release is built. It lives in the release source set
+     because Bubblewrap rewrites the main manifest whenever the project is regenerated. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Lets the widget redraw on the minute. Android 13 and later leave it off until the user allows it. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <application>
+        <receiver android:name="io.github.ahordeobees.timealive.widget.TimeCircleWidget"
+            android:exported="true" android:label="@string/widget_time_circle">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_time_circle_info" />
+        </receiver>
+        <activity android:name="io.github.ahordeobees.timealive.widget.TimeCircleConfigActivity"
+            android:exported="true" android:theme="@style/WidgetConfig" android:excludeFromRecents="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
