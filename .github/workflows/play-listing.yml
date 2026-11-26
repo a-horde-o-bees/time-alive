@@ -25,7 +25,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: play-listing
+  # Shared by both Play workflows. Play keeps one open edit per app, and opening a second throws the
+  # first away, so the two must never talk to Play at the same time.
+  group: play
   cancel-in-progress: false
 
 jobs:
