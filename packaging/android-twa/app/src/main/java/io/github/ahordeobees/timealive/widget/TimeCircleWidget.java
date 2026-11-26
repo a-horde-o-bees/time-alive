@@ -9,6 +9,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
+import android.graphics.Paint;
+import android.graphics.Rect;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.format.DateFormat;
@@ -91,20 +93,46 @@ public class TimeCircleWidget extends AppWidgetProvider {
         views.setViewVisibility(R.id.widget_sand, face == ClockRenderer.HOURGLASS ? View.VISIBLE : View.GONE);
         // The sand's sixty pictures step on by themselves once a second; each redraw puts them back in step.
         if (face == ClockRenderer.HOURGLASS) views.setDisplayedChild(R.id.widget_sand, second);
-        views.setViewVisibility(R.id.widget_digital, face == ClockRenderer.DIGITAL ? View.VISIBLE : View.GONE);
-        if (face == ClockRenderer.DIGITAL) {
-            float big = ClockRenderer.freeRadius(size) * 0.62f;
-            float small = Math.max(7 * context.getResources().getDisplayMetrics().density, big * 0.34f);
-            views.setTextViewTextSize(R.id.widget_digits, TypedValue.COMPLEX_UNIT_PX, big);
-            views.setTextViewTextSize(R.id.widget_ampm, TypedValue.COMPLEX_UNIT_PX, small);
-            views.setViewVisibility(R.id.widget_ampm, DateFormat.is24HourFormat(context) ? View.GONE : View.VISIBLE);
-        }
+        boolean digital = face == ClockRenderer.DIGITAL, twelve = !DateFormat.is24HourFormat(context);
+        views.setViewVisibility(R.id.widget_digits, digital ? View.VISIBLE : View.GONE);
+        views.setViewVisibility(R.id.widget_ampm, digital && twelve ? View.VISIBLE : View.GONE);
+        if (digital) placeDigits(context, views, ClockRenderer.freeRadius(size));
         Intent launch = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
         if (launch != null) {
             views.setOnClickPendingIntent(R.id.widget_root, PendingIntent.getActivity(context, 0, launch,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         }
         manager.updateAppWidget(id, views);
+    }
+
+    /**
+     * Sizes and places the digital time by the rule the app uses (digitBox in public/index.html): the
+     * digits keep one ring gap clear of the minutes ring, which the free radius already allows for, and
+     * are as large as lets the widest time there can be sit inside that circle, dead centre. The size
+     * therefore never changes as the time does. AM or PM is tucked beneath.
+     */
+    private static void placeDigits(Context context, RemoteViews views, float free) {
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        if (Build.VERSION.SDK_INT >= 26) paint.setTypeface(context.getResources().getFont(R.font.bricolage_medium));
+        paint.setTextSize(100);
+        float widest = 0;
+        for (char d = '0'; d <= '9'; d++) widest = Math.max(widest, paint.measureText(String.valueOf(d)));
+        Rect zero = new Rect();
+        paint.getTextBounds("0", 0, 1, zero);
+        float boxW = (4 * widest + paint.measureText(":")) / 100, boxH = zero.height() / 100f;
+        float big = free / (float) Math.hypot(boxW / 2, boxH / 2);
+        float small = Math.max(7 * context.getResources().getDisplayMetrics().density, big * 0.34f);
+        views.setTextViewTextSize(R.id.widget_digits, TypedValue.COMPLEX_UNIT_PX, big);
+        views.setTextViewTextSize(R.id.widget_ampm, TypedValue.COMPLEX_UNIT_PX, small);
+        // A line of text is centred on its whole line, and a digit sits a little off the middle of that
+        // line. `drop` is how far below, per unit of text size. Padding one side of a centred view by
+        // twice a distance moves its text that distance the other way.
+        Paint.FontMetrics m = paint.getFontMetrics();
+        float drop = (-m.ascent - m.descent - zero.height()) / 2 / 100;
+        int lift = Math.round(2 * drop * big);
+        views.setViewPadding(R.id.widget_digits, 0, Math.max(0, -lift), 0, Math.max(0, lift));
+        float below = boxH * big / 2 + 0.2f * big + boxH * small / 2;      // from the centre to the middle of AM or PM
+        views.setViewPadding(R.id.widget_ampm, 0, Math.max(0, Math.round(2 * (below - drop * small))), 0, 0);
     }
 
     /** The picture is drawn at the size the widget is shown at, so nothing in it is scaled afterwards. */

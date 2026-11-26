@@ -812,6 +812,23 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   //   hourglass  hours and minutes as rings, seconds as sand, each frame labelled
   //   analog   three rings round a twelve-hour dial, with a red second hand that ticks
   //   digital  three rings round the time in digits
+  // The widest a time can be, and the height of a digit, for a font size of 1: four of the widest digit
+  // and a colon. Measured once the typeface has loaded, and again if it changes.
+  let digitBoxFor = '', digitBoxVal = null;
+  function digitBox() {
+    const key = FONT + '|' + document.fonts.status;
+    if (digitBoxFor !== key || !digitBoxVal) {
+      ctx.save();
+      ctx.font = `500 100px ${FONT}`;
+      let w = 0;
+      for (let d = 0; d < 10; d++) w = Math.max(w, ctx.measureText(String(d)).width);
+      const zero = ctx.measureText('0');
+      digitBoxVal = { w: (4 * w + ctx.measureText(':').width) / 100, h: (zero.actualBoundingBoxAscent || 70) / 100 };
+      digitBoxFor = key;
+      ctx.restore();
+    }
+    return digitBoxVal;
+  }
   function drawClock(Fb, A, now, e, outer) {
     const D = Math.min(Fb.w, Fb.h) / 2;
     if (A <= 0.01 || D < 6) return;
@@ -854,11 +871,16 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     drawRing(cx, cy, Rs, 60, sS, si, sec - si, A);
     ctx.globalAlpha = A;
     if (free > 8 && state.face === 'digital') {
-      const twelve = state.clock === '12', big = free * 0.62;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = C.ink;
+      // The digits follow the same rule as everything else inside a ring: they keep one ring gap clear
+      // of it, which is what `free` already allows for. They are as large as lets the widest time there
+      // can be (see digitBox) sit inside that circle, centred, so the size never changes as the time
+      // does. AM or PM is tucked beneath and is narrow enough never to come near the ring.
+      const twelve = state.clock === '12', box = digitBox(), big = free / Math.hypot(box.w / 2, box.h / 2);
+      const small = Math.max(7, big * 0.34), base = cy + box.h * big / 2;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = C.ink;
       ctx.font = `500 ${big}px ${FONT}`;
-      ctx.fillText((twelve ? String(h % 12 || 12) : String(h).padStart(2, '0')) + ':' + String(m).padStart(2, '0'), cx, cy - (twelve ? big * 0.12 : 0));
-      if (twelve) { ctx.font = `500 ${Math.max(7, big * 0.34)}px ${FONT}`; ctx.fillStyle = C.muted; ctx.fillText(h < 12 ? 'AM' : 'PM', cx, cy + big * 0.62); }
+      ctx.fillText((twelve ? String(h % 12 || 12) : String(h).padStart(2, '0')) + ':' + String(m).padStart(2, '0'), cx, base);
+      if (twelve) { ctx.font = `500 ${small}px ${FONT}`; ctx.fillStyle = C.muted; ctx.fillText(h < 12 ? 'AM' : 'PM', cx, base + big * 0.2 + box.h * small); }
     } else if (free > 8) {
       ctx.lineCap = 'round'; ctx.strokeStyle = C.muted;
       for (let i = 0; i < 12; i++) {
