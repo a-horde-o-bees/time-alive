@@ -335,7 +335,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const L = [];
 
     // Years of life: each box runs from one birthday to the next, so the boxes passed equal your age
-    const nY = Math.max(100, Math.ceil((k + 2) / 10) * 10);
+    const nY = Math.max(100, Math.ceil((k + 1) / 10) * 10);
     const ys = [], ye = [];
     for (let i = 0; i < nY; i++) { ys.push(+addYears(b, i)); ye.push(+addYears(b, i + 1)); }
     L.push({ key: 'years', ...SPEC.years, n: nY, cur: k, s: ys, e: ye });
@@ -363,14 +363,10 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       }
       const bd = addYears(b, y0 - b.getFullYear());
       const turn = y0 > b.getFullYear() && bd > cS && bd < cE ? place(bd) : null;
-      dayCache = { key, val: { n: nD, s: ds, e: de, day, groups, ghosts, turn, split: turn ? dayDiff(first, bd) : null } };
+      dayCache = { key, val: { n: nD, s: ds, e: de, day, groups, ghosts, turn } };
     }
     const dv = dayCache.val;
     L.push({ ...dv, key: 'days', ...SPEC.days, cur: Math.max(0, Math.min(dv.n - 1, dayDiff(first, today))) });
-    // The year boxes that open into this page: the two years of life the calendar year holds parts of,
-    // or one when the birthday is 1 January or this is the birth year.
-    L[0].lo = dv.turn ? (L[1].cur < dv.split ? k : k - 1) : k;
-    L[0].hi = dv.turn ? L[0].lo + 1 : k;
     // Today: hours, minutes and seconds are drawn together as rings (see drawClock)
     L.push({ key: 'hours', ...SPEC.hours, rings: true, n: 1, cur: 0 });
     return { L, k, yS, yE, today };
@@ -513,17 +509,16 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   function frameLayout(lv, R, p) {
     const perRow = Math.max(1, Math.floor(R.w / p));
     const ox = R.x + (R.w - perRow * p) / 2;
-    const lo = lv.lo ?? lv.cur, hi = lv.hi ?? lv.cur;        // the units that open into the frame
-    const above = lo, below = lv.n - hi - 1;
+    const above = lv.cur, below = lv.n - lv.cur - 1;
     const rA = Math.ceil(above / perRow), rB = Math.ceil(below / perRow);
     const g = Math.max(8, p * 1.1);
     const F = { x: R.x, y: R.y + rA * p + (rA ? g : 0), w: R.w, h: 0 };
     F.h = Math.max(24, R.y + R.h - (rB * p + (rB ? g : 0)) - F.y);
     const cells = new Array(lv.n);
-    for (let i = 0; i < lo; i++)
+    for (let i = 0; i < lv.cur; i++)
       cells[i] = { x: ox + (i % perRow + 0.5) * p, y: R.y + (Math.floor(i / perRow) + 0.5) * p, s: p * 0.78 };
-    for (let i = hi + 1; i < lv.n; i++) {
-      const j = i - hi - 1;
+    for (let i = lv.cur + 1; i < lv.n; i++) {
+      const j = i - lv.cur - 1;
       cells[i] = { x: ox + (j % perRow + 0.5) * p, y: F.y + F.h + g + (Math.floor(j / perRow) + 0.5) * p, s: p * 0.78 };
     }
     const pad = Math.max(7, p);
@@ -541,42 +536,11 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     return p;
   }
 
-  /* ---------- days: the calendar year as twelve small month calendars, enclosed by the years of life it holds ---------- */
+  /* ---------- days: the calendar year, twelve small month calendars, with a line at the birthday ---------- */
   const FONT = '"Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif';
-  const MGX = 0.9, MGY = 0.7;                               // least gaps between month blocks, in day cells
+  const MGX = 0.9, MGY = 0.7;                               // gaps between month blocks, in day cells
   let padNow = 9;                                           // the frames' inner padding this frame (see frame())
-  // A closed outline through right-angled corners [x, y, radius], clockwise, each corner rounded.
-  function roundPoly(v) {
-    const out = [], n = v.length;
-    for (let i = 0; i < n; i++) {
-      const a = v[(i + n - 1) % n], b = v[i], c = v[(i + 1) % n];
-      const l1 = Math.hypot(a[0] - b[0], a[1] - b[1]), l2 = Math.hypot(c[0] - b[0], c[1] - b[1]);
-      const r = Math.min(b[2] || 0, l1 / 2, l2 / 2);
-      const turn = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
-      if (r < 0.05 || Math.abs(turn) < 1e-6) { out.push([b[0], b[1]]); continue; }
-      const ux = (a[0] - b[0]) / l1, uy = (a[1] - b[1]) / l1, vx = (c[0] - b[0]) / l2, vy = (c[1] - b[1]) / l2;
-      const cx = b[0] + (ux + vx) * r, cy = b[1] + (uy + vy) * r;
-      const a0 = Math.atan2(b[1] + uy * r - cy, b[0] + ux * r - cx);
-      let da = Math.atan2(b[1] + vy * r - cy, b[0] + vx * r - cx) - a0;
-      if (da > Math.PI) da -= TAU; if (da < -Math.PI) da += TAU;
-      for (let j = 0; j <= 6; j++) out.push([cx + r * Math.cos(a0 + da * j / 6), cy + r * Math.sin(a0 + da * j / 6)]);
-    }
-    return out;
-  }
-  // One year of life's enclosure. `safe` says whether a top edge has room for a label on it.
-  function bubble(v, safe) {
-    const tops = [];
-    v.forEach((a, i) => { const b = v[(i + 1) % v.length]; if (Math.abs(a[1] - b[1]) < 0.01 && b[0] > a[0]) tops.push(i); });
-    tops.sort((i, j) => v[i][1] - v[j][1] || v[i][0] - v[j][0]);
-    const si = tops[0], a = v[si], b = v[(si + 1) % v.length];
-    // like rrPts, the outline starts in the middle of its top edge, so a box morphs into it without twisting
-    const ring = [[(a[0] + b[0]) / 2, a[1], 0], ...v.slice(si + 1), ...v.slice(0, si + 1)];
-    const li = tops.find(i => safe(v[i], v[(i + 1) % v.length]));
-    const xs = v.map(q => q[0]), ys = v.map(q => q[1]);
-    const x = Math.min(...xs), y = Math.min(...ys);
-    return { poly: roundPoly(ring), box: { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y }, labelAt: li === undefined ? null : { x: v[li][0], y: v[li][1] } };
-  }
-  function daysLayout(lv, R, F) {
+  function daysLayout(lv, R, fitR) {
     const G = lv.groups, fs = Math.min(11, R.w * 0.032), lab = fs * 1.5;
     // As many months across as gives the largest days: three on a phone held upright, more when wide
     let best = null;
@@ -597,24 +561,21 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const bx = c => ox + c * (7 + gx) * q, yTop = [oy];
     for (let r = 1; r < rows; r++) yTop.push(yTop[r - 1] + lab + (weeks[r - 1] + gy) * q);
     const pos = d => ({ x: bx(d.g % cols) + (d.c + 0.5) * q, y: yTop[Math.floor(d.g / cols)] + lab + (d.r + 0.5) * q, s: q * 0.78 });
-    const tn = lv.turn;
-    // a month's name belongs with its days: in the birthday month, with the days before the birthday
-    const labels = G.map((g, i) => ({ label: g.label, x: bx(i % cols) + q * 0.11, y: yTop[Math.floor(i / cols)] + lab * 0.45,
-      reg: tn && (i > tn.g || (i === tn.g && tn.date === 1)) ? 1 : 0 }));
+    const labels = G.map((g, i) => ({ label: g.label, x: bx(i % cols) + q * 0.11, y: yTop[Math.floor(i / cols)] + lab * 0.45 }));
 
-    // The calendar year usually holds parts of two years of life, and each part gets an enclosure of its
-    // own: the days before the birthday in one, the birthday and the days after it in the other. They
-    // share the wall between them, which runs between the months and steps round the birthday inside
-    // its own month.
-    let regions = null;
-    if (tn && F) {
-      const xL = F.x, xR = F.x + F.w, yT = F.y, yB = F.y + F.h;
+    // The dividing line: every day before the birthday on one side, the birthday and every day after it
+    // on the other. It runs from edge to edge of the frame, stepping round the birthday inside its month.
+    let line = null;
+    const tn = lv.turn;
+    if (tn) {
       const gr = Math.floor(tn.g / cols), gc = tn.g % cols, whole = tn.date === 1;
+      const ext = padNow * (fitR ? Math.min(1, R.w / fitR.w) : 1);
+      const xL = R.x - ext, xR = R.x + R.w + ext, yT = R.y - ext * (1 + 6 / padNow), yB = R.y + R.h + ext;
       const rowLine = r => yTop[r] - gy * q / 2;            // midway between two rows of months
       const cl = bx(gc) - gx * q / 2, cr = bx(gc + 1) - gx * q / 2;
       const rt = gr === 0 ? yT : rowLine(gr), rb = gr === rows - 1 ? yB : rowLine(gr + 1);
-      const mTop = yTop[gr] + lab, yHigh = whole ? rt : mTop + tn.r * q, yLow = whole || tn.c === 0 ? yHigh : yHigh + q;
-      let pts = [];
+      const yHigh = whole ? rt : yTop[gr] + lab + tn.r * q, yLow = whole || tn.c === 0 ? yHigh : yHigh + q;
+      const pts = [];
       if (gc === 0) pts.push([xL, yLow]);
       else if (gr === rows - 1) pts.push([cl, yB], [cl, yLow]);
       else pts.push([xL, rb], [cl, rb], [cl, yLow]);
@@ -624,40 +585,16 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
         else if (gr === 0) pts.push([cr, yHigh], [cr, yT]);
         else pts.push([cr, yHigh], [cr, rt], [xR, rt]);
       }
-      // drop repeated points and points in the middle of a straight run
-      const near = (u, v) => Math.abs(u - v) < 0.01;
-      pts = pts.filter((u, i) => !i || !near(u[0], pts[i - 1][0]) || !near(u[1], pts[i - 1][1]));
-      for (let i = pts.length - 2; i > 0; i--) {
-        const a = pts[i - 1], b = pts[i], c = pts[i + 1];
-        if ((near(a[0], b[0]) && near(b[0], c[0])) || (near(a[1], b[1]) && near(b[1], c[1]))) pts.splice(i, 1);
-      }
-      if (pts.length >= 2 && !(whole && tn.g === 0)) {
-        const first = pts[0], last = pts[pts.length - 1];
-        const sLeft = near(pts[1][1], first[1]), eRight = near(pts[pts.length - 2][1], last[1]);   // which edges the wall meets
-        const rc = Math.min(FRAME_R, F.w / 5, F.h / 5), rg = Math.min(FRAME_R, gx * q / 2, gy * q / 2), rs = Math.min(FRAME_R, q * 0.3);
-        const xStep = bx(gc) + tn.c * q;
-        const mid = pts.slice(1, -1).map(u => [u[0], u[1], yLow !== yHigh && near(u[0], xStep) ? rs : rg]);
-        const A = [[xL, yT, rc]], B = [[last[0], last[1], rs]];
-        if (eRight) A.push([xR, yT, rc]); else B.push([xR, yT, rc]);
-        A.push([last[0], last[1], rs], ...mid.slice().reverse(), [first[0], first[1], rs]);
-        B.push([xR, yB, rc]);
-        if (sLeft) B.push([xL, yB, rc]); else A.push([xL, yB, rc]);
-        B.push([first[0], first[1], rs], ...mid);
-        // a label fits on a top edge that is long enough and not squeezed between two weeks of the birthday month
-        const mBot = mTop + weeks[gr] * q;
-        const safe = (a, b) => b[0] - a[0] >= 64 && !(a[1] > mTop - 1 && a[1] < mBot + 1 && !near(a[1], rt) && !near(a[1], rb));
-        const curB = lv.cur >= lv.split;
-        regions = [{ ...bubble(A, safe), cur: !curB }, { ...bubble(B, safe), cur: curB }];
-      }
+      if (!(whole && tn.g === 0)) line = pts;
     }
-    return { cells: lv.day.map(pos), days: { fs, labels, regions, split: regions ? lv.split : Infinity, ghosts: lv.ghosts.map(pos), w: R.w } };
+    return { cells: lv.day.map(pos), days: { fs, labels, line, ghosts: lv.ghosts.map(pos), w: R.w } };
   }
-  function layoutLevel(L, lv, R, fitR, F) {
-    if (lv.key === 'days') return daysLayout(lv, R, F);
+  function layoutLevel(L, lv, R, fitR) {
+    if (lv.key === 'days') return daysLayout(lv, R, fitR);
     return { cells: gridCells(lv.n, R, bestCols(lv.n, fitR, lv.cands)) };
   }
-  // Month names, and ghost days for the part of a birth year before the birth. The enclosures round the
-  // days are frames, drawn with the frames (see frame()).
+  // Month names, ghost days (the part of a birth year before the birth) and the birthday line. The line
+  // is drawn like a frame because it is one: the edge of the current year of life, crossing the calendar.
   function drawDaysDeco(lay, alpha) {
     const d = lay.days;
     if (!d || alpha <= 0.01 || d.w < 30) return;
@@ -667,6 +604,11 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     if (d.fs >= 6.5) for (const m of d.labels) ctx.fillText(m.label, m.x, m.y + 0.5);
     // same outline as a real box: the unit box fills the middle 80% of its cell
     for (const q of d.ghosts) if (q.s >= 2) { ctx.lineWidth = Math.max(1, q.s * 0.075); rrPath(q.x - q.s * 0.4, q.y - q.s * 0.4, q.s * 0.8, q.s * 0.8, q.s * 0.15); ctx.stroke(); }
+    if (d.line) {
+      ctx.beginPath();
+      d.line.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]));
+      ctx.lineJoin = 'round'; ctx.lineCap = 'butt'; ctx.lineWidth = 1.25; ctx.strokeStyle = C.ink; ctx.stroke();
+    }
     ctx.restore();
   }
 
@@ -1040,12 +982,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   }
   // round: the frame is the circle inside F rather than a rounded rectangle
   // strong: 1 draws the full frame line and a dark label (the selected unit), 0 the light month line
-  // o.poly: the frame is this outline (F is then its bounding box) and o.labelAt the left end of the edge
-  //   its label sits on; o.cur false: the unit is not the current one, so it is drawn in ink and at
-  //   o.dim, the strength its box has; o.alpha: the strength of the whole thing
-  function drawMorph(B, F, t, f, pulse, label, round, strong = 1, o = {}) {
-    const A = o.alpha ?? 1, col = o.cur === false ? C.ink : C.pulse, dim = o.dim ?? 1;
-    if (A <= 0.003) return;
+  function drawMorph(B, F, t, f, pulse, label, round, strong = 1) {
     if (pulse > 0) {
       const k = 1 + 0.12 * pulse, cx = B.x + B.w / 2, cy = B.y + B.h / 2;
       B = { x: cx - B.w * k / 2, y: cy - B.h * k / 2, w: B.w * k, h: B.h * k };
@@ -1053,8 +990,8 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const sh = shapeFor(true);
     const unit = UNITM[sh];
     const rr = Math.min(FRAME_R, F.w / 5, F.h / 5);
-    const tgt = o.poly ? samplePoly(o.poly, NM) : round ? circPts(F, NM) : samplePoly(rrPts(F.x, F.y, F.w, F.h, rr), NM);
-    const exact = t >= 1 ? (o.poly || (round ? tgt : rrPts(F.x, F.y, F.w, F.h, rr))) : null;
+    const tgt = round ? circPts(F, NM) : samplePoly(rrPts(F.x, F.y, F.w, F.h, rr), NM);
+    const exact = t >= 1 ? (round ? tgt : rrPts(F.x, F.y, F.w, F.h, rr)) : null;
     const path = new Path2D();
     if (exact) exact.forEach((q, i) => i ? path.lineTo(q[0], q[1]) : path.moveTo(q[0], q[1]));
     else for (let i = 0; i < NM; i++) {
@@ -1065,7 +1002,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
 
     ctx.save();
     ctx.save(); ctx.clip(path);
-    ctx.fillStyle = col;
+    ctx.fillStyle = C.pulse;
     const [y0, y1] = BOUNDS[sh];
     const inv = state.invert;
     const f0 = sh === 'cross' ? 0 : (inv ? 1 - f : f);
@@ -1073,13 +1010,13 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const edge = inv ? lerp(B.x + B.w * (y1 - f0 * (y1 - y0)), F.x + F.w * (1 - f0), t)
                      : lerp(B.x + B.w * (y0 + f0 * (y1 - y0)), F.x + F.w * f0, t);
     const left = inv ? edge : Math.min(B.x, F.x) - 2, right = inv ? Math.max(B.x + B.w, F.x + F.w) + 2 : edge;
-    ctx.globalAlpha = lerp(1, 0, t) * A * dim;
+    ctx.globalAlpha = lerp(1, 0, t);
     if (f0 > 0 && ctx.globalAlpha > 0.003) ctx.fillRect(left, Math.min(B.y, F.y) - 2, right - left, Math.max(B.h, F.h) + F.h + 4);
     if (sh === 'cross' && t < 1 && f > 0) {
       const Rb = lerpRect(B, F, t);
-      ctx.globalAlpha = (1 - t) * (1 - t) * A * dim;
+      ctx.globalAlpha = (1 - t) * (1 - t);
       ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.6, B.w * 0.17);
-      ctx.strokeStyle = col; drawX(Rb.x, Rb.y, Rb.w, Rb.h, f);
+      ctx.strokeStyle = C.pulse; drawX(Rb.x, Rb.y, Rb.w, Rb.h, f);
     }
     ctx.restore();
 
@@ -1088,23 +1025,23 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     if (t < 1) {
       ctx.save();
       if (pulse > 0.03) { ctx.shadowColor = C.pulse; ctx.shadowBlur = pulse * 18 * dpr; }
-      ctx.globalAlpha = (1 - t) * A * dim; ctx.strokeStyle = col; ctx.stroke(path);
+      ctx.globalAlpha = 1 - t; ctx.strokeStyle = C.pulse; ctx.stroke(path);
       ctx.restore();
     }
     if (t > 0) {
-      if (strong < 1) { ctx.save(); ctx.globalAlpha = t * A; ctx.lineWidth = 1; ctx.strokeStyle = C.line; ctx.stroke(path); ctx.restore(); }
-      if (strong > 0.01) { ctx.globalAlpha = t * strong * A; ctx.strokeStyle = C.ink; ctx.stroke(path); }
+      if (strong < 1) { ctx.save(); ctx.globalAlpha = t; ctx.lineWidth = 1; ctx.strokeStyle = C.line; ctx.stroke(path); ctx.restore(); }
+      if (strong > 0.01) { ctx.globalAlpha = t * strong; ctx.strokeStyle = C.ink; ctx.stroke(path); }
     }
 
-    if (label && t > 0.35 && (!o.poly || o.labelAt)) {
-      ctx.globalAlpha = (t - 0.35) / 0.65 * A;
+    if (label && t > 0.35) {
+      ctx.globalAlpha = (t - 0.35) / 0.65;
       ctx.font = '500 11px "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif';
       ctx.textBaseline = 'middle';
       const tw = ctx.measureText(label).width;
-      const at = o.labelAt || F;                           // the label sits on the frame's top edge, near its left end
-      const lx = lerp(B.x, at.x, t) + Math.max(10, rr + 2), ly = lerp(B.y, at.y, t);
-      ctx.fillStyle = C.bg; ctx.fillRect(lx - 4, ly - 7, tw + 8, 14);
-      ctx.fillStyle = strong > 0.5 ? C.ink : C.muted; ctx.fillText(label, lx, ly + 0.5);
+      const Rb = lerpRect(B, F, t);
+      const lx = Rb.x + Math.max(10, rr + 2);
+      ctx.fillStyle = C.bg; ctx.fillRect(lx - 4, Rb.y - 7, tw + 8, 14);
+      ctx.fillStyle = strong > 0.5 ? C.ink : C.muted; ctx.fillText(label, lx, Rb.y + 0.5);
     }
     ctx.restore();
   }
@@ -1310,22 +1247,13 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     drawMorph(O, O, 1, 0, 0, frameLabel(data, 0), false, clamp01(1 - z));
     let R = rootInner(p), clockBox = null;
     for (let L = 0; L < k; L++) {
-      const lv = data.L[L], fl = frameLayout(lv, R, p), nx = data.L[L + 1];
-      for (let i = 0; i < lv.n; i++) {
-        const c = fl.cells[i];                              // the units that opened into the frame have none
-        if (c) drawShape(c.x, c.y, c.s, fillAt(lv, i, nowMs), false, fadeAlpha(i, lv.cur, lv), 0);
+      const lv = data.L[L], fl = frameLayout(lv, R, p);
+      for (let i = 0; i < lv.n; i++) if (i !== lv.cur) {
+        const c = fl.cells[i];
+        drawShape(c.x, c.y, c.s, fillAt(lv, i, nowMs), false, fadeAlpha(i, lv.cur, lv), 0);
       }
-      if (nx.rings) clockBox = squareIn(fl.F);
-      else {
-        // On its own screen the calendar is enclosed by the years of life it holds; one step further in
-        // those merge into a single plain frame, so nothing crosses behind the clock.
-        const strong = clamp01(1 - Math.abs(z - (L + 1)));
-        const regs = layoutLevel(L + 1, nx, fl.inner, fl.inner, fl.F).days.regions;
-        const merge = regs ? clamp01(z - (L + 1)) : 1;
-        if (merge < 1) for (const g of [...regs].sort((a, b) => a.cur - b.cur))    // the current one last, on top
-          drawMorph(g.box, g.box, 1, 0, 0, g.cur ? frameLabel(data, L + 1) : null, false, g.cur ? strong : 0, { poly: g.poly, labelAt: g.labelAt, alpha: 1 - merge });
-        drawMorph(fl.F, fl.F, 1, 0, 0, frameLabel(data, L + 1), false, strong, { alpha: merge });
-      }
+      if (data.L[L + 1].rings) clockBox = squareIn(fl.F);
+      else drawMorph(fl.F, fl.F, 1, fillAt(lv, lv.cur, nowMs), 0, frameLabel(data, L + 1), false, clamp01(1 - Math.abs(z - (L + 1))));
       R = fl.inner;
     }
 
@@ -1336,9 +1264,8 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const G = lay.cells;
     drawDaysDeco(lay, 1 - t);
     const fl = t > 0 ? frameLayout(lv, R, p) : null;
-    const lo = lv.lo ?? lv.cur, hi = lv.hi ?? lv.cur;        // while zooming, the units that open into the next frame
     for (let i = 0; i < lv.n; i++) {
-      if (i === lv.cur || (fl && i >= lo && i <= hi)) continue;
+      if (i === lv.cur) continue;
       const a = G[i], c = fl ? fl.cells[i] : a;
       drawShape(lerp(a.x, c.x, t), lerp(a.y, c.y, t), lerp(a.s, c.s, t), fillAt(lv, i, nowMs), false, fadeAlpha(i, lv.cur, lv), 0);
     }
@@ -1347,40 +1274,15 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const pulseK = t < 0.5 ? b * (1 - 2 * t) : 0;
     if (t === 0) drawShape(cc.x, cc.y, cc.s, fCur, true, 1, b);
     else {
-      const boxOf = i => ({ x: G[i].x - G[i].s / 2, y: G[i].y - G[i].s / 2, w: G[i].s, h: G[i].s });
-      const B = boxOf(lv.cur);
-      const ch = data.L[k + 1];
+      const B = { x: cc.x - cc.s / 2, y: cc.y - cc.s / 2, w: cc.s, h: cc.s };
+      // Next level grows out of the current unit; today's frame is a circle
+      const ch = data.L[k + 1], Ft = ch.rings ? squareIn(fl.F) : fl.F;
+      drawMorph(B, Ft, t, fCur, pulseK, ch.rings ? null : frameLabel(data, k + 1), !!ch.rings);
+      const Rc = lerpRect(B, ch.rings ? Ft : fl.inner, t);
       const a0 = Math.min(1, t / 0.5), am = a0 * a0 * (3 - 2 * a0);
-      let clay = { cells: [] };
-      if (ch.rings) {
-        // Today grows out of the current day; its frame is a circle
-        const Ft = squareIn(fl.F);
-        drawMorph(B, Ft, t, fCur, pulseK, null, true);
-        drawClock(lerpRect(B, Ft, t), am, now, 0, false);
-      } else {
-        // The calendar grows out of the year boxes it belongs to: each box opens into its own enclosure,
-        // carrying its own days with it. `end` is where everything comes to rest.
-        const end = layoutLevel(k + 1, ch, fl.inner, fl.inner, fl.F), ed = end.days;
-        const regs = ed.regions || [{ cur: true, box: fl.F }];
-        const src = regs.map((g, j) => boxOf(lo + j));
-        const fly = (q, j) => {
-          const b = src[j], e = regs[j].box;
-          return { ...q, x: lerp(b.x + (q.x - e.x) / e.w * b.w, q.x, t), y: lerp(b.y + (q.y - e.y) / e.h * b.h, q.y, t), s: lerp(q.s * b.w / e.w, q.s, t) };
-        };
-        regs.map((g, j) => j).sort((a, b) => regs[a].cur - regs[b].cur).forEach(j => {
-          const g = regs[j], o = { poly: g.poly, labelAt: g.labelAt };
-          if (g.cur) drawMorph(src[j], g.box, t, fCur, pulseK, frameLabel(data, k + 1), false, 1, o);
-          else {
-            // the neighbouring year opens from the strength its box is drawn at: full if it holds any fill, faint if empty
-            const fo = fillAt(lv, lo + j, nowMs), solid = look() === 'cross' ? fo > 0 : (state.invert ? fo < 1 : fo > 0);
-            drawMorph(src[j], g.box, t, fo, 0, null, false, 0, { ...o, cur: false, dim: fadeAlpha(lo + j, lv.cur, lv) * (solid ? 1 : 0.42) });
-          }
-        });
-        clay = { cells: end.cells.map((q, i) => fly(q, i < ed.split ? 0 : regs.length - 1)), days: { ...ed,
-          fs: ed.fs * lerp(src[0].w / regs[0].box.w, 1, t), w: lerp(B.w, fl.inner.w, t),
-          labels: ed.labels.map(m => fly(m, Math.min(m.reg, regs.length - 1))), ghosts: ed.ghosts.map(q => fly(q, 0)) } };
-      }
+      const clay = ch.rings ? { cells: [] } : layoutLevel(k + 1, ch, Rc, fl.inner);
       const cells = clay.cells;
+      if (ch.rings) drawClock(Rc, am, now, 0, false);
       drawDaysDeco(clay, am);
       const pulseC = t >= 0.5 ? b * (2 * t - 1) : 0;
       for (let i = 0; i < cells.length; i++) {
