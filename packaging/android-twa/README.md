@@ -97,7 +97,9 @@ Get the upload key's fingerprint with:
 keytool -list -v -keystore android.keystore -alias android   # the SHA256 line
 ```
 
-Both fingerprints are in `wrangler.toml`. Play's app-signing fingerprint covers the app people install from Play, which Google signs; without it the Play app opens with an address bar across the top. It is found in Play Console → the app → Protected with Play → Play Store protection → Manage Play app signing, under App signing key certificate. The upload key's fingerprint covers an APK installed straight onto a phone.
+Both fingerprints are in `wrangler.toml`. Play's app-signing fingerprint covers the app people install from Play, which Google signs; without it the Play app opens with a slim address bar across the top. The upload key's fingerprint covers an APK installed straight onto a phone.
+
+The reliable way to get Play's fingerprint is to ask Play: start the Play store listing workflow by hand with **certs** ticked, and its log prints the certificate each version is signed with. The first fingerprint used here was copied from Play Console by hand and turned out not to be the signing certificate, which cost an evening; Google's link checker still reported the site as linked, because it only confirms that a fingerprint is listed, not that it is the right one.
 
 Deploy the Worker, then check `https://time-alive.a-horde-o-bees.workers.dev/.well-known/assetlinks.json`. It returns 404 while no fingerprint is set.
 
