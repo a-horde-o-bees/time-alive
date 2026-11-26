@@ -11,13 +11,14 @@
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
-/* Bricolage Grotesque, served with the app (SIL Open Font License, see fonts/OFL.txt) */
-@font-face{font-family:"Bricolage Grotesque";font-style:normal;font-weight:200 800;font-display:swap;
-  src:url(fonts/bricolage-grotesque-latin-ext.woff2) format("woff2");
-  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
-@font-face{font-family:"Bricolage Grotesque";font-style:normal;font-weight:200 800;font-display:swap;
-  src:url(fonts/bricolage-grotesque-latin.woff2) format("woff2");
-  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+/* The typefaces, served with the app so nothing loads from another company (SIL Open Font License, see
+   fonts/OFL.txt). A browser only fetches the default and the one in use. */
+@font-face{font-family:"Source Serif 4";font-style:normal;font-weight:200 900;font-display:swap;src:url(fonts/source-serif-4.woff2) format("woff2")}
+@font-face{font-family:"Noto Serif";font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/noto-serif.woff2) format("woff2")}
+@font-face{font-family:"Roboto Mono";font-style:normal;font-weight:100 700;font-display:swap;src:url(fonts/roboto-mono.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/ibm-plex-mono-400.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/ibm-plex-mono-500.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/ibm-plex-mono-700.woff2) format("woff2")}
 :root{
   --bg:#EDEFF5; --surface:#F8F9FC; --ink:#22264A; --muted:#62678A; --line:#CDD0E0; --pulse:#D3304D;
   --maxw:600px;
@@ -39,7 +40,7 @@
 html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
 *,*::before,*::after{box-sizing:inherit}
 body{margin:0;background:var(--bg);color:var(--ink);
-  font-family:"Bricolage Grotesque",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-family:var(--font,"Source Serif 4",ui-serif,Georgia,serif);
   -webkit-font-smoothing:antialiased}
 main{max-width:var(--maxw);margin:0 auto;padding:14px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
 .hero{padding:6px 2px 14px}
@@ -99,7 +100,7 @@ input[type=date]{font:inherit;color:var(--ink);background:var(--bg);border:1px s
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .seg button:disabled{opacity:.4;cursor:not-allowed}
 .stepper{display:inline-flex;align-items:stretch;background:var(--bg);border:1px solid var(--line);border-radius:10px;overflow:hidden;height:42px}
-.stepper-value{display:grid;place-items:center;min-width:6.4em;padding:0 6px;font-size:.92rem;border-left:1px solid var(--line);border-right:1px solid var(--line)}
+.stepper-value{display:grid;place-items:center;min-width:6.4em;white-space:nowrap;padding:0 6px;font-size:.92rem;border-left:1px solid var(--line);border-right:1px solid var(--line)}
 .stepper button{appearance:none;border:0;background:none;color:var(--muted);width:42px;padding:0;display:grid;place-items:center;cursor:pointer}
 .stepper button:hover,.stepper button:active{color:var(--ink);background:var(--surface)}
 .looks{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
@@ -199,6 +200,14 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       </div>
     </div>
     <div class="field">
+      <span class="label" id="fontLabel">Typeface</span>
+      <div class="stepper" id="font" role="spinbutton" tabindex="0" aria-labelledby="fontLabel" aria-valuemin="0">
+        <button type="button" tabindex="-1" data-step="-1" aria-label="Previous typeface"><svg width="8" height="12" viewBox="0 0 8 12" aria-hidden="true"><path d="M6.5 1.5 2 6l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <span class="stepper-value" id="fontValue">Source Serif 4</span>
+        <button type="button" tabindex="-1" data-step="1" aria-label="Next typeface"><svg width="8" height="12" viewBox="0 0 8 12" aria-hidden="true"><path d="M1.5 1.5 6 6l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+    </div>
+    <div class="field">
       <span class="label" id="shLabel">Shapes</span>
       <div class="looks" role="radiogroup" aria-labelledby="shLabel">
         <button type="button" class="look" role="radio" data-value="draining" aria-label="Draining: time passed is empty, the current unit empties, time ahead is full"><canvas></canvas></button>
@@ -271,7 +280,15 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   /* ---------- state ---------- */
   const prefers12 = (() => { try { return new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12 === true; } catch (e) { return false; } })();
   // What a fresh install starts with. Appearance 'auto' and motion null both mean "follow the device".
-  const DEFAULTS = { weekStart: '0', face: 'hourglass', shape: 'draining', slider: true, fade: true, motion: null, theme: 'auto', baseColor: null, accentColor: null, clock: prefers12 ? '12' : '24' };
+  const DEFAULTS = { weekStart: '0', font: 'source-serif', face: 'hourglass', shape: 'draining', slider: true, fade: true, motion: null, theme: 'auto', baseColor: null, accentColor: null, clock: prefers12 ? '12' : '24' };
+  // The typefaces on offer. One choice sets every number and every word in the app, and the picture too.
+  const FONTS = {
+    'source-serif': { name: 'Source Serif 4', stack: '"Source Serif 4", ui-serif, Georgia, serif' },
+    'noto-serif': { name: 'Noto Serif', stack: '"Noto Serif", ui-serif, Georgia, serif' },
+    'plex-mono': { name: 'IBM Plex Mono', stack: '"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace' },
+    'roboto-mono': { name: 'Roboto Mono', stack: '"Roboto Mono", ui-monospace, Menlo, Consolas, monospace' },
+  };
+  const FONT_KEYS = Object.keys(FONTS);
   const state = { bday: null, ...DEFAULTS };
   // Motion follows the device's reduce-motion setting until the Motion switch is used (null = follow it).
   // With motion reduced, units switch at once, sand and the current unit fade from one state to the next,
@@ -289,6 +306,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       const s = JSON.parse(raw);
       if (s.bday) state.bday = parseDate(s.bday);
       if (/^[0-6]$/.test(s.weekStart)) state.weekStart = s.weekStart;
+      if (FONTS[s.font]) state.font = s.font;
       if (['hourglass', 'analog', 'digital'].includes(s.face)) state.face = s.face;
       // older saves kept Shape (box or cross) and Fill (draining or filling) apart
       state.shape = ['draining', 'filling', 'cross'].includes(s.shape) ? s.shape : s.fill === 'filling' ? 'filling' : 'draining';
@@ -304,7 +322,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     try {
       localStorage.setItem(STORE, JSON.stringify({
         bday: state.bday ? fmtInput(state.bday) : null,
-        weekStart: state.weekStart, face: state.face, shape: state.shape, fade: state.fade, slider: state.slider, motion: state.motion, theme: state.theme, baseColor: state.baseColor, accentColor: state.accentColor, clock: state.clock
+        weekStart: state.weekStart, font: state.font, face: state.face, shape: state.shape, fade: state.fade, slider: state.slider, motion: state.motion, theme: state.theme, baseColor: state.baseColor, accentColor: state.accentColor, clock: state.clock
       }));
     } catch (e) {}
   }
@@ -535,7 +553,12 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   }
 
   /* ---------- days: the calendar year as twelve small month calendars ---------- */
-  const FONT = '"Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif';
+  let FONT = FONTS[state.font].stack;                     // the chosen typeface, for everything drawn on the canvas
+  function applyFont() {
+    FONT = FONTS[state.font].stack;
+    document.documentElement.style.setProperty('--font', FONT);
+  }
+  applyFont();
   const MGX = 0.9, MGY = 0.7;                               // gaps between month blocks, in day cells
   function daysLayout(lv, R) {
     const G = lv.groups, fs = Math.min(11, R.w * 0.032), lab = fs * 1.5;
@@ -1042,7 +1065,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
 
     if (label && t > 0.35) {
       ctx.globalAlpha = (t - 0.35) / 0.65;
-      ctx.font = '500 11px "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif';
+      ctx.font = `500 11px ${FONT}`;
       ctx.textBaseline = 'middle';
       const tw = ctx.measureText(label).width;
       const Rb = lerpRect(B, F, t);
@@ -1334,11 +1357,18 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key];
     if (d) { e.preventDefault(); e.stopPropagation(); stepWeekStart(d); }
   });
+  const fontEl = $('font');
+  const stepFont = d => { state.font = FONT_KEYS[(FONT_KEYS.indexOf(state.font) + d + FONT_KEYS.length) % FONT_KEYS.length]; save(); applyFont(); syncUI(); };
+  fontEl.addEventListener('click', e => { const bt = e.target.closest('button'); if (bt) stepFont(+bt.dataset.step); });
+  fontEl.addEventListener('keydown', e => {
+    const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key];
+    if (d) { e.preventDefault(); e.stopPropagation(); stepFont(d); }
+  });
   $('fade').addEventListener('click', () => { state.fade = !state.fade; save(); syncUI(); });
   $('slider').addEventListener('click', () => { state.slider = !state.slider; save(); syncUI(); });
   for (const key of ['baseColor', 'accentColor']) $(key).addEventListener('input', e => { state[key] = e.target.value; save(); applyTheme(); });
   // Every setting back to a fresh install's; the birthday is kept
-  $('resetAll').addEventListener('click', () => { Object.assign(state, DEFAULTS); anim = null; z = Math.round(z); save(); syncUI(); });
+  $('resetAll').addEventListener('click', () => { Object.assign(state, DEFAULTS); anim = null; z = Math.round(z); save(); applyFont(); syncUI(); });
   // The three Shape choices, each shown as passed, now and ahead. The middle one runs through a whole
   // unit every second, so each choice explains itself.
   const lookBtns = [...document.querySelectorAll('.look')];
@@ -1384,6 +1414,10 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     document.body.classList.toggle('has-tabs', state.slider);
     applyTheme();
     buildTabs();
+    $('fontValue').textContent = FONTS[state.font].name;
+    fontEl.setAttribute('aria-valuemax', FONT_KEYS.length - 1);
+    fontEl.setAttribute('aria-valuenow', FONT_KEYS.indexOf(state.font));
+    fontEl.setAttribute('aria-valuetext', FONTS[state.font].name);
     $('weekStartValue').textContent = WEEKDAYS[+state.weekStart];
     weekStartEl.setAttribute('aria-valuenow', state.weekStart);
     weekStartEl.setAttribute('aria-valuetext', WEEKDAYS[+state.weekStart]);

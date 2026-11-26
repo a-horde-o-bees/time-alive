@@ -1,9 +1,9 @@
 // Offline support: the app shell is cached on install and served cache-first,
 // refreshed in the background so the next launch picks up a new deploy.
-const CACHE = 'time-alive-v3';
+const CACHE = 'time-alive-v4';
 // './' only, not './index.html': hosts like Cloudflare redirect index.html to /,
 // and a redirected response can't be used to answer a page navigation.
-const SHELL = ['./', './manifest.webmanifest', './privacy', './fonts/bricolage-grotesque-latin.woff2', './icons/icon-192.png', './icons/icon-512.png', './icons/icon.svg'];
+const SHELL = ['./', './manifest.webmanifest', './privacy', './fonts/source-serif-4.woff2', './icons/icon-192.png', './icons/icon-512.png', './icons/icon.svg'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

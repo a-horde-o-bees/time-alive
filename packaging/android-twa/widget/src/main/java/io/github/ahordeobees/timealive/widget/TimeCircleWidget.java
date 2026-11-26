@@ -113,7 +113,7 @@ public class TimeCircleWidget extends AppWidgetProvider {
      */
     private static void placeDigits(Context context, RemoteViews views, float free) {
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        if (Build.VERSION.SDK_INT >= 26) paint.setTypeface(context.getResources().getFont(R.font.bricolage_medium));
+        if (Build.VERSION.SDK_INT >= 26) paint.setTypeface(context.getResources().getFont(R.font.widget_serif_medium));
         paint.setTextSize(100);
         float widest = 0;
         for (char d = '0'; d <= '9'; d++) widest = Math.max(widest, paint.measureText(String.valueOf(d)));

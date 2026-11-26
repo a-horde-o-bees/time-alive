@@ -20,7 +20,7 @@ The number at the top is your total time lived in the unit on screen, with decim
 
 Swipe left or right, use the unit slider, or press the arrow keys to move between units. Faster swipes move faster.
 
-Settings are in the ⋯ menu, in this order: birthday, appearance (Auto, Light or Dark), motion (Full or Reduced), colours (a main colour and a now colour), shapes, the unit slider, the time display (Hourglass, Analog or Digital, with a 12 or 24-hour choice when Digital is picked), the day weeks start on, fade future years, and Reset to Defaults. An About section at the bottom links to the privacy policy. Reset to Defaults returns every setting to a fresh install's, which means appearance and motion go back to following the device; the birthday is kept.
+Settings are in the ⋯ menu, in this order: birthday, appearance (Auto, Light or Dark), motion (Full or Reduced), colours (a main colour and a now colour), typeface, shapes, the unit slider, the time display (Hourglass, Analog or Digital, with a 12 or 24-hour choice when Digital is picked), the day weeks start on, fade future years, and Reset to Defaults. An About section at the bottom links to the privacy policy. Reset to Defaults returns every setting to a fresh install's, which means appearance and motion go back to following the device; the birthday is kept.
 
 Shapes has three choices, and applies everywhere including the rings and the sand: draining (time passed is empty, time ahead is full), filling (the reverse) and crossing off (every box is empty, and an X is drawn across each as it passes). The settings show each choice as three boxes, passed, now and ahead, with the middle one running through a whole unit every second.
 
@@ -39,6 +39,8 @@ Three layouts that tried to keep the Days page tied to the year of life were bui
 **Hours, minutes and seconds share one screen.** They used to be three screens of boxes, each a frame inside the last. The rings replaced them: smaller units still sit inside larger ones, but as circles, and the three tabs remain so that each unit keeps its own count at the top and its own emphasis in the picture.
 
 **Colours are picked freely, contrast is kept.** Both colours use the browser's own colour picker, so any colour can be chosen, including greys for a black-and-white look. The Main colour supplies hue and strength only: background, boxes and text each keep their designed lightness, so they stay readable whatever is picked, in light and dark. The Now colour is used as picked, nudged only if it would be too close to the background to see. Reset to Defaults returns to the original palette exactly.
+
+**One typeface for everything.** The Typeface setting changes every number and every word in the app, and the text in the picture, together; there is no separate face for the count or the clock. The choices are two serifs (Source Serif 4, the default, and Noto Serif) and two monospaced faces (IBM Plex Mono and Roboto Mono). The app began in a sans serif, Bricolage Grotesque, which was dropped for the sharp ends of its strokes. All four are served with the app, and a browser only fetches the default and the one in use.
 
 **Shape choices are shown, not named.** Shape and Fill used to be separate settings, and a Now shape (Heart or Hourglass) sat beside them. They were merged into three complete looks because crossing off has no draining or filling version, and the combinations were easier to show than to name. The Heart and Hourglass shapes were dropped.
 
