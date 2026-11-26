@@ -204,10 +204,17 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     </div>
     <div class="field">
       <span class="label" id="fontLabel">Typeface</span>
-      <div class="stepper" id="font" role="spinbutton" tabindex="0" aria-labelledby="fontLabel" aria-valuemin="0">
-        <button type="button" tabindex="-1" data-step="-1" aria-label="Previous typeface"><svg width="8" height="12" viewBox="0 0 8 12" aria-hidden="true"><path d="M6.5 1.5 2 6l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        <span class="stepper-value" id="fontValue">Roboto</span>
-        <button type="button" tabindex="-1" data-step="1" aria-label="Next typeface"><svg width="8" height="12" viewBox="0 0 8 12" aria-hidden="true"><path d="M1.5 1.5 6 6l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="stack">
+        <div class="seg" data-setting="family" role="group" aria-label="Typeface family">
+          <button data-value="roboto">Roboto</button>
+          <button data-value="source">Source</button>
+          <button data-value="noto">Noto</button>
+        </div>
+        <div class="seg" data-setting="style" role="group" aria-label="Typeface style">
+          <button data-value="sans">Sans serif</button>
+          <button data-value="serif">Serif</button>
+          <button data-value="mono">Mono</button>
+        </div>
       </div>
     </div>
     <div class="field">
@@ -283,21 +290,17 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   /* ---------- state ---------- */
   const prefers12 = (() => { try { return new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12 === true; } catch (e) { return false; } })();
   // What a fresh install starts with. Appearance 'auto' and motion null both mean "follow the device".
-  const DEFAULTS = { weekStart: '0', font: 'roboto', face: 'hourglass', shape: 'draining', slider: true, fade: true, motion: null, theme: 'auto', baseColor: null, accentColor: null, clock: prefers12 ? '12' : '24' };
-  // The typefaces on offer: three families, each with a sans serif, a serif and a monospaced face. One
-  // choice sets every number and every word in the app, and the picture too.
+  const DEFAULTS = { weekStart: '0', family: 'roboto', style: 'sans', face: 'hourglass', shape: 'draining', slider: true, fade: true, motion: null, theme: 'auto', baseColor: null, accentColor: null, clock: prefers12 ? '12' : '24' };
+  // The typefaces on offer: three families, each with a sans serif, a serif and a monospaced face. The
+  // family and the style are chosen separately, and one choice sets every number and every word in the
+  // app, and the picture too.
   const FONTS = {
-    'roboto': { name: 'Roboto', stack: '"Roboto", ui-sans-serif, system-ui, sans-serif' },
-    'roboto-serif': { name: 'Roboto Serif', stack: '"Roboto Serif", ui-serif, Georgia, serif' },
-    'roboto-mono': { name: 'Roboto Mono', stack: '"Roboto Mono", ui-monospace, Menlo, Consolas, monospace' },
-    'source-sans-3': { name: 'Source Sans 3', stack: '"Source Sans 3", ui-sans-serif, system-ui, sans-serif' },
-    'source-serif-4': { name: 'Source Serif 4', stack: '"Source Serif 4", ui-serif, Georgia, serif' },
-    'source-code-pro': { name: 'Source Code Pro', stack: '"Source Code Pro", ui-monospace, Menlo, Consolas, monospace' },
-    'noto-sans': { name: 'Noto Sans', stack: '"Noto Sans", ui-sans-serif, system-ui, sans-serif' },
-    'noto-serif': { name: 'Noto Serif', stack: '"Noto Serif", ui-serif, Georgia, serif' },
-    'noto-sans-mono': { name: 'Noto Sans Mono', stack: '"Noto Sans Mono", ui-monospace, Menlo, Consolas, monospace' },
+    roboto: { sans: 'Roboto', serif: 'Roboto Serif', mono: 'Roboto Mono' },
+    source: { sans: 'Source Sans 3', serif: 'Source Serif 4', mono: 'Source Code Pro' },
+    noto: { sans: 'Noto Sans', serif: 'Noto Serif', mono: 'Noto Sans Mono' },
   };
-  const FONT_KEYS = Object.keys(FONTS);
+  const FONT_FALLBACK = { sans: 'ui-sans-serif, system-ui, sans-serif', serif: 'ui-serif, Georgia, serif', mono: 'ui-monospace, Menlo, Consolas, monospace' };
+  const fontStack = () => `"${FONTS[state.family][state.style]}", ${FONT_FALLBACK[state.style]}`;
   const state = { bday: null, ...DEFAULTS };
   // Motion follows the device's reduce-motion setting until the Motion switch is used (null = follow it).
   // With motion reduced, units switch at once, sand and the current unit fade from one state to the next,
@@ -315,7 +318,8 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       const s = JSON.parse(raw);
       if (s.bday) state.bday = parseDate(s.bday);
       if (/^[0-6]$/.test(s.weekStart)) state.weekStart = s.weekStart;
-      if (FONTS[s.font]) state.font = s.font;
+      if (FONTS[s.family]) state.family = s.family;
+      if (FONT_FALLBACK[s.style]) state.style = s.style;
       if (['hourglass', 'analog', 'digital'].includes(s.face)) state.face = s.face;
       // older saves kept Shape (box or cross) and Fill (draining or filling) apart
       state.shape = ['draining', 'filling', 'cross'].includes(s.shape) ? s.shape : s.fill === 'filling' ? 'filling' : 'draining';
@@ -331,7 +335,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     try {
       localStorage.setItem(STORE, JSON.stringify({
         bday: state.bday ? fmtInput(state.bday) : null,
-        weekStart: state.weekStart, font: state.font, face: state.face, shape: state.shape, fade: state.fade, slider: state.slider, motion: state.motion, theme: state.theme, baseColor: state.baseColor, accentColor: state.accentColor, clock: state.clock
+        weekStart: state.weekStart, family: state.family, style: state.style, face: state.face, shape: state.shape, fade: state.fade, slider: state.slider, motion: state.motion, theme: state.theme, baseColor: state.baseColor, accentColor: state.accentColor, clock: state.clock
       }));
     } catch (e) {}
   }
@@ -562,9 +566,9 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   }
 
   /* ---------- days: the calendar year as twelve small month calendars ---------- */
-  let FONT = FONTS[state.font].stack;                     // the chosen typeface, for everything drawn on the canvas
+  let FONT = fontStack();                                 // the chosen typeface, for everything drawn on the canvas
   function applyFont() {
-    FONT = FONTS[state.font].stack;
+    FONT = fontStack();
     document.documentElement.style.setProperty('--font', FONT);
   }
   applyFont();
@@ -1366,13 +1370,6 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key];
     if (d) { e.preventDefault(); e.stopPropagation(); stepWeekStart(d); }
   });
-  const fontEl = $('font');
-  const stepFont = d => { state.font = FONT_KEYS[(FONT_KEYS.indexOf(state.font) + d + FONT_KEYS.length) % FONT_KEYS.length]; save(); applyFont(); syncUI(); };
-  fontEl.addEventListener('click', e => { const bt = e.target.closest('button'); if (bt) stepFont(+bt.dataset.step); });
-  fontEl.addEventListener('keydown', e => {
-    const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key];
-    if (d) { e.preventDefault(); e.stopPropagation(); stepFont(d); }
-  });
   $('fade').addEventListener('click', () => { state.fade = !state.fade; save(); syncUI(); });
   $('slider').addEventListener('click', () => { state.slider = !state.slider; save(); syncUI(); });
   for (const key of ['baseColor', 'accentColor']) $(key).addEventListener('input', e => { state[key] = e.target.value; save(); applyTheme(); });
@@ -1422,11 +1419,8 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     tabsEl.hidden = !state.slider;
     document.body.classList.toggle('has-tabs', state.slider);
     applyTheme();
+    applyFont();
     buildTabs();
-    $('fontValue').textContent = FONTS[state.font].name;
-    fontEl.setAttribute('aria-valuemax', FONT_KEYS.length - 1);
-    fontEl.setAttribute('aria-valuenow', FONT_KEYS.indexOf(state.font));
-    fontEl.setAttribute('aria-valuetext', FONTS[state.font].name);
     $('weekStartValue').textContent = WEEKDAYS[+state.weekStart];
     weekStartEl.setAttribute('aria-valuenow', state.weekStart);
     weekStartEl.setAttribute('aria-valuetext', WEEKDAYS[+state.weekStart]);
