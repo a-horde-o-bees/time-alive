@@ -1,12 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Made by make-sand.cjs. The rings are one picture, redrawn by TimeCircleWidget. Over it sit the two
-     things the home screen keeps moving by itself: the sand, sixty pictures shown one a second, and the
-     digital time. Only the one that belongs to the chosen display is made visible. -->
+     things the home screen keeps moving by itself: the current minute's box, twelve pictures shown one
+     every five seconds; the sand, sixty pictures shown one a second; and the digital time. Only those
+     that belong to the chosen display are made visible. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent"
     android:background="@drawable/widget_bg" android:padding="@dimen/widget_padding">
     <ImageView android:id="@+id/widget_rings" android:layout_width="match_parent" android:layout_height="match_parent"
         android:scaleType="fitCenter" android:contentDescription="@string/widget_time_circle" />
+    <ViewFlipper android:id="@+id/widget_minute_glass" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:autoStart="true" android:flipInterval="5000" android:visibility="gone">
+        <ImageView android:id="@+id/widget_minute_glass_00" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_minute_glass_00_turn" android:importantForAccessibility="no" />
+        <ImageView android:id="@+id/widget_minute_glass_01" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_minute_glass_01_turn" android:importantForAccessibility="no" />
+        <ImageView android:id="@+id/widget_minute_glass_02" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_minute_glass_02_turn" android:importantForAccessibility="no" />
+        <ImageView android:id="@+id/widget_minute_glass_03" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_minute_glass_03_turn" android:importantForAccessibility="no" />
+        <ImageView android:id="@+id/widget_minute_glass_04" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_minute_glass_04_turn" android:importantForAccessibility="no" />
+        <ImageView android:id="@+id/widget_minute_glass_05" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_minute_glass_05_turn" android:importantForAccessibility="no" />
+        <ImageView android:id="@+id/widget_minute_glass_06" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_minute_glass_06_turn" android:importantForAccessibility="no" />
+        <ImageView android:id="@+id/widget_minute_glass_07" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_minute_glass_07_turn" android:importantForAccessibility="no" />
+        <ImageView android:id="@+id/widget_minute_glass_08" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_minute_glass_08_turn" android:importantForAccessibility="no" />
+        <ImageView android:id="@+id/widget_minute_glass_09" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_minute_glass_09_turn" android:importantForAccessibility="no" />
+        <ImageView android:id="@+id/widget_minute_glass_10" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_minute_glass_10_turn" android:importantForAccessibility="no" />
+        <ImageView android:id="@+id/widget_minute_glass_11" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_minute_glass_11_turn" android:importantForAccessibility="no" />
+    </ViewFlipper>
+    <ViewFlipper android:id="@+id/widget_minute_clock" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:autoStart="true" android:flipInterval="5000" android:visibility="gone">
+        <ImageView android:id="@+id/widget_minute_clock_00" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_minute_clock_00_turn" android:importantForAccessibility="no" />
+        <ImageView android:id="@+id/widget_minute_clock_01" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_minute_clock_01_turn" android:importantForAccessibility="no" />
+        <ImageView android:id="@+id/widget_minute_clock_02" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_minute_clock_02_turn" android:importantForAccessibility="no" />
+        <ImageView android:id="@+id/widget_minute_clock_03" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_minute_clock_03_turn" android:importantForAccessibility="no" />
+        <ImageView android:id="@+id/widget_minute_clock_04" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_minute_clock_04_turn" android:importantForAccessibility="no" />
+        <ImageView android:id="@+id/widget_minute_clock_05" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_minute_clock_05_turn" android:importantForAccessibility="no" />
+        <ImageView android:id="@+id/widget_minute_clock_06" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_minute_clock_06_turn" android:importantForAccessibility="no" />
+        <ImageView android:id="@+id/widget_minute_clock_07" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_minute_clock_07_turn" android:importantForAccessibility="no" />
+        <ImageView android:id="@+id/widget_minute_clock_08" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_minute_clock_08_turn" android:importantForAccessibility="no" />
+        <ImageView android:id="@+id/widget_minute_clock_09" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_minute_clock_09_turn" android:importantForAccessibility="no" />
+        <ImageView android:id="@+id/widget_minute_clock_10" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_minute_clock_10_turn" android:importantForAccessibility="no" />
+        <ImageView android:id="@+id/widget_minute_clock_11" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_minute_clock_11_turn" android:importantForAccessibility="no" />
+    </ViewFlipper>
     <ViewFlipper android:id="@+id/widget_sand" android:layout_width="match_parent" android:layout_height="match_parent"
         android:autoStart="true" android:flipInterval="1000" android:visibility="gone">
         <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_sand_00" android:importantForAccessibility="no" />

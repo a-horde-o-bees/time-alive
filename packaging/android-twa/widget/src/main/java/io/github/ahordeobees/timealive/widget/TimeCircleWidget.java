@@ -19,6 +19,7 @@ import android.view.View;
 import android.widget.RemoteViews;
 
 import java.util.Calendar;
+import java.util.Locale;
 
 import io.github.ahordeobees.timealive.R;
 
@@ -29,12 +30,14 @@ import io.github.ahordeobees.timealive.R;
  * A widget is a still picture, so this redraws itself once a minute. Android only allows that on
  * the minute if the user has granted "Alarms and reminders" (asked for when the widget is placed);
  * without it the redraw can be up to ten minutes late. The parts in the middle that should not
- * wait for a redraw are views the home screen keeps moving itself: the digital time is a
- * TextClock, and the hourglass is sixty pictures shown one a second (see widget_time_circle.xml).
+ * wait for a redraw are views the home screen keeps moving itself: the current minute's box (twelve
+ * pictures, one every five seconds), the digital time (a TextClock) and the hourglass (sixty pictures,
+ * one a second). See widget_time_circle.xml.
  */
 public class TimeCircleWidget extends AppWidgetProvider {
     static final String ACTION_TICK = "io.github.ahordeobees.timealive.widget.TICK";
     static final String PREFS = "time_circle";
+    private static final int MINUTE_STEPS = 12;          // as MINUTE_STEPS in make-sand.cjs
     private static final String EXACT_ALARM_CHANGED = "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED";
 
     @Override
@@ -93,6 +96,18 @@ public class TimeCircleWidget extends AppWidgetProvider {
         views.setViewVisibility(R.id.widget_sand, face == ClockRenderer.HOURGLASS ? View.VISIBLE : View.GONE);
         // The sand's sixty pictures step on by themselves once a second; each redraw puts them back in step.
         if (face == ClockRenderer.HOURGLASS) views.setDisplayedChild(R.id.widget_sand, second);
+        // The current minute's box drains through twelve pictures, one every five seconds. They are drawn
+        // at the top of the ring and turned to this minute; each redraw puts them back in step.
+        boolean glass = face == ClockRenderer.HOURGLASS;
+        String ring = glass ? "glass" : "clock";
+        views.setViewVisibility(R.id.widget_minute_glass, glass ? View.VISIBLE : View.GONE);
+        views.setViewVisibility(R.id.widget_minute_clock, glass ? View.GONE : View.VISIBLE);
+        int turn = Math.round(now.get(Calendar.MINUTE) * 10000f / 60);
+        for (int k = 0; k < MINUTE_STEPS; k++) {
+            int picture = context.getResources().getIdentifier(String.format(Locale.US, "widget_minute_%s_%02d", ring, k), "id", context.getPackageName());
+            if (picture != 0) views.setInt(picture, "setImageLevel", turn);
+        }
+        views.setDisplayedChild(glass ? R.id.widget_minute_glass : R.id.widget_minute_clock, second * MINUTE_STEPS / 60);
         boolean digital = face == ClockRenderer.DIGITAL, twelve = !DateFormat.is24HourFormat(context);
         views.setViewVisibility(R.id.widget_digits, digital ? View.VISIBLE : View.GONE);
         views.setViewVisibility(R.id.widget_ampm, digital && twelve ? View.VISIBLE : View.GONE);

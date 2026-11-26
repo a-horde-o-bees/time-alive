@@ -11,6 +11,10 @@ import android.graphics.RectF;
  * hours round the outside and this hour's 60 minutes inside them, each a box that is empty once
  * passed, full while still ahead, and draining along the ring while it is the current one.
  *
+ * The current minute's box is the one thing left out of the picture. It would only be right at the
+ * moment of drawing, so a view laid over the picture shows it instead, stepping its level on through
+ * the minute (see make-sand.cjs).
+ *
  * What sits in the middle depends on the display. The analog dial and hands are drawn here. The
  * digital time and the hourglass are views laid over this picture, because the home screen keeps
  * those moving by itself between the widget's own updates.
@@ -54,23 +58,24 @@ final class ClockRenderer {
         float mf = second / 60f, hf = (minute + mf) / 60f;
 
         float rh = (float) ((d - gp) / (1 + HOUR_CELL * K24 / 2)), sh = (float) (HOUR_CELL * K24 * rh);
-        ring(canvas, p, c, rh, 24, sh, hour, hf, hair);
+        ring(canvas, p, c, rh, 24, sh, hour, hf, hair, false);
 
         if (face == HOURGLASS) {
             float r1 = rh - sh / 2 - gp, r2 = d * GLASS_ROOM;
             float rm = (r1 + r2) / 2, sm = (float) Math.min(K60 * rm, r1 - r2 - 2 * gp);
-            ring(canvas, p, c, rm, 60, sm, minute, mf, hair);
+            ring(canvas, p, c, rm, 60, sm, minute, mf, hair, true);
             return bitmap;
         }
         float g = d * 0.062f;
         float rm = (float) ((rh - sh / 2 - g) / (1 + K60 / 2)), sm = (float) (K60 * rm);
-        ring(canvas, p, c, rm, 60, sm, minute, mf, hair);
+        ring(canvas, p, c, rm, 60, sm, minute, mf, hair, true);
         if (face == ANALOG) dial(canvas, p, c, rm - sm / 2 - g, hour, minute, hair);
         return bitmap;
     }
 
-    private static void ring(Canvas canvas, Palette p, float c, float r, int n, float s, int cur, float f, float hair) {
+    private static void ring(Canvas canvas, Palette p, float c, float r, int n, float s, int cur, float f, float hair, boolean skipCurrent) {
         for (int i = 0; i < n; i++) {
+            if (skipCurrent && i == cur) continue;
             double a = -Math.PI / 2 + i / (double) n * TAU;
             box(canvas, p, c + r * (float) Math.cos(a), c + r * (float) Math.sin(a), s, (float) Math.toDegrees(a) + 90,
                     Integer.signum(i - cur), f, hair);
