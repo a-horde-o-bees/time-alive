@@ -11,7 +11,8 @@
 //     one cell per row and the glass can slope at exactly 45 degrees beside it.
 //   - The glass keeps one clearance from the sand everywhere, along its straight walls, its flat ends
 //     and its slopes: twice the gap between two blocks. That also sets the width of the waist.
-//     Nothing is tuned by eye. (The app, with its hairline glass, leaves a little more.)
+//     Nothing is tuned by eye. (The app, with its hairline glass, leaves a little more.) The
+//     glass bends round a block about the centre of that block's own rounded corner.
 //   - The two bulbs are NECK of a cell apart.
 // The app draws the glass as a hairline. Here it is a thick line, laid on the outside of that
 // hairline, so the inside edge of the glass is where the app's line would be.
@@ -31,16 +32,20 @@ function glyph() {
   const edge = (1 - BOX) / 2;                  // from a cell's edge to its block's
   const end = NECK / 2 + ROWS - edge + CLEAR;  // the flat end's distance from the waist, in cells
   const cs = (HEIGHT - LINE) / (2 * end), s = cs * BOX, r = s * 0.22, c = 256, h = LINE / 2;
-  // the inside of the glass: chamber wall, flat end, and half-width at the waist. The slope passes CLEAR
-  // from the nearest corner of the block at the neck, measured square to the slope.
-  const xs = (HALF + BOX / 2 + CLEAR) * cs, yt = end * cs, xw = (BOX / 2 - (NECK / 2 + edge) + CLEAR * Math.SQRT2) * cs;
+  // The inside of the glass: chamber wall, flat end, and half-width at the waist. Beside a slope the
+  // sand's nearest point is a block's rounded corner, so the clearance is kept from that curve, not from
+  // the square corner it replaces: the slope runs CLEAR + r from the centre of the corner's curve. The
+  // blocks up the slope step one cell out per row, so it is the same distance from every one of them.
+  const xs = (HALF + BOX / 2 + CLEAR) * cs, yt = end * cs;
+  const xw = (BOX / 2 - (NECK / 2 + edge)) * cs - 2 * r + (CLEAR * cs + r) * Math.SQRT2;
   // the thick line's centre, half a line outside it; a 45 degree wall moves out by root two of that along x
   const X = xs + h, Y = yt + h, Xw = xw + h * Math.SQRT2, Ys = X - Xw;
   const pts = [[-X, -Y], [X, -Y], [X, -Ys], [Xw, 0], [X, Ys], [X, Y], [-X, Y], [-X, Ys], [-Xw, 0], [-X, -Ys]];
   // Radii are given for the inside edge: the centre line's is larger by half a line at the corners and
-  // shoulders, where the inside is the inside of the bend, and smaller at the waist. A corner curves
-  // round the block that sits in it, so its radius is the block's own plus the clearance.
-  const rc = r + CLEAR * cs + h, rsh = 0.9 * cs + h, rw = Math.max(1, 0.5 * cs - h);
+  // shoulders, where the inside is the inside of the bend, and smaller at the waist. A corner or a
+  // shoulder curves round the block that sits in it, about the same centre as that block's own rounded
+  // corner, so its radius is the block's plus the clearance.
+  const rc = r + CLEAR * cs + h, rsh = rc, rw = Math.max(1, 0.5 * cs - h);
   const radii = [rc, rc, rsh, rw, rsh, rc, rc, rsh, rw, rsh];
   let d = '';
   pts.forEach((b, i) => {
