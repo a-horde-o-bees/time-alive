@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Time Alive</title>
 <meta name="description" content="See the time you've been alive, from years down to the current second.">
-<meta name="theme-color" content="#EDEFF5" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#13152A" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#EFEFEF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#171717" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -23,7 +23,7 @@
 @font-face{font-family:"Noto Serif";font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/noto-serif.woff2) format("woff2")}
 @font-face{font-family:"Noto Sans Mono";font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/noto-sans-mono.woff2) format("woff2")}
 :root{
-  --bg:#EDEFF5; --surface:#F8F9FC; --ink:#22264A; --muted:#62678A; --line:#CDD0E0; --pulse:#D3304D;
+  --bg:#EFEFEF; --surface:#F9F9F9; --ink:#2A2A2A; --muted:#6A6A6A; --line:#D1D1D1; --pulse:#29C624;
   --maxw:600px;
   color-scheme:light;
   box-sizing:border-box;
@@ -32,12 +32,12 @@
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#13152A; --surface:#1C1F38; --ink:#E6E8F5; --muted:#959CC2; --line:#363A5E; --pulse:#FF5470;
+    --bg:#171717; --surface:#222222; --ink:#E9E9E9; --muted:#9E9E9E; --line:#3E3E3E; --pulse:#00FF00;
     color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
-  --bg:#13152A; --surface:#1C1F38; --ink:#E6E8F5; --muted:#959CC2; --line:#363A5E; --pulse:#FF5470;
+  --bg:#171717; --surface:#222222; --ink:#E9E9E9; --muted:#9E9E9E; --line:#3E3E3E; --pulse:#00FF00;
   color-scheme:dark;
 }
 html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
@@ -111,10 +111,15 @@ input[type=date]{font:inherit;color:var(--ink);background:var(--bg);border:1px s
 .look[aria-checked="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .look canvas{display:block;width:132px;height:36px}
 .swatches{display:inline-flex;gap:8px}
-.swatch{-webkit-appearance:none;appearance:none;width:60px;height:40px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer}
-.swatch::-webkit-color-swatch-wrapper{padding:0}
-.swatch::-webkit-color-swatch{border:0;border-radius:6px}
-.swatch::-moz-color-swatch{border:0;border-radius:6px}
+.swatch{-webkit-appearance:none;appearance:none;position:relative;width:60px;height:40px;padding:0;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.swatch[aria-expanded="true"]::after{content:"";position:absolute;inset:-5px;border:2px solid var(--ink);border-radius:14px}
+/* One picker for both colours: a square for strength and brightness, a bar for hue. It opens beneath
+   the Colours row for whichever block was tapped, and that block is ringed. */
+.picker{padding:4px 0 14px;border-bottom:1px solid var(--line)}
+.pick-sv,.pick-hue{position:relative;touch-action:none;cursor:pointer;border-radius:12px}
+.pick-sv{height:150px}
+.pick-hue{height:24px;margin-top:14px;background:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
+.knob{position:absolute;width:22px;height:22px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.45),0 1px 4px rgba(0,0,0,.45);transform:translate(-50%,-50%);pointer-events:none}
 .textbtn{font:inherit;font-size:.86rem;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 13px;border-radius:10px;cursor:pointer}
 .switch{width:48px;height:28px;border-radius:14px;border:0;background:var(--line);position:relative;cursor:pointer;flex:none}
 .switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--surface);transition:transform .2s}
@@ -198,9 +203,13 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     <div class="field">
       <span class="label" id="coloursLabel">Colours</span>
       <div class="swatches" role="group" aria-labelledby="coloursLabel">
-        <input type="color" class="swatch" id="baseColor" aria-label="Main colour: boxes, text and background">
-        <input type="color" class="swatch" id="accentColor" aria-label="Now colour: the unit you are in right now">
+        <button type="button" class="swatch" id="baseColor" aria-label="Main colour: boxes, text and background" aria-expanded="false" aria-controls="picker"></button>
+        <button type="button" class="swatch" id="accentColor" aria-label="Now colour: the unit you are in right now" aria-expanded="false" aria-controls="picker"></button>
       </div>
+    </div>
+    <div class="picker" id="picker" hidden>
+      <div class="pick-sv" id="pickSV" role="slider" tabindex="0" aria-label="Strength and brightness"><span class="knob"></span></div>
+      <div class="pick-hue" id="pickHue" role="slider" tabindex="0" aria-label="Hue" aria-valuemin="0" aria-valuemax="359"><span class="knob"></span></div>
     </div>
     <div class="field">
       <span class="label" id="fontLabel">Typeface</span>
@@ -466,7 +475,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     dark:  { bg: [0.206, 0.042], surface: [0.25, 0.047], ink: [0.933, 0.018], muted: [0.7, 0.056], line: [0.362, 0.062], pulse: [0.686, 0.206] },
   };
   const NOW_BAND = { light: [0.35, 0.72], dark: [0.55, 0.9] };   // lightness a Now colour is kept within
-  const ORIGINAL = { baseColor: '#22264a', accentColor: '#d3304d' };
+  const ORIGINAL = { baseColor: '#000000', accentColor: '#00ff00' };   // the defaults: black, which gives greys, and green
   // an sRGB hex colour as OKLCH lightness, chroma and hue (degrees)
   function hexOklch(hex) {
     const [r, g, b] = [1, 3, 5].map(i => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
@@ -499,7 +508,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     }
     readColors();
     document.querySelectorAll('meta[name="theme-color"]').forEach(m => { m.content = C.bg; });
-    for (const key of ['baseColor', 'accentColor']) document.getElementById(key).value = state[key] || ORIGINAL[key];
+    for (const key of ['baseColor', 'accentColor']) document.getElementById(key).style.background = state[key] || ORIGINAL[key];
   }
   applyTheme();
   darkMQ.addEventListener('change', applyTheme);
@@ -1372,9 +1381,66 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   });
   $('fade').addEventListener('click', () => { state.fade = !state.fade; save(); syncUI(); });
   $('slider').addEventListener('click', () => { state.slider = !state.slider; save(); syncUI(); });
-  for (const key of ['baseColor', 'accentColor']) $(key).addEventListener('input', e => { state[key] = e.target.value; save(); applyTheme(); });
+  /* ---------- colour picker ---------- */
+  // The same picker as the home-screen widgets have: tap a colour block to open it, drag in the square
+  // for strength (across) and brightness (up), slide the bar for hue. A colour is kept as hue,
+  // saturation and value while it is being edited, because black and the greys have no hue of their
+  // own and the bar would otherwise jump as the square is dragged through them.
+  const pickEl = $('picker'), svEl = $('pickSV'), hueEl = $('pickHue');
+  const pick = { key: null, h: 0, s: 0, v: 0 };
+  function hexHsv(hex) {
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+    const max = Math.max(r, g, b), d = max - Math.min(r, g, b);
+    const h = !d ? 0 : max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return { h: h * 60, s: max ? d / max : 0, v: max };
+  }
+  function hsvHex(h, s, v) {
+    const f = n => { const k = (n + h / 60) % 6; return Math.round(255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1)))).toString(16).padStart(2, '0'); };
+    return '#' + f(5) + f(3) + f(1);
+  }
+  function showPicker() {
+    pickEl.hidden = !pick.key;
+    for (const key of ['baseColor', 'accentColor']) $(key).setAttribute('aria-expanded', key === pick.key ? 'true' : 'false');
+    if (!pick.key) return;
+    svEl.style.background = `linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(${pick.h},100%,50%))`;
+    const sk = svEl.firstElementChild, hk = hueEl.firstElementChild;
+    sk.style.left = pick.s * 100 + '%'; sk.style.top = (1 - pick.v) * 100 + '%'; sk.style.background = hsvHex(pick.h, pick.s, pick.v);
+    hk.style.left = pick.h / 360 * 100 + '%'; hk.style.top = '50%'; hk.style.background = `hsl(${pick.h},100%,50%)`;
+    svEl.setAttribute('aria-valuetext', `${Math.round(pick.s * 100)}% strong, ${Math.round(pick.v * 100)}% bright`);
+    hueEl.setAttribute('aria-valuenow', Math.round(pick.h));
+  }
+  function openPicker(key) {
+    pick.key = pick.key === key ? null : key;               // tapping the open block again closes it
+    if (pick.key) {
+      const c = hexHsv(state[key] || ORIGINAL[key]);
+      if (c.s > 0 && c.v > 0) pick.h = c.h; else if (!state[key]) pick.h = hexHsv(ORIGINAL.accentColor).h;
+      pick.s = c.s; pick.v = c.v;
+    }
+    showPicker();
+  }
+  function setPicked() {
+    state[pick.key] = hsvHex(pick.h, pick.s, pick.v);
+    save(); applyTheme(); showPicker();
+  }
+  for (const key of ['baseColor', 'accentColor']) $(key).addEventListener('click', () => openPicker(key));
+  const clamp01p = x => Math.max(0, Math.min(1, x));
+  function dragOn(el, move) {
+    const at = e => { const r = el.getBoundingClientRect(); move(clamp01p((e.clientX - r.left) / r.width), clamp01p((e.clientY - r.top) / r.height)); setPicked(); };
+    el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); at(e); });
+    el.addEventListener('pointermove', e => { if (el.hasPointerCapture(e.pointerId)) at(e); });
+  }
+  dragOn(svEl, (x, y) => { pick.s = x; pick.v = 1 - y; });
+  dragOn(hueEl, x => { pick.h = Math.min(359.9, x * 360); });
+  svEl.addEventListener('keydown', e => {
+    const d = { ArrowLeft: [-0.02, 0], ArrowRight: [0.02, 0], ArrowUp: [0, 0.02], ArrowDown: [0, -0.02] }[e.key];
+    if (d) { e.preventDefault(); e.stopPropagation(); pick.s = clamp01p(pick.s + d[0]); pick.v = clamp01p(pick.v + d[1]); setPicked(); }
+  });
+  hueEl.addEventListener('keydown', e => {
+    const d = { ArrowLeft: -3, ArrowDown: -3, ArrowRight: 3, ArrowUp: 3 }[e.key];
+    if (d) { e.preventDefault(); e.stopPropagation(); pick.h = (pick.h + d + 360) % 360; setPicked(); }
+  });
   // Every setting back to a fresh install's; the birthday is kept
-  $('resetAll').addEventListener('click', () => { Object.assign(state, DEFAULTS); anim = null; z = Math.round(z); save(); applyFont(); syncUI(); });
+  $('resetAll').addEventListener('click', () => { Object.assign(state, DEFAULTS); anim = null; z = Math.round(z); pick.key = null; showPicker(); save(); applyFont(); syncUI(); });
   // The three Shape choices, each shown as passed, now and ahead. The middle one runs through a whole
   // unit every second, so each choice explains itself.
   const lookBtns = [...document.querySelectorAll('.look')];

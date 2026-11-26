@@ -19,7 +19,7 @@
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const OUT = path.join(__dirname, '..', '..', 'public', 'icons');
-const BG = '#13152A', INK = '#E6E8F5', NOW = '#FF5470';
+const BG = '#171717', INK = '#E9E9E9', NOW = '#00FF00';
 const HALF = 2, ROWS = 4;                      // cells either side of the centre column; rows in each bulb
 const BOX = 0.8, NECK = 0.6, CORNER = 0.15;    // a block's share of its cell; the bulbs' distance apart; a block's corner radius, in cells
 const CLEAR = 2 * (1 - BOX);                   // from a block's edge to the inside of the glass, in cells

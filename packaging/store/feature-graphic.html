@@ -4,10 +4,10 @@
 <style>
 @font-face{font-family:"Roboto";font-weight:100 900;src:url(../../public/fonts/roboto.woff2) format("woff2")}
 html,body{margin:0}
-body{width:1024px;height:500px;overflow:hidden;background:#13152A;color:#E6E8F5;font-family:"Roboto",ui-sans-serif,system-ui,sans-serif;position:relative}
+body{width:1024px;height:500px;overflow:hidden;background:#171717;color:#E9E9E9;font-family:"Roboto",ui-sans-serif,system-ui,sans-serif;position:relative}
 .text{position:absolute;left:64px;top:0;bottom:0;width:372px;display:flex;flex-direction:column;justify-content:center;gap:14px}
 h1{margin:0;font-size:78px;font-weight:500;letter-spacing:-.03em;line-height:1}
-p{margin:0;font-size:24px;line-height:1.3;color:#959CC2}
+p{margin:0;font-size:24px;line-height:1.3;color:#9E9E9E}
 canvas{position:absolute;right:-120px;top:-90px;width:680px;height:680px}
 </style></head>
 <body>
@@ -16,7 +16,7 @@ canvas{position:absolute;right:-120px;top:-90px;width:680px;height:680px}
 <script>
 // A still of the app's clock at 6:41:20 pm: 24 hours around, 60 minutes within, the seconds as sand.
 const ctx = document.getElementById('cv').getContext('2d'); ctx.scale(2, 2);
-const INK = '#E6E8F5', LINE = '#363A5E', NOW = '#FF5470', TAU = Math.PI * 2, cx = 340, cy = 340, D = 300;
+const INK = '#E9E9E9', LINE = '#3E3E3E', NOW = '#00FF00', TAU = Math.PI * 2, cx = 340, cy = 340, D = 300;
 function box(x, y, s, rot, kind, f) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
   const col = kind === 0 ? NOW : INK; ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = Math.max(1, s * 0.075); ctx.lineJoin = 'round';
