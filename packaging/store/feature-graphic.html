@@ -11,7 +11,7 @@ p{margin:0;font-size:24px;line-height:1.3;color:#959CC2}
 canvas{position:absolute;right:-120px;top:-90px;width:680px;height:680px}
 </style></head>
 <body>
-<div class="text"><h1>Time Alive</h1><p>See the time you’ve been alive, from years down to the current second.</p></div>
+<div class="text"><h1>Time Alive</h1><p>Your lifetime at a glance.</p></div>
 <canvas id="cv" width="1360" height="1360"></canvas>
 <script>
 // A still of the app's clock at 6:41:20 pm: 24 hours around, 60 minutes within, the seconds as sand.
@@ -33,10 +33,13 @@ const Rh = (D - gp) / (1 + K24 / 2), sH = K24 * Rh, R1 = Rh - sH / 2 - gp, Rm = 
 circle(D, true); circle(R1);
 ring(Rh, 24, sH, 18, 41 / 60); ring(Rm, 60, sM, 41, 20 / 60);
 // The hourglass as the Seconds frame: 9 squares across, 10 rows a bulb, 40 squares still to fall and 20 fallen
-const HW = 4, ROWS = 10, cs = (R2 - gp * 0.2) / Math.hypot(HW + 0.9, 0.3 + ROWS + 0.4), s = cs * 0.8, neck = 0.6 * cs;
-const xs = (HW + 0.9) * cs, yt = (0.3 + ROWS + 0.4) * cs, xw = 0.6 * cs, ys = xs - xw;
+// The glass by the app's rules (see drawHourglass): twice the gap between squares from the sand everywhere,
+// measured beside the slopes from the squares' rounded corners, and every bend a square's corner plus that.
+const HW = 4, ROWS = 10, CLEAR = 0.4, CORNER = 0.15, WALL = HW + 0.4 + CLEAR, END = 0.3 + ROWS - 0.1 + CLEAR;
+const cs = (R2 - gp * 0.2) / Math.hypot(WALL, END), s = cs * 0.8, neck = 0.6 * cs;
+const xs = WALL * cs, yt = END * cs, xw = (-2 * CORNER + (CLEAR + CORNER) * Math.SQRT2) * cs, ys = xs - xw;
 const pts = [[-xs, -yt], [xs, -yt], [xs, -ys], [xw, 0], [xs, ys], [xs, yt], [-xs, yt], [-xs, ys], [-xw, 0], [-xs, -ys]].map(q => [cx + q[0], cy + q[1]]);
-const rad = [9, 9, 12, cs * 0.5, 12, 9, 9, 12, cs * 0.5, 12];
+const rad = new Array(10).fill((CLEAR + CORNER) * cs);
 ctx.beginPath(); ctx.moveTo((pts[9][0] + pts[0][0]) / 2, (pts[9][1] + pts[0][1]) / 2);
 pts.forEach((q, i) => { const n = pts[(i + 1) % 10]; ctx.arcTo(q[0], q[1], n[0], n[1], rad[i]); });
 ctx.closePath(); ctx.lineWidth = 1.6; ctx.strokeStyle = INK; ctx.lineJoin = 'round'; ctx.stroke();
