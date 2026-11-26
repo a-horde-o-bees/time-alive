@@ -689,10 +689,24 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   // in the full line when Seconds is selected (strong = 1) and the light month line otherwise.
   // time: seconds into the current minute. One square drops each second; in second 59 the glass turns over.
   function drawHourglass(cx, cy, room, time, A, strong) {
-    const PADK = 0.4, NECKK = 0.6;
-    const cs = room / Math.hypot(SHW + 0.5 + PADK, NECKK / 2 + SROWS + PADK), s = cs * 0.8;
+    // The glass is derived from the sand and nothing in it is tuned by eye. (The icon is drawn by the
+    // same rules: packaging/store/make-icon.cjs.)
+    //   - A square fills BOXK of its cell, so two squares sit 1 - BOXK of a cell apart.
+    //   - The glass keeps one clearance from the sand everywhere, twice that gap: along the chamber
+    //     walls, at the flat ends and beside the slopes.
+    //   - Each bulb's rows step out one cell per row from the neck, so the slopes run at 45 degrees.
+    //     Beside a slope the sand's nearest point is a square's rounded corner, and the clearance is
+    //     kept from that curve. Where the slopes end up sets the width of the waist.
+    //   - Every bend has one radius: a square's own corner radius plus the clearance. A corner or a
+    //     shoulder therefore curves round the square that sits in it about the centre of that
+    //     square's own rounded corner.
+    const BOXK = 0.8, NECKK = 0.6, CLEARK = 2 * (1 - BOXK), CORNERK = 0.15;   // CORNERK: a square's corner radius, in cells (as PATHS.box)
+    const edgeK = (1 - BOXK) / 2;                                             // from a cell's edge to its square's
+    const wallK = SHW + BOXK / 2 + CLEARK, endK = NECKK / 2 + SROWS - edgeK + CLEARK;
+    const waistK = BOXK / 2 - (NECKK / 2 + edgeK) - 2 * CORNERK + (CLEARK + CORNERK) * Math.SQRT2;
+    const cs = room / Math.hypot(wallK, endK), s = cs * BOXK;
     if (s < 1.2) return;
-    const pad = PADK * cs, neck = NECKK * cs;
+    const neck = NECKK * cs;
     const k = Math.min(59, Math.floor(time)), u = time - k;
     const sec = SAND.seconds[k], drop = SAND.drops[k];
     const topXY = (r, c) => [c * cs, -(neck / 2 + (r + 0.5) * cs)];
@@ -702,16 +716,16 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
 
     const still = !motionOn();
     const flip = k === 59 && !still ? clamp01((u - 0.3) / 0.7) : 0, turn = easeInOut(flip);
-    const xs = (SHW + 0.5) * cs + pad, yt = neck / 2 + SROWS * cs + pad, xw = 0.5 * cs + pad - neck / 2, ys = xs - xw;
+    const xs = wallK * cs, yt = endK * cs, xw = waistK * cs, ys = xs - xw;
     // The label keeps its place at the top and steps aside while the glass turns
     const label = () => edgeLabel(cx, cy - yt, SPEC.seconds.name, strong > 0.5, A * Math.max(0, 1 - 4 * Math.min(flip, 1 - flip)), Math.min(11, cs * 1.3));
     ctx.save();
     ctx.translate(cx, cy); ctx.rotate(Math.PI * turn);
 
     // The glass: a funnel from the neck out to the chamber wall, then straight up to a flat end
-    const rc = Math.min(FRAME_R, cs * 0.7), rw = cs * 0.5;
+    const rb = (CLEARK + CORNERK) * cs;
     roundedPath([[-xs, -yt], [xs, -yt], [xs, -ys], [xw, 0], [xs, ys], [xs, yt], [-xs, yt], [-xs, ys], [-xw, 0], [-xs, -ys]],
-      [rc, rc, FRAME_R, rw, FRAME_R, rc, rc, FRAME_R, rw, FRAME_R]);
+      new Array(10).fill(rb));
     ctx.lineJoin = 'round';
     ctx.globalAlpha = A; ctx.lineWidth = 1; ctx.strokeStyle = C.line; ctx.stroke();
     if (strong > 0.01) { ctx.globalAlpha = A * strong; ctx.lineWidth = 1.25; ctx.strokeStyle = C.ink; ctx.stroke(); }

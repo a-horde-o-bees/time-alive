@@ -21,7 +21,7 @@ const fs = require('fs'), path = require('path');
 const OUT = path.join(__dirname, '..', '..', 'public', 'icons');
 const BG = '#13152A', INK = '#E6E8F5', NOW = '#FF5470';
 const HALF = 2, ROWS = 4;                      // cells either side of the centre column; rows in each bulb
-const BOX = 0.8, NECK = 0.6;                   // a block's share of its cell; the bulbs' distance apart, in cells
+const BOX = 0.8, NECK = 0.6, CORNER = 0.15;    // a block's share of its cell; the bulbs' distance apart; a block's corner radius, in cells
 const CLEAR = 2 * (1 - BOX);                   // from a block's edge to the inside of the glass, in cells
 const HEIGHT = 392, LINE = 13;                 // overall height on a 512 canvas; thickness of the glass
 // [row counted from the waist, column counted from the centre]
@@ -31,7 +31,7 @@ const BELOW = [[1, 0], [2, -1], [2, 0], [2, 1], [3, -2], [3, -1], [3, 0], [3, 1]
 function glyph() {
   const edge = (1 - BOX) / 2;                  // from a cell's edge to its block's
   const end = NECK / 2 + ROWS - edge + CLEAR;  // the flat end's distance from the waist, in cells
-  const cs = (HEIGHT - LINE) / (2 * end), s = cs * BOX, r = s * 0.22, c = 256, h = LINE / 2;
+  const cs = (HEIGHT - LINE) / (2 * end), s = cs * BOX, r = cs * CORNER, c = 256, h = LINE / 2;
   // The inside of the glass: chamber wall, flat end, and half-width at the waist. Beside a slope the
   // sand's nearest point is a block's rounded corner, so the clearance is kept from that curve, not from
   // the square corner it replaces: the slope runs CLEAR + r from the centre of the corner's curve. The
@@ -41,11 +41,11 @@ function glyph() {
   // the thick line's centre, half a line outside it; a 45 degree wall moves out by root two of that along x
   const X = xs + h, Y = yt + h, Xw = xw + h * Math.SQRT2, Ys = X - Xw;
   const pts = [[-X, -Y], [X, -Y], [X, -Ys], [Xw, 0], [X, Ys], [X, Y], [-X, Y], [-X, Ys], [-Xw, 0], [-X, -Ys]];
-  // Radii are given for the inside edge: the centre line's is larger by half a line at the corners and
-  // shoulders, where the inside is the inside of the bend, and smaller at the waist. A corner or a
-  // shoulder curves round the block that sits in it, about the same centre as that block's own rounded
-  // corner, so its radius is the block's plus the clearance.
-  const rc = r + CLEAR * cs + h, rsh = rc, rw = Math.max(1, 0.5 * cs - h);
+  // Every bend has one radius on the inside edge: a block's own corner radius plus the clearance, so a
+  // corner or shoulder curves round the block in it about the centre of that block's rounded corner.
+  // The thick line's centre is half a line outside the inside edge at the corners and shoulders, where
+  // the inside edge is the inside of the bend, and half a line inside it at the waist.
+  const rb = r + CLEAR * cs, rc = rb + h, rsh = rc, rw = Math.max(1, rb - h);
   const radii = [rc, rc, rsh, rw, rsh, rc, rc, rsh, rw, rsh];
   let d = '';
   pts.forEach((b, i) => {
