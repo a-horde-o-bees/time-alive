@@ -75,6 +75,7 @@ jobs:
             echo "PLAY_VERSION_CODE=$code"
             echo "PLAY_VERSION_NAME=$name"
             echo "PLAY_PACKAGE=$package"
+            echo "PLAY_SITE_HOST=$(node -p "require('./twa-manifest.json').host")"
           } >> "$GITHUB_ENV"
 
       - name: Ask Play whether this version is new

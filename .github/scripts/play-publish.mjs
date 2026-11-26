@@ -15,6 +15,7 @@
 //   PLAY_VERSION_CODE          the version code being built (check and upload)
 //   PLAY_VERSION_NAME          the version people see, used as the release name
 //   PLAY_TRACK                 internal (default), alpha (closed testing), beta or production
+//   PLAY_SITE_HOST             the site the app opens; its asset links are compared with Play's certificate
 
 import { createSign } from 'node:crypto';
 import { readFileSync, readdirSync, appendFileSync } from 'node:fs';
@@ -107,6 +108,7 @@ async function check() {
     for (const r of t.releases || []) for (const c of r.versionCodes || []) known.add(Number(c));
   }
   await dropEdit(id);
+  await checkSiteLink([...known]);
   const needed = !known.has(versionCode);
   console.log(`Play has version codes: ${[...known].sort((a, b) => a - b).join(', ') || 'none'}`);
   console.log(needed
@@ -236,6 +238,33 @@ async function probe() {
   }
 }
 
+// The certificates Play signs a version's APKs with, as colon-separated SHA-256 fingerprints.
+async function signingCerts(code) {
+  const out = await call('GET', `${app}/generatedApks/${code}`);
+  return (out.generatedApks || []).map(g => {
+    const hex = String(g.certificateSha256Hash || '').replace(/[^0-9a-f]/gi, '').toUpperCase();
+    return hex.match(/../g)?.join(':') || '';
+  }).filter(Boolean);
+}
+
+// Warns when the site does not list the certificate Play signs the app with, which makes
+// the installed app open with an address bar. Never fails the run.
+async function checkSiteLink(codes) {
+  const host = process.env.PLAY_SITE_HOST;
+  if (!host || !codes.length) return;
+  try {
+    const certs = await signingCerts(Math.max(...codes));
+    const res = await fetch(`https://${host}/.well-known/assetlinks.json`);
+    const listed = res.ok ? JSON.stringify(await res.json()).toUpperCase() : '';
+    for (const cert of certs) {
+      if (listed.includes(cert)) console.log(`The site lists Play's signing certificate (${cert.slice(0, 11)}…).`);
+      else console.log(`::warning::${host} does not list Play's signing certificate ${cert}. Add it to ANDROID_FINGERPRINTS in wrangler.toml, or the installed app shows an address bar.`);
+    }
+  } catch (e) {
+    console.log(`Could not compare the site's asset links with Play's certificate: ${e.message}`);
+  }
+}
+
 // Diagnosis for an address bar in the installed app: prints the certificate Play signs
 // each version's APKs with, to compare with the fingerprints the site publishes.
 async function certs() {
@@ -246,14 +275,10 @@ async function certs() {
   }
   await dropEdit(id);
   for (const code of codes) {
-    const out = await call('GET', `${app}/generatedApks/${code}`);
-    if (!(out.generatedApks || []).length) console.log(`  Play answered with: ${JSON.stringify(out).slice(0, 1500)}`);
-    for (const g of out.generatedApks || []) {
-      const hex = String(g.certificateSha256Hash || g.certificateSha256Fingerprint || '').replace(/[^0-9a-f]/gi, '').toUpperCase();
-      console.log(`Version code ${code} is signed by Play with ${hex.match(/../g)?.join(':') || 'an unknown certificate'}`);
-      if (!hex) console.log(`  Play answered with: ${JSON.stringify(g).slice(0, 300)}`);
-    }
+    const certs = await signingCerts(code);
+    console.log(`Version code ${code} is signed by Play with ${certs.join(', ') || 'no certificate it would name'}`);
   }
+  await checkSiteLink([...codes]);
 }
 
 if (!account.client_email || !account.private_key || !account.token_uri) {

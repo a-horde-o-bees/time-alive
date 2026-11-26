@@ -61,6 +61,8 @@ Until all three are set the workflow does nothing and says which are missing. Gi
 
 If the listing is refused, start the listing workflow by hand with **probe** ticked: it saves nothing, then the text, then each set of images, each on its own, and reports which Play accepts. Whatever is accepted stays saved.
 
+Every run of the release workflow also compares the certificate Play signs the app with against the fingerprints the live site publishes, and warns if the site is missing it.
+
 Every run of either workflow prints what each Play track currently holds, which is the quickest way to see whether a release is rolled out or still a draft.
 
 The publishing itself is `.github/scripts/play-publish.mjs`, a short script with no dependencies, so the Play credentials are never handed to third-party code.

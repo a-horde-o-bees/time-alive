@@ -45,5 +45,6 @@ jobs:
             exit 0
           fi
           PLAY_PACKAGE=$(grep -oP '^\s*applicationId "\K[^"]+' packaging/android-twa/app/build.gradle)
-          export PLAY_PACKAGE
+          PLAY_SITE_HOST=$(node -p "require('./packaging/android-twa/twa-manifest.json').host")
+          export PLAY_PACKAGE PLAY_SITE_HOST
           node .github/scripts/play-publish.mjs ${{ inputs.certs && 'certs' || inputs.probe && 'probe' || 'listing' }} packaging/store
