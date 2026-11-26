@@ -74,10 +74,10 @@
          AM or PM beneath. -->
     <TextClock android:id="@+id/widget_digits" android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:layout_gravity="center" android:format12Hour="h:mm" android:format24Hour="HH:mm"
-        android:fontFamily="@font/widget_serif_medium" android:includeFontPadding="false"
+        android:fontFamily="@font/widget_digits" android:includeFontPadding="false"
         android:textColor="@color/widget_ink" android:visibility="gone" />
     <TextClock android:id="@+id/widget_ampm" android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:layout_gravity="center" android:format12Hour="a" android:format24Hour="a"
-        android:fontFamily="@font/widget_serif_medium" android:includeFontPadding="false"
+        android:fontFamily="@font/widget_digits" android:includeFontPadding="false"
         android:textColor="@color/widget_muted" android:visibility="gone" />
 </FrameLayout>

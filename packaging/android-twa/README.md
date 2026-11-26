@@ -137,6 +137,6 @@ Both copies are committed. The release workflow refuses to build if they differ.
 | `make-sand.cjs` | Writes the sixty sand pictures and the widget layout from the web app's own sand; rerun it if the app's hourglass changes |
 | `apply.sh` | Copies the widget into `app/` |
 
-The digital time's typeface is the app's default, Source Serif 4, cut down to plain Latin at medium weight (`res/font/widget_serif_medium.ttf`). Its licence reserves the name "Source" for the original files, so the cut-down copy is named "Time Alive Serif" inside the file.
+The digital time's typeface is the app's default, Roboto, cut down to plain Latin at medium weight (`res/font/widget_digits.ttf`), so it looks the same on phones whose own system font is something else.
 
 **Checking it without a phone.** The drawing code can be run on a computer with Robolectric's native graphics, which is how the rings were checked before the first upload. How the home screen treats the widget (the one-a-second pictures, the redraw timing, resizing) can only be seen on a phone.

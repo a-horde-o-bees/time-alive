@@ -2,17 +2,32 @@ The typefaces served with Time Alive, each under the SIL Open Font License, Vers
 The files are the Latin subsets published by Fontsource (https://fontsource.org), unchanged.
 The notices below are the ones each font file carries.
 
+Roboto (roboto.woff2)
+  Copyright 2011 The Roboto Project Authors (https://github.com/googlefonts/roboto-classic)
+
+Roboto Serif (roboto-serif.woff2)
+  Copyright 2020 The Roboto Serif Project Authors (https://github.com/googlefonts/RobotoSerif)
+
+Roboto Mono (roboto-mono.woff2)
+  Copyright 2015 The Roboto Mono Project Authors (https://github.com/googlefonts/robotomono)
+
+Source Sans 3 (source-sans-3.woff2)
+  © 2023 Adobe (http://www.adobe.com/), with Reserved Font Name ‘Source’
+
 Source Serif 4 (source-serif-4.woff2)
   © 2014 - 2021 Adobe Systems Incorporated (http://www.adobe.com/), with Reserved Font Name ‘Source’.
+
+Source Code Pro (source-code-pro.woff2)
+  © 2023 Adobe (http://www.adobe.com/), with Reserved Font Name ‘Source’
+
+Noto Sans (noto-sans.woff2)
+  Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)
 
 Noto Serif (noto-serif.woff2)
   Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)
 
-IBM Plex Mono (ibm-plex-mono-400.woff2, -500, -700)
-  Copyright 2017 IBM Corp. All rights reserved.
-
-Roboto Mono (roboto-mono.woff2)
-  Copyright 2015 The Roboto Mono Project Authors (https://github.com/googlefonts/robotomono)
+Noto Sans Mono (noto-sans-mono.woff2)
+  Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
