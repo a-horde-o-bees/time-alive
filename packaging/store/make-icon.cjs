@@ -5,8 +5,9 @@
 // `bubblewrap update` after these are deployed.
 //
 // The picture is the app's hourglass on a 5 by 9 grid of blocks: a V of sand above with the block
-// that is about to fall in the now colour, and the heap below. The glass's inside bends at its
-// corners and shoulders, and its outside bends at the waist, share the blocks' corner radius.
+// that is about to fall in the now colour, and the heap below. The glass slopes in at 45 degrees.
+// Its inside bends at the corners and shoulders share the blocks' corner radius; the waist is a
+// wider curve, rounded just enough to let one block through.
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const OUT = path.join(__dirname, '..', '..', 'public', 'icons');
@@ -24,16 +25,21 @@ function glyph() {
   const y = i => c + (i - (ROWS - 1) / 2) * p, x = j => c + (j - (COLS - 1) / 2) * p;
   const top = y(0) - s / 2 - g - LINE / 2, bot = y(ROWS - 1) + s / 2 + g + LINE / 2;
   const W = COLS * p / 2 + g / 2 + LINE / 2, yS = y(STRAIGHT - 1) + s / 2 + g / 2;
-  const n = s / 2 + g / 2 + LINE / 2;            // the waist lets one block through with half a gap each side
+  // The walls slope at 45 degrees, so they would meet this far from the centre line if the waist were a point
+  const n = W - (c - yS);
   const pts = [[c - W, top], [c + W, top], [c + W, yS], [c + n, c], [c + W, 2 * c - yS], [c + W, bot], [c - W, bot], [c - W, 2 * c - yS], [c - n, c], [c - W, yS]];
-  const R = r + LINE / 2;
+  // The waist is opened by rounding it, not by moving the walls: a curve between two walls at right
+  // angles stands 0.414 of its radius clear of where they would meet. The radius is the one that leaves
+  // room for a block with half a gap each side.
+  const R = r + LINE / 2, Rw = (s / 2 + g / 2 + LINE / 2 - n) / (Math.SQRT2 - 1);
   let d = '';
   pts.forEach((b, i) => {
+    const R0 = i === 3 || i === 8 ? Rw : R;
     const a = pts[(i + pts.length - 1) % pts.length], e = pts[(i + 1) % pts.length];
     let ux = a[0] - b[0], uy = a[1] - b[1], vx = e[0] - b[0], vy = e[1] - b[1];
     const lu = Math.hypot(ux, uy), lv = Math.hypot(vx, vy); ux /= lu; uy /= lu; vx /= lv; vy /= lv;
     const phi = Math.acos(Math.max(-1, Math.min(1, ux * vx + uy * vy)));
-    const t = Math.min(R / Math.tan(phi / 2), lu / 2, lv / 2), rr = t * Math.tan(phi / 2);
+    const t = Math.min(R0 / Math.tan(phi / 2), lu / 2, lv / 2), rr = t * Math.tan(phi / 2);
     const sweep = (b[0] - a[0]) * (e[1] - b[1]) - (b[1] - a[1]) * (e[0] - b[0]) > 0 ? 1 : 0;
     d += `${i ? 'L' : 'M'}${(b[0] + ux * t).toFixed(2)},${(b[1] + uy * t).toFixed(2)} A${rr.toFixed(2)},${rr.toFixed(2)} 0 0 ${sweep} ${(b[0] + vx * t).toFixed(2)},${(b[1] + vy * t).toFixed(2)} `;
   });
