@@ -14,6 +14,7 @@ import android.graphics.PorterDuff;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -21,8 +22,6 @@ import android.provider.Settings;
 import android.text.format.DateFormat;
 import android.view.View;
 import android.widget.ImageView;
-import android.widget.LinearLayout;
-import android.widget.SeekBar;
 
 import java.util.Locale;
 
@@ -30,17 +29,20 @@ import io.github.ahordeobees.timealive.R;
 
 /**
  * Shown when a widget is placed, and again from its edit button: the widget's two colours, with a
- * picture of the result, and the request to keep exact time if Android needs one.
+ * picture of the result, and the request to keep exact time if Android needs one. The colours are set
+ * as they are in the app's settings: two blocks, the one being edited ringed, and beneath them a square
+ * for strength and brightness and a bar for hue (ColourPad).
  *
  * The colours are the widget's own. A widget cannot read what was picked in the app, which is kept in
  * the browser's storage.
  */
 public class TimeCircleConfigActivity extends Activity {
-    // The first of each is the default colour. The rest are suggestions; the sliders reach any hue.
-    private static final int[] MAIN = {ClockRenderer.Palette.DEFAULT, 0x000000, 0x5B2A4E, 0x0F4C5C, 0x4A3328, 0x23402F, 0x2B2D6E, 0x3A4048};
-    private static final int[] NOW = {ClockRenderer.Palette.DEFAULT, 0x00FF00, 0xE9A23B, 0xFF6F59, 0x2FC8A0, 0xF0627E, 0x3B82F6, 0xF2A516};
-
-    private int id = AppWidgetManager.INVALID_APPWIDGET_ID, face, base, now;
+    private int id = AppWidgetManager.INVALID_APPWIDGET_ID, face;
+    private int base = ClockRenderer.Palette.DEFAULT, now = ClockRenderer.Palette.DEFAULT;
+    private boolean editingMain = true;
+    // Each colour is kept as hue, saturation and value while it is edited. Black and the greys have no hue
+    // of their own, and the bar would jump as the square is dragged through them if it were worked out afresh.
+    private final float[] mainHsv = new float[3], nowHsv = new float[3];
 
     @Override
     protected void onCreate(Bundle state) {
@@ -54,11 +56,32 @@ public class TimeCircleConfigActivity extends Activity {
         base = prefs.getInt("base_" + id, ClockRenderer.Palette.DEFAULT);
         now = prefs.getInt("now_" + id, ClockRenderer.Palette.DEFAULT);
 
+        Color.colorToHSV(0xFF000000 | (base < 0 ? ClockRenderer.Palette.DEFAULT_MAIN : base), mainHsv);
+        Color.colorToHSV(0xFF000000 | (now < 0 ? ClockRenderer.Palette.DEFAULT_NOW : now), nowHsv);
+        if (mainHsv[1] == 0 || mainHsv[2] == 0) mainHsv[0] = nowHsv[0];      // a grey starts the bar at the now colour's hue
+
         setContentView(R.layout.widget_time_circle_config);
-        swatches((LinearLayout) findViewById(R.id.config_main_swatches), MAIN, true);
-        swatches((LinearLayout) findViewById(R.id.config_now_swatches), NOW, false);
-        slider((SeekBar) findViewById(R.id.config_main_hue), true);
-        slider((SeekBar) findViewById(R.id.config_now_hue), false);
+        findViewById(R.id.config_main).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { editingMain = true; show(); }
+        });
+        findViewById(R.id.config_now).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { editingMain = false; show(); }
+        });
+        findViewById(R.id.config_reset).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                base = now = ClockRenderer.Palette.DEFAULT;
+                Color.colorToHSV(0xFF000000 | ClockRenderer.Palette.DEFAULT_MAIN, mainHsv);
+                Color.colorToHSV(0xFF000000 | ClockRenderer.Palette.DEFAULT_NOW, nowHsv);
+                mainHsv[0] = nowHsv[0];
+                show();
+            }
+        });
+        ((ColourPad) findViewById(R.id.config_square)).onPick(new ColourPad.OnPick() {
+            @Override public void picked(float x, float y) { float[] c = editing(); c[1] = x; c[2] = 1 - y; pickedColour(); }
+        });
+        ((ColourPad) findViewById(R.id.config_hue)).onPick(new ColourPad.OnPick() {
+            @Override public void picked(float x, float y) { editing()[0] = Math.min(359.9f, x * 360); pickedColour(); }
+        });
         findViewById(R.id.config_allow).setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 if (Build.VERSION.SDK_INT >= 31) {
@@ -82,45 +105,42 @@ public class TimeCircleConfigActivity extends Activity {
         if (row != null) row.setVisibility(ask ? View.VISIBLE : View.GONE);
     }
 
-    private void swatches(LinearLayout row, int[] colours, final boolean main) {
-        float dp = getResources().getDisplayMetrics().density;
-        ClockRenderer.Palette defaults = new ClockRenderer.Palette(false, ClockRenderer.Palette.DEFAULT, ClockRenderer.Palette.DEFAULT);
-        for (final int colour : colours) {
-            View dot = new View(this);
-            GradientDrawable shape = new GradientDrawable();
-            shape.setShape(GradientDrawable.OVAL);
-            shape.setColor(colour < 0 ? (main ? defaults.ink : defaults.now) : 0xFF000000 | colour);
-            shape.setStroke(Math.round(dp), 0x33808080);
-            dot.setBackground(shape);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Math.round(34 * dp), 1);
-            lp.setMargins(Math.round(3 * dp), 0, Math.round(3 * dp), 0);
-            row.addView(dot, lp);
-            dot.setContentDescription(String.format(Locale.US, "#%06X", colour < 0 ? (main ? defaults.ink : defaults.now) & 0xFFFFFF : colour));
-            dot.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) { if (main) base = colour; else now = colour; show(); }
-            });
-        }
+    private float[] editing() { return editingMain ? mainHsv : nowHsv; }
+
+    private void pickedColour() {
+        int c = Color.HSVToColor(editing()) & 0xFFFFFF;
+        if (editingMain) base = c; else now = c;
+        show();
     }
 
-    /** A slider across every hue. The main colour is taken deep and the now colour bright. */
-    private void slider(SeekBar bar, final boolean main) {
-        bar.setMax(359);
-        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar s, int hue, boolean fromUser) {
-                if (!fromUser) return;
-                int c = Color.HSVToColor(new float[]{hue, main ? 0.65f : 0.85f, main ? 0.45f : 0.95f}) & 0xFFFFFF;
-                if (main) base = c; else now = c;
-                show();
-            }
-            @Override public void onStartTrackingTouch(SeekBar s) {}
-            @Override public void onStopTrackingTouch(SeekBar s) {}
-        });
-    }
-
+    /** Redraws everything from the two colours: the picture, the blocks with their ring, and the picker. */
     private void show() {
         boolean dark = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
                 == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-        ((ImageView) findViewById(R.id.config_preview)).setImageBitmap(picture(this, 480, face, new ClockRenderer.Palette(dark, base, now)));
+        ClockRenderer.Palette p = new ClockRenderer.Palette(dark, base, now);
+        ((ImageView) findViewById(R.id.config_preview)).setImageBitmap(picture(this, 480, face, p));
+        block(findViewById(R.id.config_main), Color.HSVToColor(mainHsv), editingMain, dark);
+        block(findViewById(R.id.config_now), Color.HSVToColor(nowHsv), !editingMain, dark);
+        float[] c = editing();
+        ((ColourPad) findViewById(R.id.config_square)).show(c[0], c[1], 1 - c[2]);
+        ((ColourPad) findViewById(R.id.config_hue)).show(c[0], c[0] / 360, 0.5f);
+    }
+
+    /** A colour block. The one being edited has a ring round it, a little way off, as in the app. */
+    private void block(View view, int colour, boolean ringed, boolean dark) {
+        float dp = getResources().getDisplayMetrics().density;
+        GradientDrawable ring = new GradientDrawable();
+        ring.setCornerRadius(15 * dp);
+        ring.setColor(Color.TRANSPARENT);
+        if (ringed) ring.setStroke(Math.round(2.5f * dp), dark ? 0xFFE9E9E9 : 0xFF2A2A2A);
+        GradientDrawable fill = new GradientDrawable();
+        fill.setCornerRadius(10 * dp);
+        fill.setColor(colour);
+        fill.setStroke(Math.round(dp), 0x40808080);
+        LayerDrawable both = new LayerDrawable(new android.graphics.drawable.Drawable[]{ring, fill});
+        int inset = Math.round(6 * dp);
+        both.setLayerInset(1, inset, inset, inset, inset);
+        view.setBackground(both);
     }
 
     private void done() {

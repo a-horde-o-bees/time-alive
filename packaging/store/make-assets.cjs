@@ -16,7 +16,7 @@ const SHOTS = [
   ['2-days', 1, 'light', {}],
   ['3-hours', 2, 'light', {}],
   ['4-analog', 3, 'dark', { face: 'analog' }],
-  ['5-digital', 4, 'dark', { face: 'digital', baseColor: '#000000', accentColor: '#00ff00' }],
+  ['5-digital', 4, 'dark', { face: 'digital' }],
 ];
 (async () => {
   const browser = await chromium.launch();

@@ -10,16 +10,17 @@
     <string name="widget_digital_description">Today as rings, round the time in digits.</string>
     <string name="widget_config_preview">How the widget will look</string>
     <string name="widget_config_main">Main colour</string>
-    <string name="widget_config_main_hue">Main colour, any hue</string>
     <string name="widget_config_now">Now colour</string>
-    <string name="widget_config_now_hue">Now colour, any hue</string>
+    <string name="widget_config_square">Strength and brightness</string>
+    <string name="widget_config_hue">Hue</string>
+    <string name="widget_config_reset">Back to black and green</string>
     <string name="widget_config_done">Done</string>
     <string name="widget_config_exact">To redraw on the minute, Android needs Time Alive to be allowed under Alarms &amp; reminders. Without it the rings can run up to ten minutes behind.</string>
     <string name="widget_config_allow">Allow</string>
-    <color name="widget_bg">#EDEFF5</color>
-    <color name="widget_ink">#22264A</color>
-    <color name="widget_muted">#62678A</color>
-    <color name="widget_now">#D3304D</color>
+    <color name="widget_bg">#EFEFEF</color>
+    <color name="widget_ink">#2A2A2A</color>
+    <color name="widget_muted">#6A6A6A</color>
+    <color name="widget_now">#29C624</color>
     <dimen name="widget_padding">8dp</dimen>
     <dimen name="widget_corner">24dp</dimen>
     <style name="WidgetConfig" parent="@android:style/Theme.DeviceDefault.Light.Dialog.MinWidth" />

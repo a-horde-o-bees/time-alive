@@ -26,13 +26,13 @@ def twaManifest = [
     launchUrl: '/', // The start path for the TWA. Must be relative to the domain.
     name: 'Time Alive', // The application name.
     launcherName: 'Time Alive', // The name shown on the Android Launcher.
-    themeColor: '#13152A', // The color used for the status bar.
-    themeColorDark: '#13152A', // The color used for the dark status bar.
-    navigationColor: '#13152A', // The color used for the navigation bar.
-    navigationColorDark: '#13152A', // The color used for the dark navbar.
-    navigationDividerColor: '#13152A', // The navbar divider color.
-    navigationDividerColorDark: '#13152A', // The dark navbar divider color.
-    backgroundColor: '#13152A', // The color used for the splash screen background.
+    themeColor: '#171717', // The color used for the status bar.
+    themeColorDark: '#171717', // The color used for the dark status bar.
+    navigationColor: '#171717', // The color used for the navigation bar.
+    navigationColorDark: '#171717', // The color used for the dark navbar.
+    navigationDividerColor: '#171717', // The navbar divider color.
+    navigationDividerColorDark: '#171717', // The dark navbar divider color.
+    backgroundColor: '#171717', // The color used for the splash screen background.
     enableNotifications: false, // Set to true to enable notification delegation.
     // Every shortcut must include the following fields:
     // - name: String that will show up in the shortcut.

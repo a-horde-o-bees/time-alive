@@ -28,7 +28,7 @@ final class ClockRenderer {
 
     /**
      * The widget's colours, worked out as the app works out its own (applyTheme in public/index.html).
-     * With nothing picked they are the app's defaults. A picked main colour supplies hue and strength
+     * With nothing picked they are the app's defaults, black and green. A picked main colour supplies hue and strength
      * only: background, boxes and text each keep their designed lightness, so they stay readable
      * whatever is picked. A picked now colour is used as it is, kept within a band of lightness so it
      * shows against the background. A widget cannot read colours picked in the app; these are its own.
@@ -37,28 +37,19 @@ final class ClockRenderer {
         // lightness and chroma of each role, light then dark, in OKLCH
         private static final double[][] BG = {{0.952, 0.008}, {0.206, 0.042}}, INK = {{0.285, 0.066}, {0.933, 0.018}},
                 MUTED = {{0.523, 0.055}, {0.7, 0.056}}, NOW_BAND = {{0.35, 0.72}, {0.55, 0.9}};
-        static final int DEFAULT = -1;
+        static final int DEFAULT = -1, DEFAULT_MAIN = 0x000000, DEFAULT_NOW = 0x00FF00;   // black gives greys; DEFAULT cannot be 0, which is black
         final int bg, ink, muted, now;
 
-        /** base and accent are colours as 0xRRGGBB, or DEFAULT. Black is a colour (it gives greys), so the default cannot be 0. */
+        /** base and accent are colours as 0xRRGGBB, or DEFAULT for the app's own defaults, black and green. */
         Palette(boolean dark, int base, int accent) {
             int m = dark ? 1 : 0;
-            if (base < 0) {
-                bg = dark ? 0xFF13152A : 0xFFEDEFF5;
-                ink = dark ? 0xFFE6E8F5 : 0xFF22264A;
-                muted = dark ? 0xFF959CC2 : 0xFF62678A;
-            } else {
-                double[] c = toOklch(base);
-                double strength = Math.min(2.5, c[1] / INK[0][1]);
-                bg = fromOklch(BG[m][0], BG[m][1] * strength, c[2]);
-                ink = fromOklch(INK[m][0], INK[m][1] * strength, c[2]);
-                muted = fromOklch(MUTED[m][0], MUTED[m][1] * strength, c[2]);
-            }
-            if (accent < 0) now = dark ? 0xFFFF5470 : 0xFFD3304D;
-            else {
-                double[] c = toOklch(accent);
-                now = fromOklch(Math.max(NOW_BAND[m][0], Math.min(NOW_BAND[m][1], c[0])), c[1], c[2]);
-            }
+            double[] c = toOklch(base < 0 ? DEFAULT_MAIN : base);
+            double strength = Math.min(2.5, c[1] / INK[0][1]);
+            bg = fromOklch(BG[m][0], BG[m][1] * strength, c[2]);
+            ink = fromOklch(INK[m][0], INK[m][1] * strength, c[2]);
+            muted = fromOklch(MUTED[m][0], MUTED[m][1] * strength, c[2]);
+            double[] n = toOklch(accent < 0 ? DEFAULT_NOW : accent);
+            now = fromOklch(Math.max(NOW_BAND[m][0], Math.min(NOW_BAND[m][1], n[0])), n[1], n[2]);
         }
 
         /** An sRGB colour as OKLCH lightness, chroma and hue in degrees. */
