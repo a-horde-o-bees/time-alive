@@ -32,7 +32,8 @@ Tablet screenshots are optional. The app has a tablet layout, so they can be add
 | Privacy policy | https://time-alive.a-horde-o-bees.workers.dev/privacy |
 | Ads | No |
 | In-app purchases | No |
-| Target audience | All ages; the app collects nothing |
+| Target audience | 13–15, 16–17 and 18+. The app is safe for children but not designed for them, and ticking any group under 13 would put it under Play's Families Policy |
+| Tags | None; none of Play's fixed tags describe the app plainly |
 | Contact email | Set in Play Console. Play shows it publicly on the listing. |
 
 ## Data safety form
