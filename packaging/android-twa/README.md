@@ -109,6 +109,42 @@ Deploy the Worker, then check `https://time-alive.a-horde-o-bees.workers.dev/.we
 
 Upload `app-release-bundle.aab` to a closed testing track, fill in the store listing and data-safety form (Time Alive collects nothing: the birthday stays on the device), and add your 12+ testers.
 
+## Starting another app from this one
+
+Everything below was found the hard way on Time Alive. Each is either handled by the files here or is a step someone has to do once per app.
+
+**Handled by the files; copy them and it works**
+
+| Problem | Where it is handled |
+|---|---|
+| Play refuses a repeated version code, and a push could release by accident | The release workflow asks Play which version codes it has and stops if this one is there |
+| Both Play workflows start on one push and one throws the other's work away ("This Edit has been deleted") | `play-publish.mjs` starts the interrupted step again, up to five times |
+| Two runs of the same workflow overlap | Each workflow runs one at a time; a newer waiting run replaces an older one |
+| A draft app only accepts draft releases through the API | The script falls back to a draft and says so |
+| Play wants a change sent for review by hand | The script saves it that way and says so |
+| The site lists the wrong signing certificate, so the app shows an address bar | Every release run compares Play's certificate with the live asset links and warns |
+| `bubblewrap update` deletes `app/`, taking the widget with it | The widget lives in `widget/`, `widget/apply.sh` copies it in, and the workflow refuses to build if the copies differ |
+| `twa-manifest.json` edited without regenerating the project | The workflow compares the manifest's checksum and stops |
+| Secrets not set yet | Both workflows do nothing and name the missing ones |
+| Branch previews need their own copy of the Worker's variables | `[previews.vars]` in `wrangler.toml`, left empty so a preview never publishes asset links |
+
+**Steps a person does once per app**
+
+1. Give Cloudflare's GitHub app access to the repo, or pushes will not deploy (main README, "If a push doesn't deploy").
+2. In `twa-manifest.json`: `minSdkVersion` 24 or higher, and the version name under `appVersion`.
+3. Upload the first package by hand, to internal testing. Google's API refuses apps that have never had one.
+4. Invite the service account in Play Console with **Release apps to testing tracks** and **Manage store presence** for the app, and, until the app has passed its first review, the account-level **Edit and delete draft apps**. Without the last, every listing change is refused with a bare permission error.
+5. Add the three repository secrets. A personal GitHub account cannot share secrets between repos, so they are pasted into each one.
+6. Get Play's signing fingerprint by running the listing workflow with **certs** ticked, not by copying it from Play Console, and put it in `wrangler.toml`.
+7. After the fingerprint goes live, allow up to an hour before testing: Google's link service caches its answer. If the installed app still shows an address bar after that, clear Chrome's storage for the site.
+
+**Worth knowing before designing anything**
+
+- The installed app shares its storage with Chrome. Settings made on the site in Chrome are already there when the app first opens, and uninstalling the app does not clear them.
+- Web changes reach the installed app on its second launch after a deploy, with no Play upload. The launcher icon, the app's name and the widget are in the package and need a new version.
+- A widget cannot read anything the web app saved, and can only redraw on the minute if the user grants Alarms & reminders.
+- In a cloud session, Maven Central rate-limits large downloads; Google's mirror (`https://maven-central.storage-download.googleapis.com/maven2/`) serves the same files.
+
 ## Home-screen widget
 
 The package carries one widget, the **time circle**: today's 24 hours and this hour's 60 minutes as rings, with an hourglass, an analog dial or the digital time in the middle. It needs no birthday, because it only shows today. It is two cells by two at the least and can be stretched. The display is chosen when the widget is placed and can be changed from its edit button.

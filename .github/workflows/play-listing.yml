@@ -25,9 +25,10 @@ permissions:
   contents: read
 
 concurrency:
-  # Shared by both Play workflows. Play keeps one open edit per app, and opening a second throws the
-  # first away, so the two must never talk to Play at the same time.
-  group: play
+  # One run of this workflow at a time; a newer waiting run replaces an older waiting one, which is
+  # safe because every run works from the latest files. The two Play workflows are not queued behind
+  # each other (GitHub would let one cancel the other); the script retries if they collide instead.
+  group: play-listing
   cancel-in-progress: false
 
 jobs:

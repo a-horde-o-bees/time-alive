@@ -76,6 +76,23 @@ async function call(method, url, body, type = 'application/json') {
 }
 
 const newEdit = async () => (await call('POST', `${app}/edits`)).id;
+
+// Play keeps a single open edit per app. If anything else opens one while ours is under way (the other
+// workflow, or a second run of this one), ours is thrown away and its next call fails with "This Edit
+// has been deleted". Nothing has been changed on Play when that happens, so the whole step is safe to
+// start again. Each attempt waits longer than the last, to let the other finish.
+async function retrying(what, step) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await step();
+    } catch (e) {
+      if (attempt >= 5 || !/edit has been deleted|edit (has )?expired|edit not found/i.test(e.message)) throw e;
+      const wait = 10 * attempt;
+      console.log(`Another change to the app on Play interrupted ${what}. Starting it again in ${wait} seconds (attempt ${attempt + 1} of 5).`);
+      await new Promise(r => setTimeout(r, (process.env.PLAY_RETRY_MS ? +process.env.PLAY_RETRY_MS : 1000) * wait));
+    }
+  }
+}
 const dropEdit = id => call('DELETE', `${app}/edits/${id}`).catch(() => {});
 
 async function commit(id) {
@@ -292,9 +309,9 @@ if (!pkg || (!['listing', 'probe', 'certs'].includes(mode) && !versionCode)) {
 
 try {
   token = await accessToken();
-  if (mode === 'check') await check();
-  else if (mode === 'upload' && file) await upload();
-  else if (mode === 'listing' && file) await listing();
+  if (mode === 'check') await retrying('the check', check);
+  else if (mode === 'upload' && file) await retrying('the upload', upload);
+  else if (mode === 'listing' && file) await retrying('the listing', listing);
   else if (mode === 'probe' && file) await probe();
   else if (mode === 'certs') await certs();
   else throw new Error('Usage: play-publish.mjs check | upload <file.aab> | listing <dir>');
