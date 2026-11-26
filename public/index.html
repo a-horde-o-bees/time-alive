@@ -609,7 +609,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   // One ring cell, turned to face along the ring so that it drains or fills along the ring and its
   // edge keeps moving the way time does. s is the visible box; drawShape's box fills 80% of its cell.
   function ringCell(x, y, s, rot, kind, f, A) {
-    drawShape(x, y, s / 0.8, kind === 0 ? f : kind < 0 ? 1 : 0, kind === 0, A, 0, { rot, flow: true });
+    drawShape(x, y, s / 0.8, kind === 0 ? f : kind < 0 ? 1 : 0, kind === 0, A, 0, { rot });
   }
   function drawRing(cx, cy, R, n, s, cur, f, A) {
     for (let i = 0; i < n; i++) {
@@ -905,9 +905,9 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   // One unit of time, drawn in the chosen Shape. f: how much of it has passed, 0 to 1.
   // Draining and filling are a box whose fill level follows f. Crossing off is an empty box with an X
   // drawn across it stroke by stroke as it passes, and no fill at any stage.
-  // opt.rot turns the unit; opt.flow drains or fills it along its own x axis, as round a ring, instead
-  // of top to bottom; opt.fade changes its fill by fading rather than by level, as the sand does (and as
-  // everything does when Motion is Reduced);
+  // The level moves along the unit's own x axis, left to right, on every screen; opt.rot turns the unit,
+  // which is how the level follows a ring round. opt.fade changes its fill by fading rather than by
+  // level, as the sand does (and as everything does when Motion is Reduced);
   // opt.sx and opt.sy squash it.
   function drawShape(x, y, size, f, isCur, alpha, pulse, opt) {
     if (size < 1.2 || alpha <= 0.01) return;
@@ -918,7 +918,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const inv = state.invert;
     // With Motion set to Reduced nothing wipes or draws itself: every unit fades from one state to the next
     const still = !motionOn();
-    const flow = !!(opt && opt.flow), rot = opt && opt.rot || 0, fade = still || !!(opt && opt.fade);
+    const rot = opt && opt.rot || 0, fade = still || !!(opt && opt.fade);
     ctx.save();
     ctx.translate(x, y);
     if (rot) ctx.rotate(rot);
@@ -927,8 +927,9 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     ctx.fillStyle = col;
     const fl = sh === 'cross' ? 0 : (inv ? 1 - f : f);
     const [y0, y1] = BOUNDS[sh], span = fl * (y1 - y0);
-    // the filled part: the bottom of the shape or, with flow, the side time has not reached (draining) or has passed (filling)
-    const filled = flow ? (inv ? [y1 - span, 0, span, 1] : [y0, 0, span, 1]) : [0, y1 - span, 1, span + 1 - y1];
+    // the filled part runs along the unit's own x axis, in the direction time moves on every screen:
+    // the side time has not reached yet (draining) or the side it has passed (filling)
+    const filled = inv ? [y1 - span, 0, span, 1] : [y0, 0, span, 1];
     if (fl > 0 && fl < 1) {
       if (fade) { ctx.globalAlpha = alpha * fl; ctx.fill(path); ctx.globalAlpha = alpha; }
       else { ctx.save(); ctx.clip(path); ctx.fillRect(...filled); ctx.restore(); }
@@ -987,10 +988,12 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const [y0, y1] = BOUNDS[sh];
     const inv = state.invert;
     const f0 = sh === 'cross' ? 0 : (inv ? 1 - f : f);
-    const top = lerp(B.y + B.h * (y1 - f0 * (y1 - y0)), F.y + F.h * (1 - f0), t);
-    const bot = Math.max(B.y + B.h, F.y + F.h) + 2;
+    // filled from the left edge up to `edge` (filling) or from `edge` to the right edge (draining), as in drawShape
+    const edge = inv ? lerp(B.x + B.w * (y1 - f0 * (y1 - y0)), F.x + F.w * (1 - f0), t)
+                     : lerp(B.x + B.w * (y0 + f0 * (y1 - y0)), F.x + F.w * f0, t);
+    const left = inv ? edge : Math.min(B.x, F.x) - 2, right = inv ? Math.max(B.x + B.w, F.x + F.w) + 2 : edge;
     ctx.globalAlpha = lerp(1, 0, t);
-    if (f0 > 0 && ctx.globalAlpha > 0.003) ctx.fillRect(Math.min(B.x, F.x) - 2, top, Math.max(B.w, F.w) + F.w + 4, bot - top);
+    if (f0 > 0 && ctx.globalAlpha > 0.003) ctx.fillRect(left, Math.min(B.y, F.y) - 2, right - left, Math.max(B.h, F.h) + F.h + 4);
     if (sh === 'cross' && t < 1 && f > 0) {
       const Rb = lerpRect(B, F, t);
       ctx.globalAlpha = (1 - t) * (1 - t);

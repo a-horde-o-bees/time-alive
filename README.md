@@ -38,6 +38,8 @@ Shapes has three choices, and applies everywhere including the rings and the san
 
 **Shape choices are shown, not named.** Shape and Fill used to be separate settings, and a Now shape (Heart or Hourglass) sat beside them. They were merged into three complete looks because crossing off has no draining or filling version, and the combinations were easier to show than to name. The Heart and Hourglass shapes were dropped.
 
+**Boxes fill and drain sideways.** The current year and day used to change level from the bottom up, while the boxes in the rings changed along the ring. Every box now changes left to right, the way time already reads across each row, so a ring is just the same row bent round.
+
 **Settings controls line up on the right.** Each control sits beside its label when there is room and drops to the next line, still against the right edge, when there is not. Controls that step through values move left and right.
 
 **Motion follows the device until you choose.** The Motion setting starts out matching the device's reduce-motion setting, which exists for people who feel ill from zooming and sliding. With motion reduced, changing unit switches the picture at once, with no zoom, no fade and no passing through the units in between, a swipe changes the unit when you let go without tracking your finger, the pulse stops, the sand fades from where it was to where it belongs, and the current unit fades from one state to the next where it would otherwise wipe or draw its X. Choosing Full or Reduced overrides the device in either direction.
