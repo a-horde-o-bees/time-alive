@@ -207,21 +207,6 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       <div class="colours" id="colours" role="radiogroup" aria-labelledby="coloursLabel"></div>
     </div>
     <div class="field">
-      <span class="label" id="fontLabel">Typeface</span>
-      <div class="stack">
-        <div class="seg" data-setting="family" role="group" aria-label="Typeface family">
-          <button data-value="roboto">Roboto</button>
-          <button data-value="source">Source</button>
-          <button data-value="noto">Noto</button>
-        </div>
-        <div class="seg" data-setting="style" role="group" aria-label="Typeface style">
-          <button data-value="sans">Sans serif</button>
-          <button data-value="serif">Serif</button>
-          <button data-value="mono">Mono</button>
-        </div>
-      </div>
-    </div>
-    <div class="field">
       <span class="label" id="shLabel">Shapes</span>
       <div class="looks" role="radiogroup" aria-labelledby="shLabel">
         <button type="button" class="look" role="radio" data-value="cross" aria-label="Crossing off: time passed is crossed out, the current unit is being crossed out, time ahead is empty"><canvas></canvas></button>
@@ -232,6 +217,10 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     <div class="field">
       <span class="label" id="sliderLabel">Unit slider</span>
       <button class="switch" id="slider" role="switch" aria-checked="true" aria-labelledby="sliderLabel"></button>
+    </div>
+    <div class="field">
+      <span class="label" id="fadeLabel">Fade future years</span>
+      <button class="switch" id="fade" role="switch" aria-checked="false" aria-labelledby="fadeLabel"></button>
     </div>
     <div class="field">
       <span class="label" id="faceLabel">Time display</span>
@@ -248,16 +237,27 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       </div>
     </div>
     <div class="field">
+      <span class="label" id="fontLabel">Typeface</span>
+      <div class="stack">
+        <div class="seg" data-setting="family" role="group" aria-label="Typeface family">
+          <button data-value="roboto">Roboto</button>
+          <button data-value="source">Source</button>
+          <button data-value="noto">Noto</button>
+        </div>
+        <div class="seg" data-setting="style" role="group" aria-label="Typeface style">
+          <button data-value="sans">Sans serif</button>
+          <button data-value="serif">Serif</button>
+          <button data-value="mono">Mono</button>
+        </div>
+      </div>
+    </div>
+    <div class="field">
       <span class="label" id="wsLabel">Weeks start on</span>
       <div class="stepper" id="weekStart" role="spinbutton" tabindex="0" aria-labelledby="wsLabel" aria-valuemin="0" aria-valuemax="6">
         <button type="button" tabindex="-1" data-step="-1" aria-label="Previous day"><svg width="8" height="12" viewBox="0 0 8 12" aria-hidden="true"><path d="M6.5 1.5 2 6l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <span class="stepper-value" id="weekStartValue">Sunday</span>
         <button type="button" tabindex="-1" data-step="1" aria-label="Next day"><svg width="8" height="12" viewBox="0 0 8 12" aria-hidden="true"><path d="M1.5 1.5 6 6l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
-    </div>
-    <div class="field">
-      <span class="label" id="fadeLabel">Fade future years</span>
-      <button class="switch" id="fade" role="switch" aria-checked="false" aria-labelledby="fadeLabel"></button>
     </div>
     <div class="field">
       <button class="textbtn" id="resetAll">Reset to Defaults</button>
