@@ -16,12 +16,16 @@ import android.graphics.Rect;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.format.DateFormat;
+import android.util.ArrayMap;
+import android.util.SizeF;
 import android.util.TypedValue;
 import android.view.View;
 import android.widget.RemoteViews;
 
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Locale;
+import java.util.Map;
 
 import io.github.ahordeobees.timealive.R;
 
@@ -40,6 +44,14 @@ import io.github.ahordeobees.timealive.R;
  *
  * Every half hour, and whenever a widget is placed, resized or recoloured, the whole widget is sent
  * afresh: sizes, colours and all. The once-a-minute redraw sends only what a minute changes.
+ *
+ * One widget is on trial without any of that: the Hourglass widget in its crossing-off look is drawn
+ * as text (fontDrawn, fontViews). Its rings, glass and sand are clock views in a font whose ligatures
+ * turn a clock's digits into pictures, so the home screen keeps the whole of it moving and the app is
+ * never woken for it. It is sent when it is placed, resized or its settings are saved, and with the
+ * half-hourly refresh, which carries its colours and size but nothing about the time. If that holds
+ * up on phones, the other widgets and looks follow and the minute's alarm goes. See
+ * widget_time_circle_font.xml and make-rings-font.py.
  */
 public abstract class TimeCircleWidget extends AppWidgetProvider {
     static final String PREFS = "time_circle";
@@ -66,21 +78,39 @@ public abstract class TimeCircleWidget extends AppWidgetProvider {
 
     @Override
     public void onDisabled(Context context) {
-        if (!anyPlaced(context)) WidgetClock.cancel(context);
+        if (!anyRedrawn(context)) WidgetClock.cancel(context);
     }
 
-    static boolean anyPlaced(Context context) {
+    /** Whether any placed widget still needs the clock's redraws: any that is not drawn as text. */
+    static boolean anyRedrawn(Context context) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
-        for (Class<?> kind : KINDS) if (manager.getAppWidgetIds(new ComponentName(context, kind)).length > 0) return true;
+        for (Class<?> kind : KINDS) {
+            for (int id : manager.getAppWidgetIds(new ComponentName(context, kind))) {
+                if (!fontDrawn(faceOf(manager, id), styleOf(context, id))) return true;
+            }
+        }
         return false;
     }
 
-    /** Redraws every placed widget of every kind. full: send everything, not only what a minute changes. */
-    static void updateAll(Context context, boolean full) {
+    /**
+     * The clock's redraw of every placed widget that needs one. full: send everything, not only what a
+     * minute changes. Widgets drawn as text are passed over: the home screen moves those by itself.
+     */
+    static void updateRedrawn(Context context, boolean full) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         for (Class<?> kind : KINDS) {
-            for (int id : manager.getAppWidgetIds(new ComponentName(context, kind))) update(context, manager, id, full);
+            for (int id : manager.getAppWidgetIds(new ComponentName(context, kind))) {
+                if (!fontDrawn(faceOf(manager, id), styleOf(context, id))) update(context, manager, id, full);
+            }
         }
+    }
+
+    /**
+     * Whether a widget is drawn as text and so keeps time without being redrawn. For now only the
+     * Hourglass widget in its crossing-off look, which is the font that exists (make-rings-font.py).
+     */
+    static boolean fontDrawn(int face, int style) {
+        return face == ClockRenderer.HOURGLASS && style == ClockRenderer.CROSS;
     }
 
     /** Which display a placed widget shows, from which of the three widgets it is. */
@@ -117,14 +147,17 @@ public abstract class TimeCircleWidget extends AppWidgetProvider {
 
     static void update(Context context, AppWidgetManager manager, int id, boolean full) {
         Resources res = context.getResources();
-        int face = faceOf(manager, id);
+        int face = faceOf(manager, id), style = styleOf(context, id);
+        if (fontDrawn(face, style)) {
+            if (full) updateFont(context, manager, id);      // a minute changes nothing that has to be sent
+            return;
+        }
         boolean glass = face == ClockRenderer.HOURGLASS;
         ClockRenderer.Palette p = paletteOf(context, id);
         Calendar now = Calendar.getInstance();
         int second = now.get(Calendar.SECOND);
         int size = pictureSize(context, manager.getAppWidgetOptions(id));
 
-        int style = styleOf(context, id);
         RemoteViews views = new RemoteViews(context.getPackageName(), LAYOUTS[style]);
         views.setImageViewBitmap(R.id.widget_rings,
                 ClockRenderer.draw(size, face, p, style, now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE), second));
@@ -178,6 +211,63 @@ public abstract class TimeCircleWidget extends AppWidgetProvider {
         manager.updateAppWidget(id, views);
     }
 
+    // The layers of the widget drawn as text, by the colour each is shown in
+    private static final int[] FONT_INK = {R.id.widget_font_hours_passed, R.id.widget_font_minutes_passed, R.id.widget_font_sand_fallen};
+    private static final int[] FONT_FAINT = {R.id.widget_font_hours_ahead, R.id.widget_font_minutes_ahead, R.id.widget_font_sand_ahead};
+    private static final int[] FONT_NOW = {R.id.widget_font_hour_now, R.id.widget_font_minute_now, R.id.widget_font_sand_now};
+
+    /**
+     * Sends the widget drawn as text. Nothing here says what time it is: only the colours and the size.
+     * From Android 12 the home screen is told its real sizes, upright and on its side, and is given the
+     * widget at each, so turning the phone needs nothing from the app. Before that there is one size,
+     * worked out from the rough figures the home screen reports.
+     */
+    private static void updateFont(Context context, AppWidgetManager manager, int id) {
+        Bundle options = manager.getAppWidgetOptions(id);
+        int colour = colourOf(context, id);
+        ArrayList<SizeF> sizes = Build.VERSION.SDK_INT >= 31 ? options.<SizeF>getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES) : null;
+        if (sizes == null || sizes.isEmpty()) {
+            manager.updateAppWidget(id, fontViews(context, colour, pictureSize(context, options, Integer.MAX_VALUE)));
+            return;
+        }
+        Map<SizeF, RemoteViews> bySize = new ArrayMap<>();
+        for (SizeF size : sizes) bySize.put(size, fontViews(context, colour, pictureSize(context, Math.min(size.getWidth(), size.getHeight()), Integer.MAX_VALUE)));
+        manager.updateAppWidget(id, new RemoteViews(bySize));
+    }
+
+    /**
+     * The widget drawn as text, for a picture `size` pixels across. One line of the rings font is as
+     * tall and as wide as its text size, so the text size is the picture's size. A faint box is the ink
+     * at 0.42, as an empty box is drawn everywhere else.
+     */
+    static RemoteViews fontViews(Context context, int colour, int size) {
+        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_time_circle_font);
+        ClockRenderer.Palette day = new ClockRenderer.Palette(false, colour), night = new ClockRenderer.Palette(true, colour);
+        boolean dark = (context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        ClockRenderer.Palette p = dark ? night : day;
+        int[][] layers = {FONT_INK, FONT_FAINT, FONT_NOW};
+        int[] dayColours = {day.ink, faint(day.ink), day.now}, nightColours = {night.ink, faint(night.ink), night.now}, colours = dark ? nightColours : dayColours;
+        for (int l = 0; l < layers.length; l++) {
+            for (int view : layers[l]) {
+                views.setTextViewTextSize(view, TypedValue.COMPLEX_UNIT_PX, size);
+                // From Android 12 a widget can carry its light and its dark colours, and the home screen
+                // changes between them itself. Before that it is recoloured the next time it is sent.
+                if (Build.VERSION.SDK_INT >= 31) views.setColorInt(view, "setTextColor", dayColours[l], nightColours[l]);
+                else views.setTextColor(view, colours[l]);
+            }
+        }
+        if (Build.VERSION.SDK_INT >= 31) views.setColorInt(R.id.widget_bg, "setColorFilter", day.bg, night.bg);
+        else views.setInt(R.id.widget_bg, "setColorFilter", p.bg);
+        Intent launch = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
+        if (launch != null) {
+            views.setOnClickPendingIntent(R.id.widget_root, PendingIntent.getActivity(context, 0, launch,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        }
+        return views;
+    }
+
+    private static int faint(int ink) { return (ink & 0x00FFFFFF) | (107 << 24); }
+
     private static int idOf(Context context, String pattern, String part, int k) {
         return context.getResources().getIdentifier(String.format(Locale.US, pattern, part, k), "id", context.getPackageName());
     }
@@ -219,13 +309,21 @@ public abstract class TimeCircleWidget extends AppWidgetProvider {
 
     /** The picture is drawn at the size the widget is shown at, so nothing in it is scaled afterwards. */
     private static int pictureSize(Context context, Bundle options) {
-        Resources res = context.getResources();
-        boolean upright = res.getConfiguration().orientation != Configuration.ORIENTATION_LANDSCAPE;
+        return pictureSize(context, options, 640);           // a bitmap this large is as much as a widget should be sent
+    }
+
+    private static int pictureSize(Context context, Bundle options, int most) {
+        boolean upright = context.getResources().getConfiguration().orientation != Configuration.ORIENTATION_LANDSCAPE;
         int w = options.getInt(upright ? AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH : AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH);
         int h = options.getInt(upright ? AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT : AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT);
-        int dp = Math.min(w, h);
+        return pictureSize(context, Math.min(w, h), most);
+    }
+
+    /** The picture's size in pixels for a widget whose shorter side is `dp` (150 if the home screen does not say). */
+    private static int pictureSize(Context context, float dp, int most) {
+        Resources res = context.getResources();
         if (dp <= 0) dp = 150;
         int padding = res.getDimensionPixelSize(R.dimen.widget_padding);
-        return Math.max(120, Math.min(640, Math.round(dp * res.getDisplayMetrics().density) - 2 * padding));
+        return Math.max(120, Math.min(most, Math.round(dp * res.getDisplayMetrics().density) - 2 * padding));
     }
 }

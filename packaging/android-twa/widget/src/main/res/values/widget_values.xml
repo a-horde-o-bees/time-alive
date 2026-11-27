@@ -29,4 +29,17 @@
     <dimen name="widget_padding">8dp</dimen>
     <dimen name="widget_corner">24dp</dimen>
     <style name="WidgetConfig" parent="@android:style/Theme.DeviceDefault.Light.Dialog.MinWidth" />
+    <!-- One layer of the font-drawn widget (layout/widget_time_circle_font.xml). The size here only stands
+         until TimeCircleWidget sets the real one. -->
+    <style name="WidgetRings">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_gravity">center</item>
+        <item name="android:fontFamily">@font/widget_rings</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textSize">120dp</item>
+        <item name="android:textColor">@color/widget_ink</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
 </resources>

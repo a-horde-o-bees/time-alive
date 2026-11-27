@@ -99,9 +99,17 @@ public class TimeCircleConfigActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        // Only offered where Android asks for it and it has not been granted yet
+        exactRow();
+    }
+
+    /**
+     * The request to keep exact time. Only offered where Android asks for it and it has not been granted
+     * yet, and not for a widget drawn as text, which is never redrawn on the minute and needs nothing.
+     */
+    private void exactRow() {
         AlarmManager alarms = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
-        boolean ask = Build.VERSION.SDK_INT >= 31 && alarms != null && !alarms.canScheduleExactAlarms();
+        boolean ask = Build.VERSION.SDK_INT >= 31 && alarms != null && !alarms.canScheduleExactAlarms()
+                && !TimeCircleWidget.fontDrawn(face, style);
         View row = findViewById(R.id.config_exact);
         if (row != null) row.setVisibility(ask ? View.VISIBLE : View.GONE);
     }
@@ -112,6 +120,7 @@ public class TimeCircleConfigActivity extends Activity {
                 == android.content.res.Configuration.UI_MODE_NIGHT_YES;
         ClockRenderer.Palette p = new ClockRenderer.Palette(dark, colour);
         ((ImageView) findViewById(R.id.config_preview)).setImageBitmap(picture(this, 480, face, p, style));
+        exactRow();                                           // the look decides whether the widget is redrawn at all
         float dp = getResources().getDisplayMetrics().density;
         for (int i = 0; i < blocks.length; i++) {
             GradientDrawable ring = new GradientDrawable();
