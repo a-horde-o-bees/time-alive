@@ -591,16 +591,23 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const perRow = Math.max(1, Math.floor(R.w / p));
     const ox = R.x + (R.w - perRow * p) / 2;
     const above = lv.cur, below = lv.n - lv.cur - 1;
-    // hundreds already lived come first, on rows of their own, each two cells square
-    const bigRow = Math.max(1, Math.floor(perRow / 2)), rBig = lv.big ? Math.ceil(lv.big / bigRow) * 2 : 0;
-    const rA = rBig + Math.ceil(above / perRow), rB = Math.ceil(below / perRow);
+    // Hundreds already lived come first, each two cells square. Here they share their rows with the
+    // years: the years run on beside the last of them, along both of its rows, and then across full rows.
+    const big = lv.big || 0, bigRow = Math.max(1, Math.floor(perRow / 2));
+    const r0 = Math.floor(big / bigRow) * 2, c0 = big % bigRow * 2, free = perRow - c0;    // where the years start, and the room on those two rows
+    const slot = j => !c0 ? [r0 + Math.floor(j / perRow), j % perRow]
+      : j < 2 * free ? [r0 + Math.floor(j / free), c0 + j % free]
+      : [r0 + 2 + Math.floor((j - 2 * free) / perRow), (j - 2 * free) % perRow];
+    const rA = Math.max(r0 + (c0 ? 2 : 0), above ? slot(above - 1)[0] + 1 : 0), rB = Math.ceil(below / perRow);
     const g = Math.max(8, p * 1.1);
     const F = { x: R.x, y: R.y + rA * p + (rA ? g : 0), w: R.w, h: 0 };
     F.h = Math.max(24, R.y + R.h - (rB * p + (rB ? g : 0)) - F.y);
     const cells = new Array(lv.n);
-    for (let i = 0; i < lv.cur; i++)
-      cells[i] = { x: ox + (i % perRow + 0.5) * p, y: R.y + (rBig + Math.floor(i / perRow) + 0.5) * p, s: p * 0.78 };
-    const bigs = bigCells(lv.big, bigRow, ox, R.y, p);
+    for (let i = 0; i < lv.cur; i++) {
+      const [r, c] = slot(i);
+      cells[i] = { x: ox + (c + 0.5) * p, y: R.y + (r + 0.5) * p, s: p * 0.78 };
+    }
+    const bigs = bigCells(big, bigRow, ox, R.y, p);
     for (let i = lv.cur + 1; i < lv.n; i++) {
       const j = i - lv.cur - 1;
       cells[i] = { x: ox + (j % perRow + 0.5) * p, y: F.y + F.h + g + (Math.floor(j / perRow) + 0.5) * p, s: p * 0.78 };

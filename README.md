@@ -8,7 +8,7 @@ See the time you've been alive, from years down to the current second.
 
 Each larger unit becomes a frame around the next smaller one. Earlier time flows above each frame and later time below.
 
-- **Years:** a box for each year of your life, running from one birthday to the next, so the boxes passed equal your age. The grid is always a hundred years. Past a hundred, each whole hundred already lived is folded into one large block marked 100, two boxes square, on rows of its own above the grid, and the grid shows the hundred years being lived now.
+- **Years:** a box for each year of your life, running from one birthday to the next, so the boxes passed equal your age. The grid is always a hundred years. Past a hundred, each whole hundred already lived is folded into one large block marked 100, two boxes square, on rows of its own above the grid, and the grid shows the hundred years being lived now. When another unit is shown and the years shrink to a strip, the blocks share their rows with the year boxes, which run on beside them.
 - **Days:** the calendar year you are in, January to December, each month a small calendar with its weeks under their own weekdays, so you see how much of the year has gone and how much is left.
 - **Hours, Minutes and Seconds:** today as rings, one inside the next. The 24 hours run around the outside with midnight at the top, this hour's 60 minutes sit inside them, and this minute's seconds are 60 squares of sand in an hourglass that turns over every minute. The hourglass outline is itself the Seconds frame. All three stay on screen and stay the same size; moving between the Hours, Minutes and Seconds tabs changes the number at the top and which frame is drawn in the full line.
 
