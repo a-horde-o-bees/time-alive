@@ -28,7 +28,7 @@ function box(x, y, s, rot, kind, f) {
     const g = kind === 0 ? f : 1, q = s / 4, p1 = Math.min(1, g * 2), p2 = Math.max(0, g * 2 - 1);
     ctx.lineCap = 'round'; ctx.lineWidth = s * 0.2125;
     ctx.beginPath(); ctx.moveTo(-q, -q); ctx.lineTo(-q + 2 * q * p1, -q + 2 * q * p1);
-    if (p2 > 0) { ctx.moveTo(q, -q); ctx.lineTo(q - 2 * q * p2, -q + 2 * q * p2); }
+    if (p2 > 0) { ctx.moveTo(-q, q); ctx.lineTo(-q + 2 * q * p2, q - 2 * q * p2); }
     ctx.stroke();
   }
   ctx.restore();

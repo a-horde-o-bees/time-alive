@@ -22,7 +22,7 @@ Swipe left or right, use the unit slider, or press the arrow keys to move betwee
 
 Settings are in the ⋯ menu, in this order: birthday, appearance (Auto, Light or Dark), motion (Full or Reduced), colour (the now colour, one of eight), typeface, shapes, the unit slider, the time display (Hourglass, Analog or Digital, with a 12 or 24-hour choice when Digital is picked), the day weeks start on, fade future years, and Reset to Defaults. An About section at the bottom links to the privacy policy. Reset to Defaults returns every setting to a fresh install's, which means appearance and motion go back to following the device; the birthday is kept.
 
-Shapes has three choices, and applies everywhere including the rings and the sand: crossing off, the default (every box is empty, and an X is drawn across each as it passes), draining (time passed is empty, time ahead is full) and filling (the reverse). The home-screen widgets have the same three, set per widget. The settings show each choice as three boxes, passed, now and ahead, with the middle one running through a whole unit every second.
+Shapes has three choices, and applies everywhere including the rings and the sand: crossing off, the default (every box is empty, and an X is drawn across each as it passes, both strokes in the direction time moves), draining (time passed is empty, time ahead is full) and filling (the reverse). The home-screen widgets have the same three, set per widget. The settings show each choice as three boxes, passed, now and ahead, with the middle one running through a whole unit every second.
 
 ## Design notes
 

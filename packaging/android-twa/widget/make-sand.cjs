@@ -24,10 +24,11 @@ const top = (r, c) => [C + c * cs, C - (neck / 2 + (r + 0.5) * cs)], bottom = (r
 // a rounded square centred on (x, y), w across
 const square = ([x, y], w, r) => `M${n(x - w / 2 + r)},${n(y - w / 2)}h${n(w - 2 * r)}a${n(r)},${n(r)} 0 0 1 ${n(r)},${n(r)}v${n(w - 2 * r)}a${n(r)},${n(r)} 0 0 1 ${n(-r)},${n(r)}h${n(2 * r - w)}a${n(r)},${n(r)} 0 0 1 ${n(-r)},${n(-r)}v${n(2 * r - w)}a${n(r)},${n(r)} 0 0 1 ${n(r)},${n(-r)}z`;
 const full = p => square(p, s + line, corner + line / 2), hollow = p => square(p, s, corner);
-// The X drawn across a box as it passes (drawX in the app): one stroke, then the other. f is how much is drawn.
+// The X drawn across a box as it passes (drawX in the app): one stroke, then the other, both from the
+// side time comes from. f is how much is drawn.
 const cross = ([x, y], w, f = 1) => {
   const q = w / 4, p1 = Math.min(1, f * 2), p2 = Math.max(0, f * 2 - 1);
-  return `M${n(x - q)},${n(y - q)}L${n(x - q + 2 * q * p1)},${n(y - q + 2 * q * p1)}` + (p2 > 0 ? `M${n(x + q)},${n(y - q)}L${n(x + q - 2 * q * p2)},${n(y - q + 2 * q * p2)}` : '');
+  return `M${n(x - q)},${n(y - q)}L${n(x - q + 2 * q * p1)},${n(y - q + 2 * q * p1)}` + (p2 > 0 ? `M${n(x - q)},${n(y + q)}L${n(x - q + 2 * q * p2)},${n(y + q - 2 * q * p2)}` : '');
 };
 const CROSS_LINE = 0.2125;                                // the X's thickness as a share of its box
 const STYLES = ['cross', 'draining', 'filling'];          // ClockRenderer.STYLES, in the same order

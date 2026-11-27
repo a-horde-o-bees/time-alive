@@ -461,12 +461,13 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   const toPath = pts => { const p = new Path2D(); p.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) p.lineTo(pts[i][0], pts[i][1]); p.closePath(); return p; };
   const PATHS = { box: toPath(UNIT.box), cross: toPath(UNIT.cross) };
   const BOUNDS = { box: [0.1, 0.9], cross: [0.1, 0.9] };
-  // Cross-off mark: first stroke, then second stroke, as the unit passes
+  // Cross-off mark: first stroke, then second stroke, as the unit passes. Both are drawn from the
+  // side time comes from toward the side it is going, the way a box fills or drains.
   function drawX(x, y, w, h, f) {
     const a = 0.3, b = 0.7, p1 = Math.min(1, f * 2), p2 = Math.max(0, f * 2 - 1);
     ctx.beginPath();
     ctx.moveTo(x + a * w, y + a * h); ctx.lineTo(x + (a + (b - a) * p1) * w, y + (a + (b - a) * p1) * h);
-    if (p2 > 0) { ctx.moveTo(x + b * w, y + a * h); ctx.lineTo(x + (b - (b - a) * p2) * w, y + (a + (b - a) * p2) * h); }
+    if (p2 > 0) { ctx.moveTo(x + a * w, y + b * h); ctx.lineTo(x + (a + (b - a) * p2) * w, y + (b - (b - a) * p2) * h); }
     ctx.stroke();
   }
   const shapeFor = () => look() === 'cross' ? 'cross' : 'box';
