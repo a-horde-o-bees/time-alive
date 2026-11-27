@@ -78,10 +78,34 @@ The layout follows the screen: a single column on phones, a wider column on tabl
 | `public/icons/` | App icons, including a maskable one for Android |
 | `src/worker.js` | Serves `/.well-known/assetlinks.json` for the Play app; everything else is plain files |
 | `wrangler.toml` | Cloudflare Worker config |
-| `packaging/android-twa/` | Google Play packaging and the planned home-screen widget |
-| `.github/workflows/android-release.yml` | Builds, signs and uploads the Android package to Google Play when the wrapper changes |
+| `packaging/android-twa/` | Google Play packaging and the home-screen widgets |
+| `.github/workflows/android-release.yml` | Builds, signs and uploads the Android package to Play's internal testing track when the wrapper changes |
 | `.github/workflows/play-listing.yml` | Sends the store listing's text and images to Google Play when they change |
 | `packaging/store/` | The store listing: its text, screenshots and feature graphic, and the script that makes the images |
+
+## How a change reaches people
+
+Work happens on a branch. Nothing reaches anyone until it is pushed to `main`, and one push to `main` is the whole release: each part of the project has its own route out, and the push starts whichever routes its files belong to.
+
+| What changed | What runs | Where it ends up |
+|---|---|---|
+| The app itself (`public/`, the Worker) | Cloudflare builds and deploys the site | The live site, within a minute. The installed Android app is a shell round the site, so it picks the change up by itself, usually on its second opening, since the first still shows the saved copy |
+| The store listing (`packaging/store/text/`, the screenshots, the banner, the icon) | `.github/workflows/play-listing.yml` | The app's page on Google Play |
+| The Android package (`packaging/android-twa/`, READMEs aside): widgets, launcher icon, splash colours, name | `.github/workflows/android-release.yml` checks the version is new, builds the bundle, signs it and uploads it | Play's internal testing track |
+
+**Whatever is on `main` is the version people should have.** A change to the Android package therefore goes to `main` with its version already raised, in the same push. If it does not, the release workflow fails and says so, instead of quietly leaving phones on the old package. A change to the app alone needs no version and no upload.
+
+**The pipeline stops at internal testing. Moving a build further is done by hand in Play Console**, so each one can be tried on a phone first. The same bundle moves up; it is never rebuilt on the way.
+
+1. **Internal testing.** Automatic, no review, on testers' phones within minutes.
+2. **Closed testing.** Promoted by hand (Internal testing → Promote release). Google reviews each release. On a personal developer account opened after November 2023 this is also the gate to production: 12 testers must have been opted in continuously for 14 days before production access can be applied for. New releases do not restart that count; a tester leaving does.
+3. **Production.** Open once Google has granted production access, which is applied for once. Promoted by hand, and reviewed like any app update.
+
+**Before a merge**, the app is tested in a browser and the widgets in a simulated Android (Robolectric), which builds them from their real layouts. Neither is a phone, so what was checked that way is said, and the phone is the last check.
+
+**After a merge**, the live site is checked for the change and the workflows for a green finish.
+
+The secrets the workflows need, the Play permissions, the signing key and what each workflow does step by step are in [`packaging/android-twa/README.md`](packaging/android-twa/README.md); what is in the store listing is in [`packaging/store/listing.md`](packaging/store/listing.md).
 
 ## Hosting
 

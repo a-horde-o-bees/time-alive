@@ -29,6 +29,8 @@ For every later upload, raise `appVersionCode` by one in `twa-manifest.json` (Pl
 
 ## Publishing from GitHub
 
+The outline of the whole route, from a push to a phone, is in the top-level README under "How a change reaches people". This section is the detail of the Android part.
+
 Web changes never need this: a push to `main` reaches the installed app through Cloudflare. A new upload to Play is only needed when the Android wrapper itself changes, which means the name, icon, colours or splash screen, the home-screen widget, or the yearly rise in the Android version Play requires apps to target.
 
 `.github/workflows/android-release.yml` does those uploads. It runs on a push to `main` that touches this folder (README changes aside), or by hand from the repo's Actions tab, where the track can be chosen. Each run:
