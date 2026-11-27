@@ -47,30 +47,6 @@ pts.forEach((b, i) => {
 });
 glass += 'z';
 
-// The Hourglass widget's crossing-off look is drawn by a font instead of these pictures, and the font
-// is built from the same sand: make-rings-font.py runs this file with --geometry and reads the numbers.
-if (process.argv.includes('--geometry')) {
-  const outline = [];                                     // the glass as a closed run of points, each bend sampled along its arc
-  pts.forEach((b, i) => {
-    const a = pts[(i + 9) % 10], e = pts[(i + 1) % 10];
-    let ux = a[0] - b[0], uy = a[1] - b[1], vx = e[0] - b[0], vy = e[1] - b[1];
-    const lu = Math.hypot(ux, uy), lv = Math.hypot(vx, vy); ux /= lu; uy /= lu; vx /= lv; vy /= lv;
-    const phi = Math.acos(ux * vx + uy * vy), t = Math.min(bend / Math.tan(phi / 2), lu / 2, lv / 2), r = t * Math.tan(phi / 2);
-    const bx = ux + vx, by = uy + vy, bl = Math.hypot(bx, by), dist = r / Math.sin(phi / 2), cx = b[0] + bx / bl * dist, cy = b[1] + by / bl * dist;
-    const a0 = Math.atan2(b[1] + uy * t - cy, b[0] + ux * t - cx);
-    let da = Math.atan2(b[1] + vy * t - cy, b[0] + vx * t - cx) - a0;
-    while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
-    for (let k = 0; k <= 6; k++) outline.push([C + cx + r * Math.cos(a0 + da * k / 6), C + cy + r * Math.sin(a0 + da * k / 6)]);
-  });
-  const seconds = SAND.seconds.map((sec, k) => ({
-    above: sec.start.filter(q => q.id !== sec.dropId).map(q => top(q.r, q.c)),
-    fallen: SAND.drops.slice(0, k).map(d => bottom(...d.rest)),
-    now: bottom(...SAND.drops[k].rest),
-  }));
-  process.stdout.write(JSON.stringify({ s, corner, line, glass: outline, glassWidth: 1000 / 320 * 1.25, seconds }));
-  return;                                                 // not process.exit, which can cut a long answer short
-}
-
 fs.mkdirSync(path.join(res, 'drawable'), { recursive: true });
 for (const f of fs.readdirSync(path.join(res, 'drawable'))) if (/^widget_(sand|minute)_/.test(f)) fs.unlinkSync(path.join(res, 'drawable', f));
 for (let k = 0; k < 60; k++) {

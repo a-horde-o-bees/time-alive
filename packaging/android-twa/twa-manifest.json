@@ -21,8 +21,8 @@
     "path": "./android.keystore",
     "alias": "android"
   },
-  "appVersion": "1.6.0",
-  "appVersionCode": 9,
+  "appVersion": "1.6.1",
+  "appVersionCode": 10,
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
   "webManifestUrl": "https://time-alive.a-horde-o-bees.workers.dev/manifest.webmanifest",
@@ -35,5 +35,5 @@
   "isChromeOSOnly": false,
   "isMetaQuest": false,
   "fullScopeUrl": "https://time-alive.a-horde-o-bees.workers.dev/",
-  "minSdkVersion": 26
+  "minSdkVersion": 24
 }
