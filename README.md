@@ -62,6 +62,12 @@ Three layouts that tried to keep the Days page tied to the year of life were bui
 
 **One corner radius.** The Years and Days frames and the unit slider share a small corner radius (8 px, a little less on the slider's inner pill). The hourglass takes its bends from its sand instead, as above.
 
+## Planned
+
+Things decided on but not built yet.
+
+- **A tip jar.** A "Support the developer" row in the settings, offering a few fixed amounts paid through Google Play's own billing. It unlocks nothing: every feature stays free, and there are no extras for people who pay. There will be no links to donation pages outside Play either, since Play has made apps remove them. It waits until the app has production access, because it changes what the store listing declares (in-app purchases become "yes") and needs a payments profile in Play Console.
+
 ## How it's built
 
 A static app with no build step. Settings are saved in the browser's local storage, so nothing about you leaves your device. The app makes no requests to any other site.

@@ -42,6 +42,6 @@ Tablet screenshots are optional. The app has a tablet layout, so they can be add
 - The birthday is stored only on the device and is never transmitted, so it does not count as collected.
 - No data is shared with third parties. The app makes no requests to any other site.
 
-## Still to decide
+## Decided for later
 
-- Whether to accept donations. A link from inside a Play app to an outside donation page may fall foul of Play's payments policy, so check that policy before adding one.
+- **Money:** a tip jar through Google Play's billing, unlocking nothing; no outside donation links and no paid extras. See "Planned" in the top-level README. When it is built, In-app purchases above becomes Yes.
