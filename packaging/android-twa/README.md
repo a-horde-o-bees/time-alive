@@ -149,9 +149,9 @@ Everything below was found the hard way on Time Alive. Each is either handled by
 
 The package carries three widgets, each the **time circle**: today's 24 hours and this hour's 60 minutes as rings. They differ in what sits in the middle, and are named for it in the widget picker, each with its own preview: **Hourglass**, **Analog clock** and **Digital clock**. They need no birthday, because they only show today. Each is two cells by two at the least and can be stretched.
 
-Placing one opens a short screen for its two colours, a main colour and a now colour, with a picture of the result; the same screen comes back from the widget's edit button. It is the app's picker again: two colour blocks, the one being edited ringed, and beneath them a square for strength and brightness and a bar for hue, with a small ↺ that returns to the defaults, black and green. The colours follow the app's rule: the main colour supplies hue and strength only, and background, boxes and text keep their designed lightness. Each placed widget has its own colours.
+Placing one opens a short screen for its now colour, with a picture of the result; the same screen comes back from the widget's edit button. It offers the app's eight colours in the same order, the chosen one ringed, and like the app each has a light and a dark version that follows the phone's appearance. Each placed widget has its own colour. A widget placed when colours were picked freely is given the nearest of the eight.
 
-Widgets are native code, and a Trusted Web Activity has no bridge from the web app, so they are plain Java with no libraries. They cannot read anything the web app has saved (that lives in Chrome's storage), which is why their colours are set separately. They use Roboto and follow the phone's light or dark setting.
+Widgets are native code, and a Trusted Web Activity has no bridge from the web app, so they are plain Java with no libraries. They cannot read anything the web app has saved (that lives in Chrome's storage), which is why their colour is set separately. They use Roboto and follow the phone's light or dark setting.
 
 There was first a single widget with a chooser for the display. It was split so the three can be told apart in the picker before placing anything.
 
@@ -176,10 +176,9 @@ Both copies are committed. The release workflow refuses to build if they differ.
 | `src/main/java/.../widget/HourglassWidget.java` and its two siblings | The three widgets; each only names its display |
 | `src/main/java/.../widget/WidgetClock.java` | Asks to be woken each minute, and redraws when the clock changes |
 | `src/main/java/.../widget/TimeCircleConfigActivity.java` | The colour screen shown when a widget is placed |
-| `src/main/java/.../widget/ColourPad.java` | The picker's square and its hue bar, one view that is either by its shape |
 | `make-sand.cjs` | Writes the sixty sand pictures and the widget layout from the web app's own sand; rerun it if the app's hourglass changes |
 | `apply.sh` | Copies the widget into `app/` |
 
 The digital time's typeface is the app's default, Roboto, cut down to plain Latin at medium weight (`res/font/widget_digits.ttf`), so it looks the same on phones whose own system font is something else.
 
-**Checking it without a phone.** The drawing code can be run on a computer with Robolectric's native graphics, which is how the rings were checked before the first upload. The colour screen can be opened the same way (`Robolectric.buildActivity`), touched, and drawn to a picture, which is how its picker was checked. How the home screen treats the widget (the one-a-second pictures, the redraw timing, resizing) can only be seen on a phone.
+**Checking it without a phone.** The drawing code can be run on a computer with Robolectric's native graphics, which is how the rings were checked before the first upload. The colour screen can be opened the same way (`Robolectric.buildActivity`), touched, and drawn to a picture, which is how it was checked. How the home screen treats the widget (the one-a-second pictures, the redraw timing, resizing) can only be seen on a phone.

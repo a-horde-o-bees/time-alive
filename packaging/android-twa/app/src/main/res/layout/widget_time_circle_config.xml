@@ -1,40 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The same colour screen as the app's settings: two blocks, the one being edited ringed, and beneath
-     them a square for strength and brightness and a bar for hue. Each of those two is drawn 12dp inside
-     its view (ColourPad.INSET_DP) so its knob is never cut off, which is why they are pulled out by 12dp here,
-     into the padding, and why the padding does not clip. -->
+<!-- A picture of the widget, and beneath it the app's eight now colours in a row, which
+     TimeCircleConfigActivity fills in. The chosen one is ringed. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="wrap_content">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="vertical" android:padding="20dp" android:clipToPadding="false">
+        android:orientation="vertical" android:padding="20dp">
         <ImageView android:id="@+id/config_preview" android:layout_width="150dp" android:layout_height="150dp"
             android:layout_gravity="center_horizontal" android:contentDescription="@string/widget_config_preview" />
-        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center_horizontal"
-            android:layout_marginTop="16dp" android:gravity="center_vertical" android:orientation="horizontal">
-            <View android:id="@+id/config_main" android:layout_width="70dp" android:layout_height="52dp"
-                android:contentDescription="@string/widget_config_main" />
-            <View android:id="@+id/config_now" android:layout_width="70dp" android:layout_height="52dp" android:layout_marginStart="8dp"
-                android:contentDescription="@string/widget_config_now" />
-            <TextView android:id="@+id/config_reset" android:layout_width="40dp" android:layout_height="40dp" android:layout_marginStart="10dp"
-                android:gravity="center" android:text="\u21BA" android:textSize="26sp"
-                android:contentDescription="@string/widget_config_reset" />
-        </LinearLayout>
-        <view class="io.github.ahordeobees.timealive.widget.ColourPad" android:id="@+id/config_square"
-            android:layout_width="match_parent" android:layout_height="194dp" android:layout_marginTop="4dp"
-            android:layout_marginStart="-12dp" android:layout_marginEnd="-12dp"
-            android:contentDescription="@string/widget_config_square" />
-        <view class="io.github.ahordeobees.timealive.widget.ColourPad" android:id="@+id/config_hue"
-            android:layout_width="match_parent" android:layout_height="50dp" android:layout_marginTop="-10dp"
-            android:layout_marginStart="-12dp" android:layout_marginEnd="-12dp"
-            android:contentDescription="@string/widget_config_hue" />
+        <LinearLayout android:id="@+id/config_colours" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:orientation="horizontal" android:contentDescription="@string/widget_config_colour" />
         <LinearLayout android:id="@+id/config_exact" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="vertical" android:layout_marginTop="4dp" android:paddingBottom="12dp" android:visibility="gone">
+            android:orientation="vertical" android:layout_marginTop="16dp" android:visibility="gone">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:text="@string/widget_config_exact" android:textAppearance="?android:attr/textAppearanceSmall" />
             <Button android:id="@+id/config_allow" android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_marginTop="4dp" android:text="@string/widget_config_allow" />
         </LinearLayout>
         <Button android:id="@+id/config_done" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="4dp" android:text="@string/widget_config_done" />
+            android:layout_marginTop="16dp" android:text="@string/widget_config_done" />
     </LinearLayout>
 </ScrollView>

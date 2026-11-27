@@ -27,33 +27,31 @@ final class ClockRenderer {
     static final float GLASS_ROOM = 0.585f;         // the hourglass's share of the circle's radius, as in the app
 
     /**
-     * The widget's colours, worked out as the app works out its own (applyTheme in public/index.html).
-     * With nothing picked they are the app's defaults, black and green. A picked main colour supplies hue and strength
-     * only: background, boxes and text each keep their designed lightness, so they stay readable
-     * whatever is picked. A picked now colour is used as it is, kept within a band of lightness so it
-     * shows against the background. A widget cannot read colours picked in the app; these are its own.
+     * The colours a widget is drawn in. Everything is grey but the now colour, which is one of eight,
+     * in spectrum order. Each has a version for light and one for dark: the most vivid colour of its hue
+     * at a brightness that stands out from that background. The table is the app's (COLOURS in
+     * public/index.html); keep the two the same.
      */
     static final class Palette {
-        // lightness and chroma of each role, light then dark, in OKLCH
-        private static final double[][] BG = {{0.952, 0.008}, {0.206, 0.042}}, INK = {{0.285, 0.066}, {0.933, 0.018}},
-                MUTED = {{0.523, 0.055}, {0.7, 0.056}}, NOW_BAND = {{0.35, 0.72}, {0.55, 0.9}};
-        static final int DEFAULT = -1, DEFAULT_MAIN = 0x000000, DEFAULT_NOW = 0x00FF00;   // black gives greys; DEFAULT cannot be 0, which is black
+        static final int[] LIGHT = {0xFA001C, 0xDC6700, 0xBB9700, 0x009C00, 0x0095A1, 0x0072F6, 0x8A38FF, 0xF50088};
+        static final int[] DARK = {0xFF413C, 0xFF7800, 0xFECF00, 0x00FF00, 0x00E5F7, 0x4390FF, 0xA37AFF, 0xFF4298};
+        private static final double[] HUE = {27, 50, 92, 142.5, 205, 258, 295, 358};   // OKLCH hues, only for nearest()
+        static final int COUNT = 8, GREEN = 3;       // green is the default
         final int bg, ink, muted, now;
 
-        /** base and accent are colours as 0xRRGGBB, or DEFAULT for the app's own defaults, black and green. */
-        Palette(boolean dark, int base, int accent) {
-            int m = dark ? 1 : 0;
-            double[] c = toOklch(base < 0 ? DEFAULT_MAIN : base);
-            double strength = Math.min(2.5, c[1] / INK[0][1]);
-            bg = fromOklch(BG[m][0], BG[m][1] * strength, c[2]);
-            ink = fromOklch(INK[m][0], INK[m][1] * strength, c[2]);
-            muted = fromOklch(MUTED[m][0], MUTED[m][1] * strength, c[2]);
-            double[] n = toOklch(accent < 0 ? DEFAULT_NOW : accent);
-            now = fromOklch(Math.max(NOW_BAND[m][0], Math.min(NOW_BAND[m][1], n[0])), n[1], n[2]);
+        /** colour is a place in the table, 0 (red) to 7 (pink). */
+        Palette(boolean dark, int colour) {
+            bg = dark ? 0xFF171717 : 0xFFEFEFEF;
+            ink = dark ? 0xFFE9E9E9 : 0xFF2A2A2A;
+            muted = dark ? 0xFF9E9E9E : 0xFF6A6A6A;
+            now = 0xFF000000 | (dark ? DARK : LIGHT)[colour >= 0 && colour < COUNT ? colour : GREEN];
         }
 
-        /** An sRGB colour as OKLCH lightness, chroma and hue in degrees. */
-        static double[] toOklch(int rgb) {
+        /**
+         * The colour in the table nearest in hue to an sRGB colour, 0xRRGGBB. For widgets placed when the
+         * now colour was picked freely. A grey gives the default.
+         */
+        static int nearest(int rgb) {
             double[] v = new double[3];
             for (int i = 0; i < 3; i++) {
                 double x = ((rgb >> (16 - 8 * i)) & 0xFF) / 255.0;
@@ -63,32 +61,15 @@ final class ClockRenderer {
             double m = Math.cbrt(0.2119034982 * v[0] + 0.6806995451 * v[1] + 0.1073969566 * v[2]);
             double q = Math.cbrt(0.0883024619 * v[0] + 0.2817188376 * v[1] + 0.6299787005 * v[2]);
             double a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * q, b = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * q;
-            return new double[]{0.2104542553 * l + 0.793617785 * m - 0.0040720468 * q, Math.hypot(a, b),
-                    (Math.toDegrees(Math.atan2(b, a)) + 360) % 360};
-        }
-
-        /** OKLCH to an opaque sRGB colour, easing the chroma down until the colour can be shown. */
-        static int fromOklch(double L, double chroma, double hue) {
-            double h = Math.toRadians(hue), c = chroma;
-            double[] v = linear(L, c, h);
-            for (int i = 0; i < 24 && !(inRange(v[0]) && inRange(v[1]) && inRange(v[2])); i++) { c *= 0.92; v = linear(L, c, h); }
-            int out = 0xFF;
-            for (double x : v) {
-                x = Math.max(0, Math.min(1, x));
-                x = x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055;
-                out = (out << 8) | (int) Math.round(x * 255);
+            if (Math.hypot(a, b) < 0.04) return GREEN;
+            double hue = (Math.toDegrees(Math.atan2(b, a)) + 360) % 360, least = 999;
+            int best = GREEN;
+            for (int i = 0; i < COUNT; i++) {
+                double away = Math.abs(HUE[i] - hue);
+                away = Math.min(away, 360 - away);
+                if (away < least) { least = away; best = i; }
             }
-            return out;
-        }
-
-        private static boolean inRange(double x) { return x >= -0.001 && x <= 1.001; }
-
-        private static double[] linear(double L, double c, double h) {
-            double a = c * Math.cos(h), b = c * Math.sin(h);
-            double l = Math.pow(L + 0.3963377774 * a + 0.2158037573 * b, 3), m = Math.pow(L - 0.1055613458 * a - 0.0638541728 * b, 3),
-                    q = Math.pow(L - 0.0894841775 * a - 1.291485548 * b, 3);
-            return new double[]{4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * q,
-                    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * q, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * q};
+            return best;
         }
     }
 

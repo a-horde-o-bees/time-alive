@@ -60,7 +60,7 @@ public abstract class TimeCircleWidget extends AppWidgetProvider {
     @Override
     public void onDeleted(Context context, int[] ids) {
         SharedPreferences.Editor e = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit();
-        for (int id : ids) e.remove("base_" + id).remove("now_" + id);
+        for (int id : ids) e.remove("colour_" + id).remove("base_" + id).remove("now_" + id);
         e.apply();
     }
 
@@ -92,11 +92,18 @@ public abstract class TimeCircleWidget extends AppWidgetProvider {
         return ClockRenderer.DIGITAL;
     }
 
-    static ClockRenderer.Palette paletteOf(Context context, int id) {
+    /** A widget's now colour, as a place in ClockRenderer.Palette's table. */
+    static int colourOf(Context context, int id) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        if (prefs.contains("colour_" + id)) return prefs.getInt("colour_" + id, ClockRenderer.Palette.GREEN);
+        int old = prefs.getInt("now_" + id, -1);          // picked freely, before there were eight to choose from
+        return old < 0 ? ClockRenderer.Palette.GREEN : ClockRenderer.Palette.nearest(old);
+    }
+
+    static ClockRenderer.Palette paletteOf(Context context, int id) {
         Configuration config = context.getResources().getConfiguration();
         boolean dark = (config.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        return new ClockRenderer.Palette(dark, prefs.getInt("base_" + id, ClockRenderer.Palette.DEFAULT), prefs.getInt("now_" + id, ClockRenderer.Palette.DEFAULT));
+        return new ClockRenderer.Palette(dark, colourOf(context, id));
     }
 
     static void update(Context context, AppWidgetManager manager, int id, boolean full) {
