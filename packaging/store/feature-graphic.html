@@ -16,7 +16,7 @@ canvas{position:absolute;right:-120px;top:-90px;width:680px;height:680px}
 <script>
 // A still of the app's clock at 6:41:20 pm: 24 hours around, 60 minutes within, the seconds as sand.
 const ctx = document.getElementById('cv').getContext('2d'); ctx.scale(2, 2);
-const INK = '#E9E9E9', LINE = '#3E3E3E', NOW = '#00FF00', TAU = Math.PI * 2, cx = 340, cy = 340, D = 300;
+const INK = '#E9E9E9', LINE = '#3E3E3E', NOW = '#FF413C', TAU = Math.PI * 2, cx = 340, cy = 340, D = 300;
 function box(x, y, s, rot, kind, f) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
   const col = kind === 0 ? NOW : INK; ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = Math.max(1, s * 0.075); ctx.lineJoin = 'round';

@@ -95,9 +95,9 @@ public abstract class TimeCircleWidget extends AppWidgetProvider {
     /** A widget's now colour, as a place in ClockRenderer.Palette's table. */
     static int colourOf(Context context, int id) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        if (prefs.contains("colour_" + id)) return prefs.getInt("colour_" + id, ClockRenderer.Palette.GREEN);
+        if (prefs.contains("colour_" + id)) return prefs.getInt("colour_" + id, ClockRenderer.Palette.DEFAULT);
         int old = prefs.getInt("now_" + id, -1);          // picked freely, before there were eight to choose from
-        return old < 0 ? ClockRenderer.Palette.GREEN : ClockRenderer.Palette.nearest(old);
+        return old < 0 ? ClockRenderer.Palette.DEFAULT : ClockRenderer.Palette.nearest(old);
     }
 
     /** A widget's box style, one of ClockRenderer.CROSS, DRAINING and FILLING. Crossing off is the default, as in the app. */

@@ -41,7 +41,7 @@ final class ClockRenderer {
         static final int[] LIGHT = {0xFA001C, 0xDC6700, 0xBB9700, 0x009C00, 0x0095A1, 0x0072F6, 0x8A38FF, 0xF50088};
         static final int[] DARK = {0xFF413C, 0xFF7800, 0xFECF00, 0x00FF00, 0x00E5F7, 0x4390FF, 0xA37AFF, 0xFF4298};
         private static final double[] HUE = {27, 50, 92, 142.5, 205, 258, 295, 358};   // OKLCH hues, only for nearest()
-        static final int COUNT = 8, GREEN = 3;       // green is the default
+        static final int COUNT = 8, DEFAULT = 0;     // red is the default, as in the app
         final int bg, ink, muted, now;
 
         /** colour is a place in the table, 0 (red) to 7 (pink). */
@@ -49,7 +49,7 @@ final class ClockRenderer {
             bg = dark ? 0xFF171717 : 0xFFEFEFEF;
             ink = dark ? 0xFFE9E9E9 : 0xFF2A2A2A;
             muted = dark ? 0xFF9E9E9E : 0xFF6A6A6A;
-            now = 0xFF000000 | (dark ? DARK : LIGHT)[colour >= 0 && colour < COUNT ? colour : GREEN];
+            now = 0xFF000000 | (dark ? DARK : LIGHT)[colour >= 0 && colour < COUNT ? colour : DEFAULT];
         }
 
         /**
@@ -66,9 +66,9 @@ final class ClockRenderer {
             double m = Math.cbrt(0.2119034982 * v[0] + 0.6806995451 * v[1] + 0.1073969566 * v[2]);
             double q = Math.cbrt(0.0883024619 * v[0] + 0.2817188376 * v[1] + 0.6299787005 * v[2]);
             double a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * q, b = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * q;
-            if (Math.hypot(a, b) < 0.04) return GREEN;
+            if (Math.hypot(a, b) < 0.04) return DEFAULT;
             double hue = (Math.toDegrees(Math.atan2(b, a)) + 360) % 360, least = 999;
-            int best = GREEN;
+            int best = DEFAULT;
             for (int i = 0; i < COUNT; i++) {
                 double away = Math.abs(HUE[i] - hue);
                 away = Math.min(away, 360 - away);

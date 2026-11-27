@@ -3,6 +3,6 @@
     <color name="widget_bg">#171717</color>
     <color name="widget_ink">#E9E9E9</color>
     <color name="widget_muted">#9E9E9E</color>
-    <color name="widget_now">#00FF00</color>
+    <color name="widget_now">#FF413C</color>
     <style name="WidgetConfig" parent="@android:style/Theme.DeviceDefault.Dialog.MinWidth" />
 </resources>

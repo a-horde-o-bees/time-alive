@@ -25,7 +25,7 @@
     <color name="widget_bg">#EFEFEF</color>
     <color name="widget_ink">#2A2A2A</color>
     <color name="widget_muted">#6A6A6A</color>
-    <color name="widget_now">#009C00</color>
+    <color name="widget_now">#FA001C</color>
     <dimen name="widget_padding">8dp</dimen>
     <dimen name="widget_corner">24dp</dimen>
     <style name="WidgetConfig" parent="@android:style/Theme.DeviceDefault.Light.Dialog.MinWidth" />

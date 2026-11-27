@@ -23,7 +23,7 @@
 @font-face{font-family:"Noto Serif";font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/noto-serif.woff2) format("woff2")}
 @font-face{font-family:"Noto Sans Mono";font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/noto-sans-mono.woff2) format("woff2")}
 :root{
-  --bg:#EFEFEF; --surface:#F9F9F9; --ink:#2A2A2A; --muted:#6A6A6A; --line:#D1D1D1; --pulse:#009C00;
+  --bg:#EFEFEF; --surface:#F9F9F9; --ink:#2A2A2A; --muted:#6A6A6A; --line:#D1D1D1; --pulse:#FA001C;
   --maxw:600px;
   color-scheme:light;
   box-sizing:border-box;
@@ -32,12 +32,12 @@
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#171717; --surface:#222222; --ink:#E9E9E9; --muted:#9E9E9E; --line:#3E3E3E; --pulse:#00FF00;
+    --bg:#171717; --surface:#222222; --ink:#E9E9E9; --muted:#9E9E9E; --line:#3E3E3E; --pulse:#FF413C;
     color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
-  --bg:#171717; --surface:#222222; --ink:#E9E9E9; --muted:#9E9E9E; --line:#3E3E3E; --pulse:#00FF00;
+  --bg:#171717; --surface:#222222; --ink:#E9E9E9; --muted:#9E9E9E; --line:#3E3E3E; --pulse:#FF413C;
   color-scheme:dark;
 }
 html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
@@ -293,7 +293,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   // vivid form is also among the brightest colours a screen can show.) The home-screen widgets carry
   // the same table (ClockRenderer.java). hue is the OKLCH hue, used only to place an older save.
   const COLOURS = {
-    red:    { light: '#FA001C', dark: '#FF413C', hue: 27 },
+    red:    { light: '#FA001C', dark: '#FF413C', hue: 27 },    // the default: the colour of an alert, for time running out
     orange: { light: '#DC6700', dark: '#FF7800', hue: 50 },
     yellow: { light: '#BB9700', dark: '#FECF00', hue: 92 },   // on light a true yellow cannot be seen, so this is a gold
     green:  { light: '#009C00', dark: '#00FF00', hue: 142.5 },
@@ -307,11 +307,11 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const [r, g, b] = [1, 3, 5].map(i => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
     const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), q = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
     const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * q, B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * q;
-    if (Math.hypot(A, B) < 0.04) return 'green';
+    if (Math.hypot(A, B) < 0.04) return 'red';
     const hue = (Math.atan2(B, A) * 180 / Math.PI + 360) % 360, away = k => { const d = Math.abs(COLOURS[k].hue - hue); return Math.min(d, 360 - d); };
     return Object.keys(COLOURS).reduce((best, k) => away(k) < away(best) ? k : best);
   }
-  const DEFAULTS = { weekStart: '0', family: 'roboto', style: 'sans', face: 'hourglass', shape: 'cross', slider: true, fade: true, motion: null, theme: 'auto', colour: 'green', clock: prefers12 ? '12' : '24' };
+  const DEFAULTS = { weekStart: '0', family: 'roboto', style: 'sans', face: 'hourglass', shape: 'cross', slider: true, fade: true, motion: null, theme: 'auto', colour: 'red', clock: prefers12 ? '12' : '24' };
   // The typefaces on offer: three families, each with a sans serif, a serif and a monospaced face. The
   // family and the style are chosen separately, and one choice sets every number and every word in the
   // app, and the picture too.

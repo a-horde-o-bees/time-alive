@@ -38,7 +38,7 @@ import io.github.ahordeobees.timealive.R;
  * browser's storage.
  */
 public class TimeCircleConfigActivity extends Activity {
-    private int id = AppWidgetManager.INVALID_APPWIDGET_ID, face, colour = ClockRenderer.Palette.GREEN, style = ClockRenderer.CROSS;
+    private int id = AppWidgetManager.INVALID_APPWIDGET_ID, face, colour = ClockRenderer.Palette.DEFAULT, style = ClockRenderer.CROSS;
     private final View[] blocks = new View[ClockRenderer.Palette.COUNT];
     private final ImageView[] looks = new ImageView[ClockRenderer.STYLES.length];
 
