@@ -978,7 +978,8 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
 
   /* ---------- drawing ---------- */
   function fillAt(lv, i, now) { return Math.max(0, Math.min(1, (now - lv.s[i]) / (lv.e[i] - lv.s[i]))); }
-  // Fade: from now, time ahead grows fainter toward the 100-year mark
+  // Fade: from now, time ahead grows fainter toward the last year shown, which is the hundredth, or for
+  // someone past a hundred the end of the decade they are in
   let fadeNow = 0, fadeEnd = 0;
   function fadeAlpha(i, cur, lv) {
     if (!state.fade || i <= cur || !lv) return 1;
@@ -1304,7 +1305,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     if (born() > now) return;
     const data = compute(now);
     const nowMs = +now;
-    fadeNow = nowMs; fadeEnd = +addYears(born(), 100);
+    fadeNow = nowMs; fadeEnd = data.L[0].e[data.L[0].n - 1];   // the end of the last year shown: a hundred years, or the decade past the current age
     const b = motionOn() ? beat() : 0;
     const p = chooseP(data);
 
@@ -1470,7 +1471,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   // Takes a date as YYYY-MM-DD. Returns what is wrong with it, or nothing once it has been taken.
   function applyBirthday(v) {
     const d = parseDate(v);
-    if (!d || fmtInput(d) !== v || d.getFullYear() < 1850) return 'That is not a date. Check the day, month and year.';
+    if (!d || fmtInput(d) !== v) return 'That is not a date. Check the day, month and year.';
     if (d > new Date()) return 'That date is in the future.';
     state.bday = d;
     if (born() > new Date()) state.btime = null;            // born today, at a time that has not come yet
