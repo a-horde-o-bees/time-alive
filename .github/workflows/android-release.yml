@@ -16,11 +16,10 @@ on:
   workflow_dispatch:
     inputs:
       track:
-        description: Play tracks to release to (alpha is closed testing)
+        description: Play track to release to
         type: choice
-        default: internal,alpha
+        default: internal
         options:
-          - internal,alpha
           - internal
           - alpha
 
@@ -43,8 +42,7 @@ jobs:
         working-directory: packaging/android-twa
     env:
       PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-      # internal testing for the owner, closed testing (alpha) for the testers; one bundle, both tracks
-      PLAY_TRACK: ${{ inputs.track || 'internal,alpha' }}
+      PLAY_TRACK: ${{ inputs.track || 'internal' }}
     steps:
       - uses: actions/checkout@v5
 

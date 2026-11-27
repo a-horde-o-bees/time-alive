@@ -2,7 +2,7 @@
 // No dependencies: Node's own crypto signs the service-account token.
 //
 //   node play-publish.mjs check             is this version code already on Play?
-//   node play-publish.mjs upload <file.aab>  upload the bundle and release it to each track
+//   node play-publish.mjs upload <file.aab>  upload the bundle and release it to a track
 //   node play-publish.mjs listing <dir>      replace the store listing's text and images
 //
 // <dir> holds text/title.txt, text/short-description.txt, text/full-description.txt,
@@ -14,7 +14,7 @@
 //   PLAY_PACKAGE               the app's package id
 //   PLAY_VERSION_CODE          the version code being built (check and upload)
 //   PLAY_VERSION_NAME          the version people see, used as the release name
-//   PLAY_TRACK                 internal (default), alpha (closed testing), beta or production; several with commas
+//   PLAY_TRACK                 internal (default), alpha (closed testing), beta or production
 //   PLAY_SITE_HOST             the site the app opens; its asset links are compared with Play's certificate
 
 import { createSign } from 'node:crypto';
@@ -26,7 +26,7 @@ const account = JSON.parse(process.env.PLAY_SERVICE_ACCOUNT_JSON || '{}');
 const pkg = process.env.PLAY_PACKAGE;
 const versionCode = Number(process.env.PLAY_VERSION_CODE);
 const versionName = process.env.PLAY_VERSION_NAME || String(versionCode);
-const tracks = (process.env.PLAY_TRACK || 'internal').split(',').map(t => t.trim()).filter(Boolean);
+const track = process.env.PLAY_TRACK || 'internal';
 const base = process.env.PLAY_API_BASE || 'https://androidpublisher.googleapis.com';
 const app = `${base}/androidpublisher/v3/applications/${pkg}`;
 
@@ -135,18 +135,14 @@ async function check() {
 }
 
 // One whole attempt in its own edit, so a retry never builds on a half-finished one.
-async function publish(track, status) {
+async function publish(status) {
   const id = await newEdit();
   try {
-    // The bundle goes up once. A second track, or a second attempt, finds it already on Play.
-    const held = (await call('GET', `${app}/edits/${id}/bundles`)).bundles || [];
-    if (!held.some(b => Number(b.versionCode) === versionCode)) {
-      const up = await call('POST',
-        `${base}/upload/androidpublisher/v3/applications/${pkg}/edits/${id}/bundles?uploadType=media`,
-        readFileSync(file), 'application/octet-stream');
-      if (Number(up.versionCode) !== versionCode) {
-        throw new Error(`The bundle holds version code ${up.versionCode}, but ${versionCode} was expected.`);
-      }
+    const up = await call('POST',
+      `${base}/upload/androidpublisher/v3/applications/${pkg}/edits/${id}/bundles?uploadType=media`,
+      readFileSync(file), 'application/octet-stream');
+    if (Number(up.versionCode) !== versionCode) {
+      throw new Error(`The bundle holds version code ${up.versionCode}, but ${versionCode} was expected.`);
     }
     await call('PUT', `${app}/edits/${id}/tracks/${track}`, {
       track,
@@ -159,19 +155,15 @@ async function publish(track, status) {
   }
 }
 
-// Each track is released in an edit of its own, in the order given, so one track being refused
-// (a closed track still waiting for its first review, say) does not hold back the ones before it.
 async function upload() {
-  for (const track of tracks) {
-    try {
-      await publish(track, 'completed');
-      console.log(`Version ${versionName} (${versionCode}) is released on the ${track} track.`);
-    } catch (e) {
-      // Until an app has passed its first review, Play only accepts draft releases through the API.
-      if (!/draft/i.test(e.detail)) throw e;
-      await publish(track, 'draft');
-      console.log(`::notice::Version ${versionName} (${versionCode}) was uploaded to the ${track} track as a draft, because the app has not passed its first review. Roll it out in Play Console.`);
-    }
+  try {
+    await publish('completed');
+    console.log(`Version ${versionName} (${versionCode}) is released on the ${track} track.`);
+  } catch (e) {
+    // Until an app has passed its first review, Play only accepts draft releases through the API.
+    if (!/draft/i.test(e.detail)) throw e;
+    await publish('draft');
+    console.log(`::notice::Version ${versionName} (${versionCode}) was uploaded to the ${track} track as a draft, because the app has not passed its first review. Roll it out in Play Console.`);
   }
 }
 
