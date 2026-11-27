@@ -4,66 +4,35 @@
 // Bubblewrap from the live icon-512.png and icon-maskable-512.png, so it changes with the next
 // `bubblewrap update` after these are deployed.
 //
-// The picture is the app's hourglass, drawn by the same rules as drawHourglass in public/index.html,
-// five blocks across instead of nine: a V of sand above with the block at the neck in the now colour,
-// and the heap below.
-//   - Each bulb's rows start at the waist: one cell, then three, then five, so the sand steps out
-//     one cell per row and the glass can slope at exactly 45 degrees beside it.
-//   - The glass keeps one clearance from the sand everywhere, along its straight walls, its flat ends
-//     and its slopes: twice the gap between two blocks. That also sets the width of the waist.
-//     Nothing is tuned by eye. (The app, with its hairline glass, leaves a little more.) The
-//     glass bends round a block about the centre of that block's own rounded corner.
-//   - The two bulbs are NECK of a cell apart.
-// The app draws the glass as a hairline. Here it is a thick line, laid on the outside of that
-// hairline, so the inside edge of the glass is where the app's line would be.
+// The picture is the app in nine boxes, in its default look (crossing off): three rows of three,
+// read like a page. The first four have passed and are crossed off. The fifth, in the middle, is now:
+// it is in the now colour and fully crossed. The last four are still ahead: empty, and faint as the
+// app draws time not yet reached.
+//   - A box is drawn the way the app draws one: a rounded outline with nothing inside it, and for a
+//     unit that has passed an X of two round-ended strokes. The lines are much heavier than the
+//     app's, which are hairlines at this size, so the icon still reads on a home screen.
+//   - The outline is laid on the inside of the box's edge, so every box is exactly BOX of its cell
+//     whatever the line's weight.
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const OUT = path.join(__dirname, '..', '..', 'public', 'icons');
 const BG = '#171717', INK = '#E9E9E9', NOW = '#FF413C';
-const HALF = 2, ROWS = 4;                      // cells either side of the centre column; rows in each bulb
-const BOX = 0.8, NECK = 0.6, CORNER = 0.15;    // a block's share of its cell; the bulbs' distance apart; a block's corner radius, in cells
-const CLEAR = 2 * (1 - BOX);                   // from a block's edge to the inside of the glass, in cells
-const HEIGHT = 392, LINE = 13;                 // overall height on a 512 canvas; thickness of the glass
-// [row counted from the waist, column counted from the centre]
-const ABOVE = [[0, 0, true], [1, -1], [1, 1], [2, -2], [2, 2]];      // true: the block about to fall
-const BELOW = [[1, 0], [2, -1], [2, 0], [2, 1], [3, -2], [3, -1], [3, 0], [3, 1], [3, 2]];
+const N = 3, SIZE = 340;                       // boxes a side; the grid's width on a 512 canvas
+const BOX = 0.74;                              // a box's share of its cell
+const CORNER = 0.19, LINE = 0.13;              // a box's corner radius and the weight of its outline, as shares of the box
+const ARM = 0.2, STROKE = 0.2;                 // the X: how far each stroke runs from the centre, and its weight, as shares of the box
+const AHEAD = 0.42;                            // how strongly a box still ahead is drawn, as in the app
 
 function glyph() {
-  const edge = (1 - BOX) / 2;                  // from a cell's edge to its block's
-  const end = NECK / 2 + ROWS - edge + CLEAR;  // the flat end's distance from the waist, in cells
-  const cs = (HEIGHT - LINE) / (2 * end), s = cs * BOX, r = cs * CORNER, c = 256, h = LINE / 2;
-  // The inside of the glass: chamber wall, flat end, and half-width at the waist. Beside a slope the
-  // sand's nearest point is a block's rounded corner, so the clearance is kept from that curve, not from
-  // the square corner it replaces: the slope runs CLEAR + r from the centre of the corner's curve. The
-  // blocks up the slope step one cell out per row, so it is the same distance from every one of them.
-  const xs = (HALF + BOX / 2 + CLEAR) * cs, yt = end * cs;
-  const xw = (BOX / 2 - (NECK / 2 + edge)) * cs - 2 * r + (CLEAR * cs + r) * Math.SQRT2;
-  // the thick line's centre, half a line outside it; a 45 degree wall moves out by root two of that along x
-  const X = xs + h, Y = yt + h, Xw = xw + h * Math.SQRT2, Ys = X - Xw;
-  const pts = [[-X, -Y], [X, -Y], [X, -Ys], [Xw, 0], [X, Ys], [X, Y], [-X, Y], [-X, Ys], [-Xw, 0], [-X, -Ys]];
-  // Every bend has one radius on the inside edge: a block's own corner radius plus the clearance, so a
-  // corner or shoulder curves round the block in it about the centre of that block's rounded corner.
-  // The thick line's centre is half a line outside the inside edge at the corners and shoulders, where
-  // the inside edge is the inside of the bend, and half a line inside it at the waist.
-  const rb = r + CLEAR * cs, rc = rb + h, rsh = rc, rw = Math.max(1, rb - h);
-  const radii = [rc, rc, rsh, rw, rsh, rc, rc, rsh, rw, rsh];
-  let d = '';
-  pts.forEach((b, i) => {
-    const a = pts[(i + pts.length - 1) % pts.length], e = pts[(i + 1) % pts.length];
-    let ux = a[0] - b[0], uy = a[1] - b[1], vx = e[0] - b[0], vy = e[1] - b[1];
-    const lu = Math.hypot(ux, uy), lv = Math.hypot(vx, vy); ux /= lu; uy /= lu; vx /= lv; vy /= lv;
-    const phi = Math.acos(Math.max(-1, Math.min(1, ux * vx + uy * vy)));
-    const t = Math.min(radii[i] / Math.tan(phi / 2), lu / 2, lv / 2), rr = t * Math.tan(phi / 2);
-    const sweep = (b[0] - a[0]) * (e[1] - b[1]) - (b[1] - a[1]) * (e[0] - b[0]) > 0 ? 1 : 0;
-    d += `${i ? 'L' : 'M'}${(c + b[0] + ux * t).toFixed(2)},${(c + b[1] + uy * t).toFixed(2)} A${rr.toFixed(2)},${rr.toFixed(2)} 0 0 ${sweep} ${(c + b[0] + vx * t).toFixed(2)},${(c + b[1] + vy * t).toFixed(2)} `;
-  });
-  let out = `<path d="${d}Z" fill="none" stroke="${INK}" stroke-width="${LINE}"/>`;
-  const block = (row, col, up, now) => {
-    const x = c + col * cs, y = c + (up ? -1 : 1) * (NECK / 2 + row + 0.5) * cs;
-    out += `<rect x="${(x - s / 2).toFixed(1)}" y="${(y - s / 2).toFixed(1)}" width="${s.toFixed(1)}" height="${s.toFixed(1)}" rx="${r.toFixed(1)}" fill="${now ? NOW : INK}"/>`;
-  };
-  for (const [row, col, now] of ABOVE) block(row, col, true, now);
-  for (const [row, col] of BELOW) block(row, col, false, false);
+  const cell = SIZE / N, s = cell * BOX, h = s / 2, lw = s * LINE, r = s * CORNER, q = s * ARM, first = 256 - SIZE / 2 + cell / 2;
+  const f = v => v.toFixed(2);
+  let out = '';
+  for (let i = 0; i < N * N; i++) {
+    const x = first + (i % N) * cell, y = first + Math.floor(i / N) * cell, now = i === (N * N - 1) / 2, passed = i < (N * N - 1) / 2;
+    const col = now ? NOW : INK;
+    out += `<rect x="${f(x - h + lw / 2)}" y="${f(y - h + lw / 2)}" width="${f(s - lw)}" height="${f(s - lw)}" rx="${f(r - lw / 2)}" fill="none" stroke="${col}" stroke-width="${f(lw)}"${now || passed ? '' : ` opacity="${AHEAD}"`}/>`;
+    if (now || passed) out += `<path d="M${f(x - q)},${f(y - q)}L${f(x + q)},${f(y + q)}M${f(x - q)},${f(y + q)}L${f(x + q)},${f(y - q)}" fill="none" stroke="${col}" stroke-width="${f(s * STROKE)}" stroke-linecap="round"/>`;
+  }
   return out;
 }
 // rounded: the icon carries its own rounded corners; otherwise the background runs edge to edge and
