@@ -59,12 +59,12 @@ public class TimeCircleConfigActivity extends Activity {
         String[] names = getResources().getStringArray(R.array.widget_colours);
         for (int i = 0; i < blocks.length; i++) {
             final int which = i;
-            View block = new View(this);
+            View block = new Square(this);
             block.setContentDescription(names[i]);
             block.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) { colour = which; show(); }
             });
-            row.addView(block, new LinearLayout.LayoutParams(0, Math.round(46 * dp), 1));
+            row.addView(block, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
             blocks[i] = block;
         }
         LinearLayout shapes = (LinearLayout) findViewById(R.id.config_shapes);
@@ -73,12 +73,13 @@ public class TimeCircleConfigActivity extends Activity {
             final int which = i;
             ImageView look = new ImageView(this);
             look.setContentDescription(shapeNames[i]);
-            look.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            int pad = Math.round(8 * dp);
+            look.setPadding(pad, pad, pad, pad);            // the frame hugs the three boxes
             look.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) { style = which; show(); }
             });
-            LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(0, Math.round(48 * dp), 1);
-            if (i > 0) at.setMarginStart(Math.round(8 * dp));
+            LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            if (i > 0) at.setMarginStart(Math.round(10 * dp));
             shapes.addView(look, at);
             looks[i] = look;
         }
@@ -114,7 +115,7 @@ public class TimeCircleConfigActivity extends Activity {
         float dp = getResources().getDisplayMetrics().density;
         for (int i = 0; i < blocks.length; i++) {
             GradientDrawable ring = new GradientDrawable();
-            ring.setCornerRadius(12 * dp);
+            ring.setCornerRadius(11 * dp);
             ring.setColor(Color.TRANSPARENT);
             if (i == colour) ring.setStroke(Math.round(2 * dp), dark ? 0xFFE9E9E9 : 0xFF2A2A2A);
             GradientDrawable fill = new GradientDrawable();
@@ -128,8 +129,8 @@ public class TimeCircleConfigActivity extends Activity {
         }
         // each style as three boxes: one passed, the current one half way through, and one ahead
         for (int i = 0; i < looks.length; i++) {
-            int w = Math.round(84 * dp), h = Math.round(32 * dp);
-            float box = 20 * dp, gap = 28 * dp;
+            int w = Math.round(68 * dp), h = Math.round(22 * dp);     // just the boxes and their outlines
+            float box = 18 * dp, gap = 24 * dp;
             Bitmap sample = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
             Canvas canvas = new Canvas(sample);
             for (int kind = -1; kind <= 1; kind++) ClockRenderer.box(canvas, p, i, w / 2f + kind * gap, h / 2f, box, 0, kind, 0.5f, dp);
@@ -141,6 +142,14 @@ public class TimeCircleConfigActivity extends Activity {
             looks[i].setBackground(frame);
             looks[i].setSelected(i == style);
         }
+    }
+
+    /** A view as tall as it is wide, so the colours are squares whatever the width of the screen. */
+    private static final class Square extends View {
+        Square(Context context) { super(context); }
+
+        @Override
+        protected void onMeasure(int widthSpec, int heightSpec) { super.onMeasure(widthSpec, widthSpec); }
     }
 
     private void done() {
