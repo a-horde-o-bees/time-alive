@@ -157,7 +157,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   </div>
   <header class="hero">
     <div class="count"><span id="count"><span id="countInt">0</span><span class="dec" id="countDec"></span></span></div>
-    <p class="since"><span id="unitword"></span><span id="since">Set your birthday to begin</span></p>
+    <p class="since"><span id="unitword"></span><span id="since">Set your date of birth to begin</span></p>
   </header>
 
 
@@ -168,7 +168,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       <div class="setup-card">
         <h2>When were you born?</h2>
         <p>Your time is counted from the start of that day, or from the time you were born if you add it.</p>
-        <input type="date" id="setupDate" aria-label="Birthday">
+        <input type="date" id="setupDate" aria-label="Date of birth">
         <label class="setup-opt" for="setupTime">Time of birth <span class="opt">optional</span></label>
         <input type="time" id="setupTime">
         <p class="err" id="setupErr"></p>
@@ -180,7 +180,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   <section class="settings" id="settings" tabindex="-1" role="dialog" aria-labelledby="settingsTitle" hidden>
     <h2 id="settingsTitle">Settings</h2>
     <div class="field">
-      <label class="label" for="bday">Birthday</label>
+      <label class="label" for="bday">Date of birth</label>
       <input type="date" id="bday">
     </div>
     <div class="field">
@@ -265,7 +265,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     <div class="about">
       <h2>About</h2>
       <p>Time Alive shows the time you’ve been alive.</p>
-      <p>Your birthday and settings are kept only on this device. Nothing is sent anywhere.</p>
+      <p>Your date of birth and settings are kept only on this device. Nothing is sent anywhere.</p>
       <p><a href="privacy">Privacy policy</a> · <a href="https://github.com/a-horde-o-bees/time-alive" target="_blank" rel="noopener">Source code</a> · Version 1.0.0</p>
     </div>
   </section>
@@ -1374,7 +1374,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   bdayInput.addEventListener('change', () => applyBirthday(bdayInput.value, false));
   btimeInput.addEventListener('change', () => applyBirthTime(btimeInput.value));
   $('setupGo').addEventListener('click', () => { if (applyBirthday(setupDate.value, true)) applyBirthTime(setupTime.value); });
-  setupDate.addEventListener('keydown', e => { if (e.key === 'Enter') applyBirthday(setupDate.value, true); });
+  setupDate.addEventListener('keydown', e => { if (e.key === 'Enter' && applyBirthday(setupDate.value, true)) applyBirthTime(setupTime.value); });
 
   document.querySelectorAll('.seg').forEach(seg => {
     seg.addEventListener('click', e => {
@@ -1465,7 +1465,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
         + (state.btime ? ', ' + born().toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '');
     } else {
       setupEl.hidden = false;
-      unitEl.textContent = ''; sinceEl.textContent = 'Set your birthday to begin';
+      unitEl.textContent = ''; sinceEl.textContent = 'Set your date of birth to begin';
       countIntEl.textContent = '0'; countDecEl.textContent = '';
     }
   }
