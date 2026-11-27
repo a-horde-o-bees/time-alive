@@ -97,7 +97,21 @@ canvas{display:block;width:100%;height:100%}
 /* every control hugs the right edge: beside its label when there is room, on the next line when not */
 .field>:last-child{margin-left:auto}
 .field small{display:block;color:var(--muted);font-weight:400;font-size:.82rem;margin-top:2px}
-input[type=date],input[type=time]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:40px}
+/* A date or a time is typed into small labelled boxes, one for each part; each opens the number pad */
+.parts{display:inline-flex;gap:6px;align-items:flex-end}
+.field>.parts{margin-left:auto}
+.parts label{display:flex;flex-direction:column;gap:2px;font-size:.68rem;font-weight:400;color:var(--muted)}
+.parts input{font:inherit;font-size:1rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 0;min-height:40px;width:46px;text-align:center}
+.parts input.wide{width:66px}
+.parts input::placeholder{color:var(--muted);opacity:.6}
+.parts input[aria-invalid="true"]{border-color:var(--pulse)}
+.parts .ampm{font:inherit;font-size:.9rem;font-weight:500;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:40px;width:48px;padding:0;cursor:pointer}
+.parts-err{flex-basis:100%;margin:0;min-height:0;text-align:right}
+.parts-err[hidden]{display:none}
+.setup-card .parts{display:flex;justify-content:center;margin-bottom:12px}
+.setup-card .parts input{width:64px;margin:0}
+.setup-card .parts input.wide{width:92px}
+.setup-card .parts .ampm{width:64px}
 .seg{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
 .seg[hidden]{display:none}
 .stack{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
@@ -168,9 +182,9 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       <div class="setup-card">
         <h2>When were you born?</h2>
         <p>Your time is counted from the start of that day, or from the time you were born if you add it.</p>
-        <input type="date" id="setupDate" aria-label="Date of birth">
-        <label class="setup-opt" for="setupTime">Time of birth <span class="opt">optional</span></label>
-        <input type="time" id="setupTime">
+        <span class="parts" id="setupDate" role="group" aria-label="Date of birth"></span>
+        <span class="setup-opt" id="setupTimeLabel">Time of birth <span class="opt">optional</span></span>
+        <span class="parts" id="setupTime" role="group" aria-labelledby="setupTimeLabel"></span>
         <p class="err" id="setupErr"></p>
         <button class="primary" id="setupGo">Show my time</button>
       </div>
@@ -180,12 +194,13 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   <section class="settings" id="settings" tabindex="-1" role="dialog" aria-labelledby="settingsTitle" hidden>
     <h2 id="settingsTitle">Settings</h2>
     <div class="field">
-      <label class="label" for="bday">Date of birth</label>
-      <input type="date" id="bday">
+      <span class="label" id="bdayLabel">Date of birth</span>
+      <span class="parts" id="bday" role="group" aria-labelledby="bdayLabel"></span>
+      <p class="err parts-err" id="bdayErr" hidden></p>
     </div>
     <div class="field">
-      <label class="label" for="btime">Time of birth <span class="opt">optional</span></label>
-      <input type="time" id="btime">
+      <span class="label" id="btimeLabel">Time of birth <span class="opt">optional</span></span>
+      <span class="parts" id="btime" role="group" aria-labelledby="btimeLabel"></span>
     </div>
     <div class="field">
       <span class="label" id="themeLabel">Appearance</span>
@@ -1351,30 +1366,145 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   }
 
   /* ---------- settings UI ---------- */
-  const bdayInput = $('bday'), btimeInput = $('btime'), setupTime = $('setupTime'), setupDate = $('setupDate'), setupEl = $('setup'), setupErr = $('setupErr');
-  const todayStr = fmtInput(new Date());
-  bdayInput.max = todayStr; setupDate.max = todayStr;
+  const setupEl = $('setup'), setupErr = $('setupErr'), bdayErr = $('bdayErr');
 
-  function applyBirthday(v, fromSetup) {
+  /* ---------- typed dates and times ---------- */
+  // A date or a time is typed into small labelled boxes, one for each part. A box asks the phone for its
+  // number pad (inputmode), keeps digits only, and hands on to the next box when it is full or when no
+  // second digit could follow. Backspace in an empty box steps back. The phone's own pickers were used
+  // at first; the calendar opens on today, a long way from most dates of birth.
+  // What is typed is handed over (onCommit) only when the field is finished with, so a half-typed value
+  // is never taken: when the last box fills ('full'), on Enter ('enter'), or when focus leaves ('leave').
+  function partsField(host, specs, onCommit) {
+    host.textContent = '';
+    // one listener for each host, however often its boxes are rebuilt (there is no onfocusout property to assign)
+    if (!host.partsLeave) host.addEventListener('focusout', e => { if (!host.contains(e.relatedTarget)) host.partsLeave(); });
+    host.partsLeave = () => onCommit('leave');
+    const boxes = specs.map((sp, i) => {
+      const label = document.createElement('label'), input = document.createElement('input');
+      label.textContent = sp.label;
+      input.type = 'text'; input.inputMode = 'numeric'; input.pattern = '[0-9]*'; input.autocomplete = 'off';
+      input.maxLength = sp.len; input.placeholder = sp.ph; input.enterKeyHint = i < specs.length - 1 ? 'next' : 'done';
+      if (sp.len === 4) input.className = 'wide';
+      input.addEventListener('input', () => {
+        input.value = input.value.replace(/\D/g, '').slice(0, sp.len);
+        const v = input.value;
+        boxes.forEach(b => b.removeAttribute('aria-invalid'));
+        if (i < specs.length - 1) { if (v.length === sp.len || (v.length === 1 && +v > sp.first)) boxes[i + 1].focus(); }
+        else if (v.length === sp.len) onCommit('full');
+      });
+      input.addEventListener('keydown', e => {
+        if (e.key === 'Backspace' && !input.value && i > 0) { e.preventDefault(); boxes[i - 1].focus(); }
+        else if (['/', '-', '.', ':', ' '].includes(e.key)) { e.preventDefault(); if (input.value && i < specs.length - 1) boxes[i + 1].focus(); }
+        else if (e.key === 'Enter') { e.preventDefault(); if (i < specs.length - 1) boxes[i + 1].focus(); else onCommit('enter'); }
+      });
+      input.addEventListener('focus', () => input.select());
+      input.addEventListener('blur', () => { if (sp.len === 2 && input.value.length === 1) input.value = '0' + input.value; });
+      label.appendChild(input); host.appendChild(label);
+      return input;
+    });
+    return {
+      get: () => boxes.map(b => b.value),
+      // a box being typed in is left alone
+      set: vals => boxes.forEach((b, i) => { if (document.activeElement !== b) b.value = vals[i] || ''; }),
+      invalid: on => boxes.forEach(b => b.setAttribute('aria-invalid', on ? 'true' : 'false')),
+      focus: () => boxes[0].focus(),
+    };
+  }
+  // Day, month and year in the order the device's region writes them
+  const DATE_ORDER = (() => {
+    try {
+      const o = new Intl.DateTimeFormat().formatToParts(new Date(2001, 10, 22)).map(q => q.type).filter(t => t === 'day' || t === 'month' || t === 'year');
+      if (o.length === 3) return o;
+    } catch (e) {}
+    return ['month', 'day', 'year'];
+  })();
+  const DATE_SPEC = { month: { label: 'Month', len: 2, ph: 'MM', first: 1 }, day: { label: 'Day', len: 2, ph: 'DD', first: 3 }, year: { label: 'Year', len: 4, ph: 'YYYY' } };
+  function dateParts(host, onCommit) {
+    const f = partsField(host, DATE_ORDER.map(k => DATE_SPEC[k]), onCommit);
+    return {
+      // 'YYYY-MM-DD' once all three parts are in, otherwise null
+      read() {
+        const v = {}; f.get().forEach((x, i) => { v[DATE_ORDER[i]] = x; });
+        return v.month && v.day && v.year.length === 4 ? `${v.year}-${v.month.padStart(2, '0')}-${v.day.padStart(2, '0')}` : null;
+      },
+      set(d) { const v = d ? { year: String(d.getFullYear()).padStart(4, '0'), month: String(d.getMonth() + 1).padStart(2, '0'), day: String(d.getDate()).padStart(2, '0') } : {}; f.set(DATE_ORDER.map(k => v[k])); },
+      invalid: f.invalid, focus: f.focus,
+    };
+  }
+  // Hour and minute, with AM or PM when the clock is a twelve-hour one (the Time display setting's choice)
+  function timeParts(host, onCommit) {
+    let twelve, f, ap;
+    const build = () => {
+      twelve = state.clock === '12';
+      f = partsField(host, [{ label: 'Hour', len: 2, ph: 'HH', first: twelve ? 1 : 2 }, { label: 'Minute', len: 2, ph: 'MM', first: 5 }], onCommit);
+      ap = null;
+      if (twelve) {
+        ap = document.createElement('button');
+        ap.type = 'button'; ap.className = 'ampm'; ap.textContent = 'AM'; ap.setAttribute('aria-label', 'AM or PM');
+        ap.addEventListener('click', () => { ap.textContent = ap.textContent === 'AM' ? 'PM' : 'AM'; onCommit('full'); });
+        host.appendChild(ap);
+      }
+    };
+    build();
+    return {
+      // 'HH:MM', '' when nothing is typed, or null while what is typed is not a time
+      read() {
+        const [h, m] = f.get();
+        if (!h && !m) return '';
+        if (!h || +(m || 0) > 59 || (twelve ? +h < 1 || +h > 12 : +h > 23)) return null;
+        const H = twelve ? +h % 12 + (ap.textContent === 'PM' ? 12 : 0) : +h;
+        return String(H).padStart(2, '0') + ':' + String(+(m || 0)).padStart(2, '0');
+      },
+      set(v) {
+        if ((state.clock === '12') !== twelve) build();
+        const t = /^(\d\d):(\d\d)$/.exec(v || '');
+        if (!t) { f.set(['', '']); return; }
+        f.set([String(twelve ? (+t[1] % 12 || 12) : +t[1]).padStart(2, '0'), t[2]]);
+        if (ap) ap.textContent = +t[1] >= 12 ? 'PM' : 'AM';
+      },
+      invalid: on => f.invalid(on), focus: () => f.focus(),
+    };
+  }
+
+  // Takes a date as YYYY-MM-DD. Returns what is wrong with it, or nothing once it has been taken.
+  function applyBirthday(v) {
     const d = parseDate(v);
-    if (!d) { if (fromSetup) setupErr.textContent = 'Enter a full date to continue.'; return false; }
-    if (d > new Date()) { if (fromSetup) setupErr.textContent = 'That date is in the future. Pick a date on or before today.'; return false; }
+    if (!d || fmtInput(d) !== v || d.getFullYear() < 1850) return 'That is not a date. Check the day, month and year.';
+    if (d > new Date()) return 'That date is in the future.';
     state.bday = d;
     if (born() > new Date()) state.btime = null;            // born today, at a time that has not come yet
     save(); syncUI();
-    return true;
+    return '';
   }
-  // The time of birth is optional: an empty field clears it. A time that puts the birth in the future is not taken.
+  // The time of birth is optional: nothing typed clears it. A time that puts the birth in the future is not taken.
   function applyBirthTime(v) {
     const was = state.btime;
     state.btime = /^\d\d:\d\d$/.test(v) ? v : null;
-    if (state.bday && born() > new Date()) state.btime = was;
+    const ok = !state.bday || born() <= new Date();
+    if (!ok) state.btime = was;
     save(); syncUI();
+    return ok;
   }
-  bdayInput.addEventListener('change', () => applyBirthday(bdayInput.value, false));
-  btimeInput.addEventListener('change', () => applyBirthTime(btimeInput.value));
-  $('setupGo').addEventListener('click', () => { if (applyBirthday(setupDate.value, true)) applyBirthTime(setupTime.value); });
-  setupDate.addEventListener('keydown', e => { if (e.key === 'Enter' && applyBirthday(setupDate.value, true)) applyBirthTime(setupTime.value); });
+  // In the settings a date or a time is taken as soon as its field is finished with
+  const bdayField = dateParts($('bday'), () => {
+    const v = bdayField.read(), msg = v ? applyBirthday(v) : 'Enter the day, month and year.';
+    bdayField.invalid(!!msg); bdayErr.textContent = msg; bdayErr.hidden = !msg;
+  });
+  const btimeField = timeParts($('btime'), () => {
+    const v = btimeField.read();
+    btimeField.invalid(v === null || !applyBirthTime(v));
+  });
+  // On the first-run card nothing is taken until the button is pressed, so the time can be added first
+  const setupDateField = dateParts($('setupDate'), why => { if (why === 'enter') setupTimeField.focus(); });
+  const setupTimeField = timeParts($('setupTime'), why => { if (why === 'enter') setupGo(); });
+  function setupGo() {
+    const v = setupDateField.read(), t = setupTimeField.read();
+    const msg = !v ? 'Enter the day, month and year to continue.' : t === null ? 'Check the time of birth, or leave it empty.' : applyBirthday(v);
+    setupErr.textContent = msg;
+    if (!msg && t) applyBirthTime(t);
+  }
+  $('setupGo').addEventListener('click', setupGo);
 
   document.querySelectorAll('.seg').forEach(seg => {
     seg.addEventListener('click', e => {
@@ -1459,7 +1589,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     weekStartEl.setAttribute('aria-valuetext', WEEKDAYS[+state.weekStart]);
     requestAnimationFrame(measureTabs);
     if (state.bday) {
-      bdayInput.value = fmtInput(state.bday); btimeInput.value = state.btime || '';
+      bdayField.set(state.bday); btimeField.set(state.btime);
       setupEl.hidden = true;
       sinceEl.textContent = 'since ' + state.bday.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
         + (state.btime ? ', ' + born().toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '');
