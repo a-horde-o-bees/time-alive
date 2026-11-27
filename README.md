@@ -20,13 +20,15 @@ The number at the top is your total time lived in the unit on screen, with decim
 
 Swipe left or right, use the unit slider, or press the arrow keys to move between units. Faster swipes move faster.
 
-Settings are in the ⋯ menu, in this order: birthday, appearance (Auto, Light or Dark), motion (Full or Reduced), colour (the now colour, one of eight), typeface, shapes, the unit slider, the time display (Hourglass, Analog or Digital, with a 12 or 24-hour choice when Digital is picked), the day weeks start on, fade future years, and Reset to Defaults. An About section at the bottom links to the privacy policy. Reset to Defaults returns every setting to a fresh install's, which means appearance and motion go back to following the device; the birthday is kept.
+Settings are in the ⋯ menu, in this order: birthday, time of birth (optional), appearance (Auto, Light or Dark), motion (Full or Reduced), colour (the now colour, one of eight), typeface, shapes, the unit slider, the time display (Hourglass, Analog or Digital, with a 12 or 24-hour choice when Digital is picked), the day weeks start on, fade future years, and Reset to Defaults. An About section at the bottom links to the privacy policy. Reset to Defaults returns every setting to a fresh install's, which means appearance and motion go back to following the device; the birthday is kept.
 
 Shapes has three choices, and applies everywhere including the rings and the sand: crossing off, the default (every box is empty, and an X is drawn across each as it passes, both strokes in the direction time moves), draining (time passed is empty, time ahead is full) and filling (the reverse). The home-screen widgets have the same three, set per widget. The settings show each choice as three boxes, passed, now and ahead, with the middle one running through a whole unit every second.
 
 ## Design notes
 
 **Years run birthday to birthday.** They used to be calendar years, which let the Days screen be an ordinary January to December calendar but left one more filled box than your age from each January until your birthday. Running birthday to birthday makes the boxes, the number at the top and your age agree.
+
+**Time is counted from the start of your birthday unless you say when you were born.** With only a date, the count starts at midnight at the start of that day, so it can run up to a day ahead. An optional time of birth moves the start to that moment: the counts of years, days, hours, minutes and seconds lived are measured from it, and each year of life turns over at that time on your birthday. Both are read in the time zone the device is in now, so someone born in another zone should enter the time as it would have been where they are. The Days calendar and the clock are not affected.
 
 **Years are counted from your birthday; days are counted by the calendar.** The Years boxes run birthday to birthday, so the boxes passed equal your age. The Days page is the calendar year that contains today, January to December, and makes no reference to the birthday. That is the same rule the clock already follows: the hours of a day run from midnight, not from the hour you were born. What the Days page is for is seeing how much of this year has gone and how much is left, and a year that everyone recognises does that best.
 

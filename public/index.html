@@ -75,6 +75,8 @@ canvas{display:block;width:100%;height:100%}
 .setup-card h2{margin:0 0 6px;font-size:1.35rem;font-weight:500}
 .setup-card p{margin:0 0 16px;color:var(--muted)}
 .setup-card input{width:100%;margin-bottom:12px}
+.setup-opt{display:block;text-align:left;font-size:.9rem;margin:0 0 4px}
+.opt{color:var(--muted);font-weight:400;font-size:.86em}
 .err{color:var(--pulse);font-size:.9rem;min-height:1.2em;margin:0 0 8px}
 .primary{font:inherit;font-weight:500;width:100%;border:0;border-radius:12px;padding:12px;background:var(--ink);color:var(--bg);cursor:pointer}
 
@@ -95,7 +97,7 @@ canvas{display:block;width:100%;height:100%}
 /* every control hugs the right edge: beside its label when there is room, on the next line when not */
 .field>:last-child{margin-left:auto}
 .field small{display:block;color:var(--muted);font-weight:400;font-size:.82rem;margin-top:2px}
-input[type=date]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:40px}
+input[type=date],input[type=time]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:40px}
 .seg{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
 .seg[hidden]{display:none}
 .stack{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
@@ -165,8 +167,10 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     <div class="setup" id="setup" hidden>
       <div class="setup-card">
         <h2>When were you born?</h2>
-        <p>Your time is counted from the start of that day.</p>
+        <p>Your time is counted from the start of that day, or from the time you were born if you add it.</p>
         <input type="date" id="setupDate" aria-label="Birthday">
+        <label class="setup-opt" for="setupTime">Time of birth <span class="opt">optional</span></label>
+        <input type="time" id="setupTime">
         <p class="err" id="setupErr"></p>
         <button class="primary" id="setupGo">Show my time</button>
       </div>
@@ -178,6 +182,10 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     <div class="field">
       <label class="label" for="bday">Birthday</label>
       <input type="date" id="bday">
+    </div>
+    <div class="field">
+      <label class="label" for="btime">Time of birth <span class="opt">optional</span></label>
+      <input type="time" id="btime">
     </div>
     <div class="field">
       <span class="label" id="themeLabel">Appearance</span>
@@ -322,7 +330,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   };
   const FONT_FALLBACK = { sans: 'ui-sans-serif, system-ui, sans-serif', serif: 'ui-serif, Georgia, serif', mono: 'ui-monospace, Menlo, Consolas, monospace' };
   const fontStack = () => `"${FONTS[state.family][state.style]}", ${FONT_FALLBACK[state.style]}`;
-  const state = { bday: null, ...DEFAULTS };
+  const state = { bday: null, btime: null, ...DEFAULTS };     // btime: the time of birth as HH:MM, if it was given
   // Motion follows the device's reduce-motion setting until the Motion switch is used (null = follow it).
   // With motion reduced, units switch at once, sand and the current unit fade from one state to the next,
   // and nothing zooms, rolls or pulses.
@@ -338,6 +346,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     if (raw) {
       const s = JSON.parse(raw);
       if (s.bday) state.bday = parseDate(s.bday);
+      if (/^\d\d:\d\d$/.test(s.btime || '')) state.btime = s.btime;
       if (/^[0-6]$/.test(s.weekStart)) state.weekStart = s.weekStart;
       if (FONTS[s.family]) state.family = s.family;
       if (FONT_FALLBACK[s.style]) state.style = s.style;
@@ -356,7 +365,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   function save() {
     try {
       localStorage.setItem(STORE, JSON.stringify({
-        bday: state.bday ? fmtInput(state.bday) : null,
+        bday: state.bday ? fmtInput(state.bday) : null, btime: state.btime,
         weekStart: state.weekStart, family: state.family, style: state.style, face: state.face, shape: state.shape, fade: state.fade, slider: state.slider, motion: state.motion, theme: state.theme, colour: state.colour, clock: state.clock
       }));
     } catch (e) {}
@@ -372,25 +381,32 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   }
 
   /* ---------- time model ---------- */
-  const addYears = (b, i) => new Date(b.getFullYear() + i, b.getMonth(), b.getDate());
+  // The moment of birth: the birthday at the time of birth if one was given, otherwise the start of that
+  // day. Both are read in the time zone the device is in now. Years and the counts are measured from
+  // it; the Days calendar and the clock are not, since a calendar day runs midnight to midnight.
+  const born = () => {
+    const b = state.bday, t = /^(\d\d):(\d\d)$/.exec(state.btime || '');
+    return t ? new Date(b.getFullYear(), b.getMonth(), b.getDate(), +t[1], +t[2]) : b;
+  };
+  const addYears = (b, i) => new Date(b.getFullYear() + i, b.getMonth(), b.getDate(), b.getHours(), b.getMinutes());
   const addDays = (d, i) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + i);
   const dayDiff = (a, b) => Math.round(
     (Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 864e5);
 
   let dayCache = { key: null, val: null };
   function compute(now) {
-    const b = state.bday;
-    let k = now.getFullYear() - b.getFullYear();
-    if (addYears(b, k) > now) k--;
+    const b = state.bday, bt = born();
+    let k = now.getFullYear() - bt.getFullYear();
+    if (addYears(bt, k) > now) k--;
     k = Math.max(0, k);
-    const yS = addYears(b, k), yE = addYears(b, k + 1);
+    const yS = addYears(bt, k), yE = addYears(bt, k + 1);
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const L = [];
 
     // Years of life: each box runs from one birthday to the next, so the boxes passed equal your age
     const nY = Math.max(100, Math.ceil((k + 1) / 10) * 10);
     const ys = [], ye = [];
-    for (let i = 0; i < nY; i++) { ys.push(+addYears(b, i)); ye.push(+addYears(b, i + 1)); }
+    for (let i = 0; i < nY; i++) { ys.push(+addYears(bt, i)); ye.push(+addYears(bt, i + 1)); }
     L.push({ key: 'years', ...SPEC.years, n: nY, cur: k, s: ys, e: ye });
 
     // Days of the calendar year that contains today, January to December, each month a small calendar.
@@ -1248,7 +1264,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const key = LEVELS[level], d = DECIMALS[key];
     const v = key === 'years'
       ? data.k + (+now - +data.yS) / (+data.yE - +data.yS)
-      : (+now - +state.bday) / UNIT_MS[key];
+      : (+now - +born()) / UNIT_MS[key];
     const whole = Math.floor(v), frac = Math.min(10 ** d - 1, Math.floor((v - whole) * 10 ** d));
     setText(countIntEl, whole.toLocaleString());
     setText(countDecEl, d ? decSep + String(frac).padStart(d, '0') : '');
@@ -1270,10 +1286,10 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     ctx.clearRect(0, 0, W, H);
     if (!state.bday || W < 10) return;
     const now = new Date();
-    if (state.bday > now) return;
+    if (born() > now) return;
     const data = compute(now);
     const nowMs = +now;
-    fadeNow = nowMs; fadeEnd = +addYears(state.bday, 100);
+    fadeNow = nowMs; fadeEnd = +addYears(born(), 100);
     const b = motionOn() ? beat() : 0;
     const p = chooseP(data);
 
@@ -1335,7 +1351,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   }
 
   /* ---------- settings UI ---------- */
-  const bdayInput = $('bday'), setupDate = $('setupDate'), setupEl = $('setup'), setupErr = $('setupErr');
+  const bdayInput = $('bday'), btimeInput = $('btime'), setupTime = $('setupTime'), setupDate = $('setupDate'), setupEl = $('setup'), setupErr = $('setupErr');
   const todayStr = fmtInput(new Date());
   bdayInput.max = todayStr; setupDate.max = todayStr;
 
@@ -1343,11 +1359,21 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const d = parseDate(v);
     if (!d) { if (fromSetup) setupErr.textContent = 'Enter a full date to continue.'; return false; }
     if (d > new Date()) { if (fromSetup) setupErr.textContent = 'That date is in the future. Pick a date on or before today.'; return false; }
-    state.bday = d; save(); syncUI();
+    state.bday = d;
+    if (born() > new Date()) state.btime = null;            // born today, at a time that has not come yet
+    save(); syncUI();
     return true;
   }
+  // The time of birth is optional: an empty field clears it. A time that puts the birth in the future is not taken.
+  function applyBirthTime(v) {
+    const was = state.btime;
+    state.btime = /^\d\d:\d\d$/.test(v) ? v : null;
+    if (state.bday && born() > new Date()) state.btime = was;
+    save(); syncUI();
+  }
   bdayInput.addEventListener('change', () => applyBirthday(bdayInput.value, false));
-  $('setupGo').addEventListener('click', () => applyBirthday(setupDate.value, true));
+  btimeInput.addEventListener('change', () => applyBirthTime(btimeInput.value));
+  $('setupGo').addEventListener('click', () => { if (applyBirthday(setupDate.value, true)) applyBirthTime(setupTime.value); });
   setupDate.addEventListener('keydown', e => { if (e.key === 'Enter') applyBirthday(setupDate.value, true); });
 
   document.querySelectorAll('.seg').forEach(seg => {
@@ -1433,9 +1459,10 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     weekStartEl.setAttribute('aria-valuetext', WEEKDAYS[+state.weekStart]);
     requestAnimationFrame(measureTabs);
     if (state.bday) {
-      bdayInput.value = fmtInput(state.bday);
+      bdayInput.value = fmtInput(state.bday); btimeInput.value = state.btime || '';
       setupEl.hidden = true;
-      sinceEl.textContent = 'since ' + state.bday.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+      sinceEl.textContent = 'since ' + state.bday.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
+        + (state.btime ? ', ' + born().toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '');
     } else {
       setupEl.hidden = false;
       unitEl.textContent = ''; sinceEl.textContent = 'Set your birthday to begin';
