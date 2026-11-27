@@ -13,6 +13,12 @@
     <string-array name="widget_colours">
         <item>Red</item><item>Orange</item><item>Yellow</item><item>Green</item><item>Cyan</item><item>Blue</item><item>Violet</item><item>Pink</item>
     </string-array>
+    <string name="widget_config_shapes">Shapes</string>
+    <string-array name="widget_shapes">
+        <item>Crossing off: time passed is crossed out, time ahead is empty</item>
+        <item>Draining: time passed is empty, time ahead is full</item>
+        <item>Filling: time passed is full, time ahead is empty</item>
+    </string-array>
     <string name="widget_config_done">Done</string>
     <string name="widget_config_exact">To redraw on the minute, Android needs Time Alive to be allowed under Alarms &amp; reminders. Without it the rings can run up to ten minutes behind.</string>
     <string name="widget_config_allow">Allow</string>

@@ -21,6 +21,11 @@ import android.graphics.RectF;
  */
 final class ClockRenderer {
     static final int HOURGLASS = 0, ANALOG = 1, DIGITAL = 2;
+    // How boxes show time passing, the app's Shapes setting, in its order: empty boxes crossed off as
+    // they pass (the default); passed empty and ahead full; or the reverse. The names are the ones the
+    // widget's pictures and layouts are filed under (make-sand.cjs).
+    static final int CROSS = 0, DRAINING = 1, FILLING = 2;
+    static final String[] STYLES = {"cross", "draining", "filling"};
 
     private static final double TAU = Math.PI * 2, K24 = TAU / 24 * 0.7, K60 = TAU / 60 * 0.76;
     private static final float HOUR_CELL = 0.76f;   // an hour box's size as a share of the largest that fits
@@ -86,7 +91,7 @@ final class ClockRenderer {
         return rm - sm / 2 - g;
     }
 
-    static Bitmap draw(int size, int face, Palette p, int hour, int minute, int second) {
+    static Bitmap draw(int size, int face, Palette p, int style, int hour, int minute, int second) {
         Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
         float c = size / 2f, d = radius(size), gp = d * 0.052f;
@@ -94,32 +99,36 @@ final class ClockRenderer {
         float mf = second / 60f, hf = (minute + mf) / 60f;
 
         float rh = (float) ((d - gp) / (1 + HOUR_CELL * K24 / 2)), sh = (float) (HOUR_CELL * K24 * rh);
-        ring(canvas, p, c, rh, 24, sh, hour, hf, hair, false);
+        ring(canvas, p, style, c, rh, 24, sh, hour, hf, hair, false);
 
         if (face == HOURGLASS) {
             float r1 = rh - sh / 2 - gp, r2 = d * GLASS_ROOM;
             float rm = (r1 + r2) / 2, sm = (float) Math.min(K60 * rm, r1 - r2 - 2 * gp);
-            ring(canvas, p, c, rm, 60, sm, minute, mf, hair, true);
+            ring(canvas, p, style, c, rm, 60, sm, minute, mf, hair, true);
             return bitmap;
         }
         float g = d * 0.062f;
         float rm = (float) ((rh - sh / 2 - g) / (1 + K60 / 2)), sm = (float) (K60 * rm);
-        ring(canvas, p, c, rm, 60, sm, minute, mf, hair, true);
+        ring(canvas, p, style, c, rm, 60, sm, minute, mf, hair, true);
         if (face == ANALOG) dial(canvas, p, c, rm - sm / 2 - g, hour, minute, hair);
         return bitmap;
     }
 
-    private static void ring(Canvas canvas, Palette p, float c, float r, int n, float s, int cur, float f, float hair, boolean skipCurrent) {
+    private static void ring(Canvas canvas, Palette p, int style, float c, float r, int n, float s, int cur, float f, float hair, boolean skipCurrent) {
         for (int i = 0; i < n; i++) {
             if (skipCurrent && i == cur) continue;
             double a = -Math.PI / 2 + i / (double) n * TAU;
-            box(canvas, p, c + r * (float) Math.cos(a), c + r * (float) Math.sin(a), s, (float) Math.toDegrees(a) + 90,
+            box(canvas, p, style, c + r * (float) Math.cos(a), c + r * (float) Math.sin(a), s, (float) Math.toDegrees(a) + 90,
                     Integer.signum(i - cur), f, hair);
         }
     }
 
     /** One box, s across, turned to face along its ring. kind: -1 passed, 0 current, 1 still ahead. */
-    private static void box(Canvas canvas, Palette p, float x, float y, float s, float degrees, int kind, float f, float hair) {
+    /**
+     * One box. kind is -1 for time passed, 0 for the current unit, which is f of the way through, and 1
+     * for time ahead. Follows drawShape in the app.
+     */
+    static void box(Canvas canvas, Palette p, int style, float x, float y, float s, float degrees, int kind, float f, float hair) {
         float h = s / 2, corner = s * 0.1875f, line = Math.max(hair, s * 0.09375f);
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         RectF r = new RectF(-h, -h, h, h);
@@ -127,28 +136,41 @@ final class ClockRenderer {
         canvas.translate(x, y);
         canvas.rotate(degrees);
         paint.setColor(kind == 0 ? p.now : p.ink);
-        if (kind > 0) {
+        // how much of the box is filled: none of a crossed-off box, the part ahead when draining, the part passed when filling
+        float done = kind < 0 ? 1 : kind > 0 ? 0 : f;
+        float fill = style == CROSS ? 0 : style == DRAINING ? 1 - done : done;
+        if (fill >= 1) {
             // a full box is one shape, the size of the box and its outline together
             paint.setStyle(Paint.Style.FILL);
             RectF full = new RectF(-h - line / 2, -h - line / 2, h + line / 2, h + line / 2);
             canvas.drawRoundRect(full, corner + line / 2, corner + line / 2, paint);
-        } else {
-            if (kind == 0 && f < 1) {
-                // draining: what is left of the current box is the side time has not reached yet
-                Path clip = new Path();
-                clip.addRoundRect(r, corner, corner, Path.Direction.CW);
-                canvas.save();
-                canvas.clipPath(clip);
-                paint.setStyle(Paint.Style.FILL);
-                canvas.drawRect(-h + f * s, -h, h, h, paint);
-                canvas.restore();
-            }
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(line);
-            paint.setStrokeJoin(Paint.Join.ROUND);
-            if (kind < 0) paint.setAlpha(107);          // 0.42, as an emptied box is drawn in the app
-            canvas.drawRoundRect(r, corner, corner, paint);
+            canvas.restore();
+            return;
         }
+        if (fill > 0) {
+            Path clip = new Path();
+            clip.addRoundRect(r, corner, corner, Path.Direction.CW);
+            canvas.save();
+            canvas.clipPath(clip);
+            paint.setStyle(Paint.Style.FILL);
+            // along the box's own x axis, the way time moves: the side not yet reached, or the side passed
+            if (style == DRAINING) canvas.drawRect(h - fill * s, -h, h, h, paint); else canvas.drawRect(-h, -h, -h + fill * s, h, paint);
+            canvas.restore();
+        }
+        paint.setStyle(Paint.Style.STROKE);
+        if (style == CROSS && done > 0) {
+            // crossed off: one stroke, then the other
+            float q = s / 4, p1 = Math.min(1, done * 2), p2 = Math.max(0, done * 2 - 1);
+            paint.setStrokeWidth(s * 0.2125f);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            canvas.drawLine(-q, -q, -q + 2 * q * p1, -q + 2 * q * p1, paint);
+            if (p2 > 0) canvas.drawLine(q, -q, q - 2 * q * p2, -q + 2 * q * p2, paint);
+            paint.setStrokeCap(Paint.Cap.BUTT);
+        }
+        paint.setStrokeWidth(line);
+        paint.setStrokeJoin(Paint.Join.ROUND);
+        if (kind != 0 && fill <= 0 && !(style == CROSS && done > 0)) paint.setAlpha(107);   // 0.42, as an empty box is drawn in the app
+        canvas.drawRoundRect(r, corner, corner, paint);
         canvas.restore();
     }
 

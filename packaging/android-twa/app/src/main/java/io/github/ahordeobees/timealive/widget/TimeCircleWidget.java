@@ -60,7 +60,7 @@ public abstract class TimeCircleWidget extends AppWidgetProvider {
     @Override
     public void onDeleted(Context context, int[] ids) {
         SharedPreferences.Editor e = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit();
-        for (int id : ids) e.remove("colour_" + id).remove("base_" + id).remove("now_" + id);
+        for (int id : ids) e.remove("colour_" + id).remove("shape_" + id).remove("base_" + id).remove("now_" + id);
         e.apply();
     }
 
@@ -100,6 +100,15 @@ public abstract class TimeCircleWidget extends AppWidgetProvider {
         return old < 0 ? ClockRenderer.Palette.GREEN : ClockRenderer.Palette.nearest(old);
     }
 
+    /** A widget's box style, one of ClockRenderer.CROSS, DRAINING and FILLING. Crossing off is the default, as in the app. */
+    static int styleOf(Context context, int id) {
+        int style = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("shape_" + id, ClockRenderer.CROSS);
+        return style >= 0 && style < ClockRenderer.STYLES.length ? style : ClockRenderer.CROSS;
+    }
+
+    // one layout for each box style, the same but for the pictures it shows (make-sand.cjs)
+    private static final int[] LAYOUTS = {R.layout.widget_time_circle_cross, R.layout.widget_time_circle_draining, R.layout.widget_time_circle_filling};
+
     static ClockRenderer.Palette paletteOf(Context context, int id) {
         Configuration config = context.getResources().getConfiguration();
         boolean dark = (config.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
@@ -115,11 +124,12 @@ public abstract class TimeCircleWidget extends AppWidgetProvider {
         int second = now.get(Calendar.SECOND);
         int size = pictureSize(context, manager.getAppWidgetOptions(id));
 
-        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_time_circle);
+        int style = styleOf(context, id);
+        RemoteViews views = new RemoteViews(context.getPackageName(), LAYOUTS[style]);
         views.setImageViewBitmap(R.id.widget_rings,
-                ClockRenderer.draw(size, face, p, now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE), second));
+                ClockRenderer.draw(size, face, p, style, now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE), second));
 
-        // The current minute's box drains through twelve pictures, one every five seconds. They are drawn
+        // The current minute's box passes through twelve pictures, one every five seconds. They are drawn
         // at the top of the ring and turned to this minute; each redraw puts them back in step.
         String ring = glass ? "glass" : "clock";
         int turn = Math.round(now.get(Calendar.MINUTE) * 10000f / 60);

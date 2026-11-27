@@ -216,9 +216,9 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     <div class="field">
       <span class="label" id="shLabel">Shapes</span>
       <div class="looks" role="radiogroup" aria-labelledby="shLabel">
+        <button type="button" class="look" role="radio" data-value="cross" aria-label="Crossing off: time passed is crossed out, the current unit is being crossed out, time ahead is empty"><canvas></canvas></button>
         <button type="button" class="look" role="radio" data-value="draining" aria-label="Draining: time passed is empty, the current unit empties, time ahead is full"><canvas></canvas></button>
         <button type="button" class="look" role="radio" data-value="filling" aria-label="Filling: time passed is full, the current unit fills, time ahead is empty"><canvas></canvas></button>
-        <button type="button" class="look" role="radio" data-value="cross" aria-label="Crossing off: time passed is crossed out, the current unit is being crossed out, time ahead is empty"><canvas></canvas></button>
       </div>
     </div>
     <div class="field">
@@ -311,7 +311,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const hue = (Math.atan2(B, A) * 180 / Math.PI + 360) % 360, away = k => { const d = Math.abs(COLOURS[k].hue - hue); return Math.min(d, 360 - d); };
     return Object.keys(COLOURS).reduce((best, k) => away(k) < away(best) ? k : best);
   }
-  const DEFAULTS = { weekStart: '0', family: 'roboto', style: 'sans', face: 'hourglass', shape: 'draining', slider: true, fade: true, motion: null, theme: 'auto', colour: 'green', clock: prefers12 ? '12' : '24' };
+  const DEFAULTS = { weekStart: '0', family: 'roboto', style: 'sans', face: 'hourglass', shape: 'cross', slider: true, fade: true, motion: null, theme: 'auto', colour: 'green', clock: prefers12 ? '12' : '24' };
   // The typefaces on offer: three families, each with a sans serif, a serif and a monospaced face. The
   // family and the style are chosen separately, and one choice sets every number and every word in the
   // app, and the picture too.
@@ -327,9 +327,9 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   // With motion reduced, units switch at once, sand and the current unit fade from one state to the next,
   // and nothing zooms, rolls or pulses.
   const motionOn = () => state.motion === null ? !reduceMQ.matches : state.motion;
-  // Draining: past hollow, future solid, the current unit empties. Filling: the reverse.
-  // Shape is one of three looks: 'draining' (passed empty, ahead full), 'filling' (the reverse) and
-  // 'cross' (empty boxes, crossed off as they pass). lookOverride lets the settings draw the other two.
+  // Shape is one of three looks: 'cross', the default (empty boxes, crossed off as they pass),
+  // 'draining' (passed empty, ahead full, the current unit empties) and 'filling' (the reverse).
+  // lookOverride lets the settings draw the other two.
   let lookOverride = null;
   const look = () => lookOverride || state.shape;
   Object.defineProperty(state, 'invert', { get: () => look() === 'draining' });
@@ -342,8 +342,8 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       if (FONTS[s.family]) state.family = s.family;
       if (FONT_FALLBACK[s.style]) state.style = s.style;
       if (['hourglass', 'analog', 'digital'].includes(s.face)) state.face = s.face;
-      // older saves kept Shape (box or cross) and Fill (draining or filling) apart
-      state.shape = ['draining', 'filling', 'cross'].includes(s.shape) ? s.shape : s.fill === 'filling' ? 'filling' : 'draining';
+      // older saves kept Shape (box or cross) and Fill (draining or filling) apart; a save with neither takes the default
+      state.shape = ['draining', 'filling', 'cross'].includes(s.shape) ? s.shape : s.fill === 'filling' ? 'filling' : s.fill === 'draining' ? 'draining' : DEFAULTS.shape;
       if (typeof s.fade === 'boolean') state.fade = s.fade;
       if (typeof s.slider === 'boolean') state.slider = s.slider;
       if (typeof s.motion === 'boolean') state.motion = s.motion;

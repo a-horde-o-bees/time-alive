@@ -9,7 +9,7 @@
     android:minResizeHeight="110dp"
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="1800000"
-    android:initialLayout="@layout/widget_time_circle"
+    android:initialLayout="@layout/widget_time_circle_cross"
     android:previewImage="@drawable/widget_preview_analog"
     android:configure="io.github.ahordeobees.timealive.widget.TimeCircleConfigActivity"
     android:widgetFeatures="reconfigurable"

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by make-sand.cjs: the current minute's box, draining, 21% gone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="200dp" android:height="200dp" android:viewportWidth="1000" android:viewportHeight="1000">
+    <group>
+        <clip-path android:pathData="M491.8,155.6h16.5a4.9,4.9 0 0 1 4.9,4.9v16.5a4.9,4.9 0 0 1 -4.9,4.9h-16.5a4.9,4.9 0 0 1 -4.9,-4.9v-16.5a4.9,4.9 0 0 1 4.9,-4.9z" />
+        <path android:pathData="M492.3,155.6H513.2V181.9H492.3z" android:fillColor="#FFFFFF" />
+    </group>
+    <path android:pathData="M491.8,155.6h16.5a4.9,4.9 0 0 1 4.9,4.9v16.5a4.9,4.9 0 0 1 -4.9,4.9h-16.5a4.9,4.9 0 0 1 -4.9,-4.9v-16.5a4.9,4.9 0 0 1 4.9,-4.9z" android:strokeColor="#FFFFFF" android:strokeWidth="3.1" android:strokeLineJoin="round" />
+</vector>

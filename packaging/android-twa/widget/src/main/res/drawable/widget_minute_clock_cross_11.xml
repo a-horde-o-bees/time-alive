@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by make-sand.cjs: the current minute's box, cross, 96% gone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="200dp" android:height="200dp" android:viewportWidth="1000" android:viewportHeight="1000">
+    <path android:pathData="M492.9,135L507.1,149.2M507.1,135L494.1,148" android:strokeColor="#FFFFFF" android:strokeWidth="6.1" android:strokeLineCap="round" />
+    <path android:pathData="M491.1,127.9h17.8a5.3,5.3 0 0 1 5.3,5.3v17.8a5.3,5.3 0 0 1 -5.3,5.3h-17.8a5.3,5.3 0 0 1 -5.3,-5.3v-17.8a5.3,5.3 0 0 1 5.3,-5.3z" android:strokeColor="#FFFFFF" android:strokeWidth="3.1" android:strokeLineJoin="round" />
+</vector>

@@ -1,5 +1,6 @@
 // Writes the widget's hourglass: sixty still pictures, one for each second of a minute, and the widget
-// layout that shows them one a second.
+// layouts that show them one a second. Everything is written three times, once for each box style a
+// widget can have (the app's Shapes setting): cross, draining and filling.
 //   node packaging/android-twa/widget/make-sand.cjs
 // A widget cannot animate, but the home screen will step through a fixed set of pictures by itself, so
 // the sand is shipped as pictures. They are taken from the app's own sand (the SAND table in
@@ -23,6 +24,14 @@ const top = (r, c) => [C + c * cs, C - (neck / 2 + (r + 0.5) * cs)], bottom = (r
 // a rounded square centred on (x, y), w across
 const square = ([x, y], w, r) => `M${n(x - w / 2 + r)},${n(y - w / 2)}h${n(w - 2 * r)}a${n(r)},${n(r)} 0 0 1 ${n(r)},${n(r)}v${n(w - 2 * r)}a${n(r)},${n(r)} 0 0 1 ${n(-r)},${n(r)}h${n(2 * r - w)}a${n(r)},${n(r)} 0 0 1 ${n(-r)},${n(-r)}v${n(2 * r - w)}a${n(r)},${n(r)} 0 0 1 ${n(r)},${n(-r)}z`;
 const full = p => square(p, s + line, corner + line / 2), hollow = p => square(p, s, corner);
+// The X drawn across a box as it passes (drawX in the app): one stroke, then the other. f is how much is drawn.
+const cross = ([x, y], w, f = 1) => {
+  const q = w / 4, p1 = Math.min(1, f * 2), p2 = Math.max(0, f * 2 - 1);
+  return `M${n(x - q)},${n(y - q)}L${n(x - q + 2 * q * p1)},${n(y - q + 2 * q * p1)}` + (p2 > 0 ? `M${n(x + q)},${n(y - q)}L${n(x + q - 2 * q * p2)},${n(y - q + 2 * q * p2)}` : '');
+};
+const CROSS_LINE = 0.2125;                                // the X's thickness as a share of its box
+const STYLES = ['cross', 'draining', 'filling'];          // ClockRenderer.STYLES, in the same order
+const dim = 'android:strokeAlpha="0.42" ';                // an empty box that is not the current one
 
 const xs = wallK * cs, yt = endK * cs, xw = waistK * cs, ys = xs - xw, bend = (CLEARK + CORNERK) * cs;
 const pts = [[-xs, -yt], [xs, -yt], [xs, -ys], [xw, 0], [xs, ys], [xs, yt], [-xs, yt], [-xs, ys], [-xw, 0], [-xs, -ys]];
@@ -38,29 +47,36 @@ pts.forEach((b, i) => {
 glass += 'z';
 
 fs.mkdirSync(path.join(res, 'drawable'), { recursive: true });
+for (const f of fs.readdirSync(path.join(res, 'drawable'))) if (/^widget_(sand|minute)_/.test(f)) fs.unlinkSync(path.join(res, 'drawable', f));
 for (let k = 0; k < 60; k++) {
   const sec = SAND.seconds[k];
-  const above = sec.start.filter(q => q.id !== sec.dropId).map(q => full(top(q.r, q.c))).join('');
-  const fallen = SAND.drops.slice(0, k).map(d => hollow(bottom(...d.rest))).join('');
-  const now = full(bottom(...SAND.drops[k].rest));
-  // Each picture is drawn in one flat colour and tinted by the widget, so a widget can have colours of
-  // its own: one set for everything in the main colour, one for the square in the now colour.
+  const above = sec.start.filter(q => q.id !== sec.dropId).map(q => top(q.r, q.c));
+  const fallen = SAND.drops.slice(0, k).map(d => bottom(...d.rest));
+  const now = bottom(...SAND.drops[k].rest);
+  // Each picture is drawn in one flat colour and tinted by the widget, so a widget can have a colour of
+  // its own: one set for everything in ink, one for the square in the now colour.
   const part = (d, attrs) => d ? `    <path android:pathData="${d}" ${attrs} />\n` : '';
+  const fill = pts => part(pts.map(full).join(''), `android:fillColor="#FFFFFF"`);
+  const empty = (pts, faint) => part(pts.map(hollow).join(''), `android:strokeColor="#FFFFFF" ${faint ? dim : ''}android:strokeWidth="${n(line)}"`);
+  const crossed = pts => empty(pts, false) + part(pts.map(q => cross(q, s)).join(''), `android:strokeColor="#FFFFFF" android:strokeWidth="${n(s * CROSS_LINE)}" android:strokeLineCap="round"`);
   const vector = (name, what, body) => fs.writeFileSync(path.join(res, 'drawable', `${name}_${String(k).padStart(2, '0')}.xml`),
     `<?xml version="1.0" encoding="utf-8"?>\n<!-- Made by make-sand.cjs: ${what} at second ${k}. -->\n` +
     `<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="200dp" android:height="200dp" android:viewportWidth="1000" android:viewportHeight="1000">\n` + body + `</vector>\n`);
-  vector('widget_sand_ink', 'the glass and its sand',
-    part(glass, `android:strokeColor="#FFFFFF" android:strokeWidth="${n(1000 / 320 * 1.25)}" android:strokeLineJoin="round"`) +
-    part(above, `android:fillColor="#FFFFFF"`) +
-    part(fallen, `android:strokeColor="#FFFFFF" android:strokeAlpha="0.42" android:strokeWidth="${n(line)}"`));
-  vector('widget_sand_now', "this second's square", part(now, `android:fillColor="#FFFFFF"`));
+  const glassPath = part(glass, `android:strokeColor="#FFFFFF" android:strokeWidth="${n(1000 / 320 * 1.25)}" android:strokeLineJoin="round"`);
+  // sand still to fall, then sand fallen: empty and crossed off, full and emptied, or empty and filled
+  vector('widget_sand_ink_cross', 'the glass and its sand, crossed off', glassPath + empty(above, true) + crossed(fallen));
+  vector('widget_sand_ink_draining', 'the glass and its sand, draining', glassPath + fill(above) + empty(fallen, true));
+  vector('widget_sand_ink_filling', 'the glass and its sand, filling', glassPath + empty(above, true) + fill(fallen));
+  // this second's square, where it comes to rest: a full square, or for cross an empty one with its X
+  vector('widget_sand_now_box', "this second's square", fill([now]));
+  vector('widget_sand_now_cross', "this second's square, crossed off", crossed([now]));
 }
-const sandFlipper = kind => `        <ViewFlipper android:id="@+id/widget_sand_${kind}" android:layout_width="match_parent" android:layout_height="match_parent"
+const sandFlipper = (kind, style) => `        <ViewFlipper android:id="@+id/widget_sand_${kind}" android:layout_width="match_parent" android:layout_height="match_parent"
             android:autoStart="true" android:flipInterval="1000" android:visibility="gone">
-${Array.from({ length: 60 }, (_, k) => `            <ImageView android:id="@+id/widget_sand_${kind}_${String(k).padStart(2, '0')}" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_sand_${kind}_${String(k).padStart(2, '0')}" android:importantForAccessibility="no" />`).join('\n')}
+${Array.from({ length: 60 }, (_, k) => `            <ImageView android:id="@+id/widget_sand_${kind}_${String(k).padStart(2, '0')}" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_sand_${kind}_${style}_${String(k).padStart(2, '0')}" android:importantForAccessibility="no" />`).join('\n')}
         </ViewFlipper>`;
 
-// The current minute's box, draining. The rings are redrawn only once a minute, so this box is not in
+// The current minute's box, as it passes. The rings are redrawn only once a minute, so this box is not in
 // that picture: it is shown by a second set of still pictures, MINUTE_STEPS of them, one every
 // 60 / MINUTE_STEPS seconds. Each picture draws the box at the top of the minutes ring; the widget turns
 // the whole picture to the right minute by setting its level (a <rotate> drawable turns by its level).
@@ -77,25 +93,35 @@ for (const [kind, { rm, sm }] of Object.entries(minuteRing)) {
   const outline = square([x, y], sm, rc);
   for (let k = 0; k < MINUTE_STEPS; k++) {
     const f = (k + 0.5) / MINUTE_STEPS;                    // how much of the minute has gone, at the middle of this step
-    const left = `M${n(x - h + f * sm)},${n(y - h)}H${n(x + h)}V${n(y + h)}H${n(x - h + f * sm)}z`;   // what is left: the side time has not reached
-    const name = `widget_minute_${kind}_${String(k).padStart(2, '0')}`;
-    fs.writeFileSync(path.join(res, 'drawable', `${name}.xml`),
-      `<?xml version="1.0" encoding="utf-8"?>\n<!-- Made by make-sand.cjs: the current minute's box, ${Math.round(f * 100)}% gone. -->\n` +
-      `<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="200dp" android:height="200dp" android:viewportWidth="1000" android:viewportHeight="1000">\n` +
-      `    <group>\n        <clip-path android:pathData="${outline}" />\n        <path android:pathData="${left}" android:fillColor="#FFFFFF" />\n    </group>\n` +
-      `    <path android:pathData="${outline}" android:strokeColor="#FFFFFF" android:strokeWidth="${n(lw)}" android:strokeLineJoin="round" />\n</vector>\n`);
-    fs.writeFileSync(path.join(res, 'drawable', `${name}_turn.xml`),
-      `<?xml version="1.0" encoding="utf-8"?>\n<!-- Made by make-sand.cjs. Its level, 0 to 10000, is how far round the ring it is turned. -->\n` +
-      `<rotate xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/${name}"\n    android:fromDegrees="0" android:toDegrees="360" android:pivotX="50%" android:pivotY="50%" />\n`);
+    // draining: what is left is the side time has not reached. filling: what is filled is the side it has.
+    const rect = (x0, x1) => `M${n(x0)},${n(y - h)}H${n(x1)}V${n(y + h)}H${n(x0)}z`;
+    const inside = d => `    <group>\n        <clip-path android:pathData="${outline}" />\n        <path android:pathData="${d}" android:fillColor="#FFFFFF" />\n    </group>\n`;
+    const body = {
+      cross: `    <path android:pathData="${cross([x, y], sm, f)}" android:strokeColor="#FFFFFF" android:strokeWidth="${n(sm * CROSS_LINE)}" android:strokeLineCap="round" />\n`,
+      draining: inside(rect(x - h + f * sm, x + h)),
+      filling: inside(rect(x - h, x - h + f * sm)),
+    };
+    for (const style of STYLES) {
+      const name = `widget_minute_${kind}_${style}_${String(k).padStart(2, '0')}`;
+      fs.writeFileSync(path.join(res, 'drawable', `${name}.xml`),
+        `<?xml version="1.0" encoding="utf-8"?>\n<!-- Made by make-sand.cjs: the current minute's box, ${style}, ${Math.round(f * 100)}% gone. -->\n` +
+        `<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="200dp" android:height="200dp" android:viewportWidth="1000" android:viewportHeight="1000">\n` + body[style] +
+        `    <path android:pathData="${outline}" android:strokeColor="#FFFFFF" android:strokeWidth="${n(lw)}" android:strokeLineJoin="round" />\n</vector>\n`);
+      fs.writeFileSync(path.join(res, 'drawable', `${name}_turn.xml`),
+        `<?xml version="1.0" encoding="utf-8"?>\n<!-- Made by make-sand.cjs. Its level, 0 to 10000, is how far round the ring it is turned. -->\n` +
+        `<rotate xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/${name}"\n    android:fromDegrees="0" android:toDegrees="360" android:pivotX="50%" android:pivotY="50%" />\n`);
+    }
   }
 }
-const minuteFlipper = kind => `    <ViewFlipper android:id="@+id/widget_minute_${kind}" android:layout_width="match_parent" android:layout_height="match_parent"
+const minuteFlipper = (kind, style) => `    <ViewFlipper android:id="@+id/widget_minute_${kind}" android:layout_width="match_parent" android:layout_height="match_parent"
         android:autoStart="true" android:flipInterval="${60000 / MINUTE_STEPS}" android:visibility="gone">
-${Array.from({ length: MINUTE_STEPS }, (_, k) => `        <ImageView android:id="@+id/widget_minute_${kind}_${String(k).padStart(2, '0')}" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_minute_${kind}_${String(k).padStart(2, '0')}_turn" android:importantForAccessibility="no" />`).join('\n')}
+${Array.from({ length: MINUTE_STEPS }, (_, k) => `        <ImageView android:id="@+id/widget_minute_${kind}_${String(k).padStart(2, '0')}" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_minute_${kind}_${style}_${String(k).padStart(2, '0')}_turn" android:importantForAccessibility="no" />`).join('\n')}
     </ViewFlipper>`;
 
-fs.writeFileSync(path.join(res, 'layout', 'widget_time_circle.xml'), `<?xml version="1.0" encoding="utf-8"?>
-<!-- Made by make-sand.cjs. The rings are one picture, redrawn by TimeCircleWidget. Over it sit the
+for (const f of fs.readdirSync(path.join(res, 'layout'))) if (/^widget_time_circle(_(cross|draining|filling))?\.xml$/.test(f)) fs.unlinkSync(path.join(res, 'layout', f));
+// One layout for each box style, the same but for the pictures it shows. TimeCircleWidget picks the layout.
+for (const style of STYLES) fs.writeFileSync(path.join(res, 'layout', `widget_time_circle_${style}.xml`), `<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by make-sand.cjs, for widgets whose boxes are ${style}. The rings are one picture, redrawn by TimeCircleWidget. Over it sit the
      things the home screen keeps moving by itself: the current minute's box, twelve pictures shown one
      every five seconds; the sand, sixty pictures shown one a second; and the digital time. Only those
      that belong to the widget's display are made visible. The pictures and the background are drawn in
@@ -107,10 +133,10 @@ fs.writeFileSync(path.join(res, 'layout', 'widget_time_circle.xml'), `<?xml vers
     <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent" android:padding="@dimen/widget_padding">
         <ImageView android:id="@+id/widget_rings" android:layout_width="match_parent" android:layout_height="match_parent"
             android:scaleType="fitCenter" android:contentDescription="@string/widget_time_circle" />
-${minuteFlipper('glass')}
-${minuteFlipper('clock')}
-${sandFlipper('ink')}
-${sandFlipper('now')}
+${minuteFlipper('glass', style)}
+${minuteFlipper('clock', style)}
+${sandFlipper('ink', style)}
+${sandFlipper('now', style === 'cross' ? 'cross' : 'box')}
         <!-- Each is centred by itself; TimeCircleWidget pads them into place, the digits dead centre and
              AM or PM beneath. -->
         <TextClock android:id="@+id/widget_digits" android:layout_width="wrap_content" android:layout_height="wrap_content"
@@ -124,4 +150,4 @@ ${sandFlipper('now')}
     </FrameLayout>
 </FrameLayout>
 `);
-console.log('Wrote 60 sand pictures, the draining minute box and the widget layout.');
+console.log('Wrote the sand, the minute box and a widget layout for each of ' + STYLES.join(', ') + '.');

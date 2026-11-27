@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A picture of the widget, and beneath it the app's eight now colours in a row, which
-     TimeCircleConfigActivity fills in. The chosen one is ringed. -->
+<!-- A picture of the widget, and beneath it the app's eight now colours in a row and its three box
+     styles in another, both of which TimeCircleConfigActivity fills in. The chosen one of each is ringed. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="wrap_content">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -9,6 +9,9 @@
             android:layout_gravity="center_horizontal" android:contentDescription="@string/widget_config_preview" />
         <LinearLayout android:id="@+id/config_colours" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="16dp" android:orientation="horizontal" android:contentDescription="@string/widget_config_colour" />
+        <LinearLayout android:id="@+id/config_shapes" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:paddingStart="4dp" android:paddingEnd="4dp" android:orientation="horizontal"
+            android:contentDescription="@string/widget_config_shapes" />
         <LinearLayout android:id="@+id/config_exact" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="vertical" android:layout_marginTop="16dp" android:visibility="gone">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"

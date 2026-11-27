@@ -28,16 +28,19 @@ import java.util.Locale;
 import io.github.ahordeobees.timealive.R;
 
 /**
- * Shown when a widget is placed, and again from its edit button: the widget's now colour, with a
- * picture of the result, and the request to keep exact time if Android needs one. The colours are the
- * app's eight, in the same order, and the chosen one is ringed.
+ * Shown when a widget is placed, and again from its edit button: the widget's now colour and its box
+ * style, with a picture of the result, and the request to keep exact time if Android needs one. The
+ * colours are the app's eight, in the same order. The styles are the app's three Shapes, each shown
+ * as the app's settings show it: a box passed, the current one, and one ahead. The chosen one of each
+ * is ringed.
  *
- * The colour is the widget's own. A widget cannot read what was chosen in the app, which is kept in
- * the browser's storage.
+ * Both are the widget's own. A widget cannot read what was chosen in the app, which is kept in the
+ * browser's storage.
  */
 public class TimeCircleConfigActivity extends Activity {
-    private int id = AppWidgetManager.INVALID_APPWIDGET_ID, face, colour = ClockRenderer.Palette.GREEN;
+    private int id = AppWidgetManager.INVALID_APPWIDGET_ID, face, colour = ClockRenderer.Palette.GREEN, style = ClockRenderer.CROSS;
     private final View[] blocks = new View[ClockRenderer.Palette.COUNT];
+    private final ImageView[] looks = new ImageView[ClockRenderer.STYLES.length];
 
     @Override
     protected void onCreate(Bundle state) {
@@ -48,6 +51,7 @@ public class TimeCircleConfigActivity extends Activity {
         if (id == AppWidgetManager.INVALID_APPWIDGET_ID) { finish(); return; }
         face = TimeCircleWidget.faceOf(AppWidgetManager.getInstance(this), id);
         colour = TimeCircleWidget.colourOf(this, id);
+        style = TimeCircleWidget.styleOf(this, id);
 
         setContentView(R.layout.widget_time_circle_config);
         float dp = getResources().getDisplayMetrics().density;
@@ -62,6 +66,21 @@ public class TimeCircleConfigActivity extends Activity {
             });
             row.addView(block, new LinearLayout.LayoutParams(0, Math.round(46 * dp), 1));
             blocks[i] = block;
+        }
+        LinearLayout shapes = (LinearLayout) findViewById(R.id.config_shapes);
+        String[] shapeNames = getResources().getStringArray(R.array.widget_shapes);
+        for (int i = 0; i < looks.length; i++) {
+            final int which = i;
+            ImageView look = new ImageView(this);
+            look.setContentDescription(shapeNames[i]);
+            look.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            look.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { style = which; show(); }
+            });
+            LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(0, Math.round(48 * dp), 1);
+            if (i > 0) at.setMarginStart(Math.round(8 * dp));
+            shapes.addView(look, at);
+            looks[i] = look;
         }
         findViewById(R.id.config_allow).setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -90,7 +109,8 @@ public class TimeCircleConfigActivity extends Activity {
     private void show() {
         boolean dark = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
                 == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-        ((ImageView) findViewById(R.id.config_preview)).setImageBitmap(picture(this, 480, face, new ClockRenderer.Palette(dark, colour)));
+        ClockRenderer.Palette p = new ClockRenderer.Palette(dark, colour);
+        ((ImageView) findViewById(R.id.config_preview)).setImageBitmap(picture(this, 480, face, p, style));
         float dp = getResources().getDisplayMetrics().density;
         for (int i = 0; i < blocks.length; i++) {
             GradientDrawable ring = new GradientDrawable();
@@ -106,11 +126,26 @@ public class TimeCircleConfigActivity extends Activity {
             blocks[i].setBackground(both);
             blocks[i].setSelected(i == colour);
         }
+        // each style as three boxes: one passed, the current one half way through, and one ahead
+        for (int i = 0; i < looks.length; i++) {
+            int w = Math.round(84 * dp), h = Math.round(32 * dp);
+            float box = 20 * dp, gap = 28 * dp;
+            Bitmap sample = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(sample);
+            for (int kind = -1; kind <= 1; kind++) ClockRenderer.box(canvas, p, i, w / 2f + kind * gap, h / 2f, box, 0, kind, 0.5f, dp);
+            looks[i].setImageBitmap(sample);
+            GradientDrawable frame = new GradientDrawable();
+            frame.setCornerRadius(10 * dp);
+            frame.setColor(p.bg);
+            frame.setStroke(Math.round((i == style ? 2 : 1) * dp), i == style ? p.ink : 0x40808080);
+            looks[i].setBackground(frame);
+            looks[i].setSelected(i == style);
+        }
     }
 
     private void done() {
         getSharedPreferences(TimeCircleWidget.PREFS, MODE_PRIVATE).edit()
-                .putInt("colour_" + id, colour).remove("base_" + id).remove("now_" + id).apply();
+                .putInt("colour_" + id, colour).putInt("shape_" + id, style).remove("base_" + id).remove("now_" + id).apply();
         TimeCircleWidget.update(this, AppWidgetManager.getInstance(this), id, true);
         WidgetClock.schedule(this);
         setResult(RESULT_OK, new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id));
@@ -118,22 +153,23 @@ public class TimeCircleConfigActivity extends Activity {
     }
 
     /** The widget as it will look at 6:41 and 20 seconds, drawn from the same pictures the widget itself shows. */
-    static Bitmap picture(Context context, int size, int face, ClockRenderer.Palette p) {
+    static Bitmap picture(Context context, int size, int face, ClockRenderer.Palette p, int style) {
         int hour = 18, minute = 41, second = 20, pad = size / 16, inner = size - 2 * pad;
         Bitmap out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(out);
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         paint.setColor(p.bg);
         canvas.drawRoundRect(new RectF(0, 0, size, size), size * 0.14f, size * 0.14f, paint);
-        canvas.drawBitmap(ClockRenderer.draw(inner, face, p, hour, minute, second), pad, pad, null);
+        canvas.drawBitmap(ClockRenderer.draw(inner, face, p, style, hour, minute, second), pad, pad, null);
+        String name = ClockRenderer.STYLES[style];
         boolean glass = face == ClockRenderer.HOURGLASS;
         canvas.save();
         canvas.rotate(minute * 6f, size / 2f, size / 2f);
-        layer(context, canvas, String.format(Locale.US, "widget_minute_%s_%02d", glass ? "glass" : "clock", second * TimeCircleWidget.MINUTE_STEPS / 60), p.now, pad, inner);
+        layer(context, canvas, String.format(Locale.US, "widget_minute_%s_%s_%02d", glass ? "glass" : "clock", name, second * TimeCircleWidget.MINUTE_STEPS / 60), p.now, pad, inner);
         canvas.restore();
         if (glass) {
-            layer(context, canvas, String.format(Locale.US, "widget_sand_ink_%02d", second), p.ink, pad, inner);
-            layer(context, canvas, String.format(Locale.US, "widget_sand_now_%02d", second), p.now, pad, inner);
+            layer(context, canvas, String.format(Locale.US, "widget_sand_ink_%s_%02d", name, second), p.ink, pad, inner);
+            layer(context, canvas, String.format(Locale.US, "widget_sand_now_%s_%02d", style == ClockRenderer.CROSS ? "cross" : "box", second), p.now, pad, inner);
         } else if (face == ClockRenderer.DIGITAL) {
             boolean twelve = !DateFormat.is24HourFormat(context);
             float[] box = TimeCircleWidget.digitBox(context, paint);

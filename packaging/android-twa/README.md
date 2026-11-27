@@ -149,7 +149,7 @@ Everything below was found the hard way on Time Alive. Each is either handled by
 
 The package carries three widgets, each the **time circle**: today's 24 hours and this hour's 60 minutes as rings. They differ in what sits in the middle, and are named for it in the widget picker, each with its own preview: **Hourglass**, **Analog clock** and **Digital clock**. They need no birthday, because they only show today. Each is two cells by two at the least and can be stretched.
 
-Placing one opens a short screen for its now colour, with a picture of the result; the same screen comes back from the widget's edit button. It offers the app's eight colours in the same order, the chosen one ringed, and like the app each has a light and a dark version that follows the phone's appearance. Each placed widget has its own colour. A widget placed when colours were picked freely is given the nearest of the eight.
+Placing one opens a short screen for its now colour and its box style, with a picture of the result; the same screen comes back from the widget's edit button. It offers the app's eight colours in the same order, the chosen one ringed, and like the app each has a light and a dark version that follows the phone's appearance. Beneath the colours are the app's three Shapes, each shown as three boxes (passed, now, ahead): crossing off, which is the default as in the app, draining and filling. Each placed widget has its own colour and style. A widget placed when colours were picked freely is given the nearest of the eight, and one placed before there were styles takes the default.
 
 Widgets are native code, and a Trusted Web Activity has no bridge from the web app, so they are plain Java with no libraries. They cannot read anything the web app has saved (that lives in Chrome's storage), which is why their colour is set separately. They use Roboto and follow the phone's light or dark setting.
 
@@ -165,7 +165,7 @@ widget/apply.sh                          # always, after an update
 
 Both copies are committed. The release workflow refuses to build if they differ. The widget's manifest entries are in `widget/src/release/AndroidManifest.xml`, which Gradle merges into Bubblewrap's manifest for the release build.
 
-**How it keeps time.** A widget is a still picture that the app redraws. `TimeCircleWidget`, which the three widgets share, redraws once a minute (asked for by `WidgetClock`), which Android only allows on the minute if the user has granted Alarms & reminders; the colour screen offers this when a widget is placed. Without it the rings can run up to ten minutes behind. Three things do not wait for a redraw, because the home screen keeps them moving itself: the digital time is a `TextClock`; the hourglass is sixty still pictures shown one a second; and the current minute's box, which drains as the minute passes, is twelve still pictures shown one every five seconds. Each redraw puts the pictures back in step. The minute box's pictures all draw it at the top of the ring, and the widget turns them to the right minute, so twelve pictures serve all sixty positions. The sand cannot tumble as it does in the app; each second's square simply appears where it lands. The analog hands are drawn with the rings, so they move once a minute and there is no second hand.
+**How it keeps time.** A widget is a still picture that the app redraws. `TimeCircleWidget`, which the three widgets share, redraws once a minute (asked for by `WidgetClock`), which Android only allows on the minute if the user has granted Alarms & reminders; the colour screen offers this when a widget is placed. Without it the rings can run up to ten minutes behind. Three things do not wait for a redraw, because the home screen keeps them moving itself: the digital time is a `TextClock`; the hourglass is sixty still pictures shown one a second; and the current minute's box, which is crossed off, drained or filled as the minute passes, is twelve still pictures shown one every five seconds. All of these pictures exist three times over, once for each box style, and there is one layout per style that differs only in which pictures it shows; `TimeCircleWidget` picks the layout. Each redraw puts the pictures back in step. The minute box's pictures all draw it at the top of the ring, and the widget turns them to the right minute, so twelve pictures serve all sixty positions. The sand cannot tumble as it does in the app; each second's square simply appears where it lands. The analog hands are drawn with the rings, so they move once a minute and there is no second hand.
 
 **Files.**
 
@@ -176,8 +176,8 @@ Both copies are committed. The release workflow refuses to build if they differ.
 | `src/main/java/.../widget/HourglassWidget.java` and its two siblings | The three widgets; each only names its display |
 | `src/main/java/.../widget/WidgetClock.java` | Asks to be woken each minute, and redraws when the clock changes |
 | `src/main/java/.../widget/TimeCircleConfigActivity.java` | The colour screen shown when a widget is placed |
-| `make-sand.cjs` | Writes the sixty sand pictures and the widget layout from the web app's own sand; rerun it if the app's hourglass changes |
-| `apply.sh` | Copies the widget into `app/` |
+| `make-sand.cjs` | Writes the sand and minute-box pictures and a widget layout for each box style, from the web app's own sand; rerun it if the app's hourglass changes |
+| `apply.sh` | Copies the widget into `app/`, clearing the last copy first |
 
 The digital time's typeface is the app's default, Roboto, cut down to plain Latin at medium weight (`res/font/widget_digits.ttf`), so it looks the same on phones whose own system font is something else.
 

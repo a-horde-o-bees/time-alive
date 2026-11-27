@@ -21,9 +21,16 @@ function box(x, y, s, rot, kind, f) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
   const col = kind === 0 ? NOW : INK; ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = Math.max(1, s * 0.075); ctx.lineJoin = 'round';
   ctx.beginPath(); ctx.roundRect(-s / 2, -s / 2, s, s, s * 0.19);
-  if (kind === 1) { ctx.fill(); ctx.stroke(); }
-  else if (kind === 0) { ctx.save(); ctx.clip(); ctx.fillRect(-s / 2 + f * s, -s, 2 * s, 2 * s); ctx.restore(); ctx.stroke(); }
-  else { ctx.globalAlpha = 0.42; ctx.stroke(); }
+  // the app's default look: boxes are empty, and an X is drawn across each as it passes
+  if (kind === 1) { ctx.globalAlpha = 0.42; ctx.stroke(); }
+  else {
+    ctx.stroke();
+    const g = kind === 0 ? f : 1, q = s / 4, p1 = Math.min(1, g * 2), p2 = Math.max(0, g * 2 - 1);
+    ctx.lineCap = 'round'; ctx.lineWidth = s * 0.2125;
+    ctx.beginPath(); ctx.moveTo(-q, -q); ctx.lineTo(-q + 2 * q * p1, -q + 2 * q * p1);
+    if (p2 > 0) { ctx.moveTo(q, -q); ctx.lineTo(q - 2 * q * p2, -q + 2 * q * p2); }
+    ctx.stroke();
+  }
   ctx.restore();
 }
 function ring(R, n, s, cur, f) { for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + i / n * TAU; box(cx + R * Math.cos(a), cy + R * Math.sin(a), s, a + Math.PI / 2, Math.sign(i - cur), f); } }
@@ -49,6 +56,6 @@ const dip = { 6: [0], 5: [] }, topRows = [[0, 1], [1, 3], [2, 5], [3, 7], [4, 9]
 for (const [r, n] of topRows) for (let i = 0; i < width(r); i++) { const c = i - (width(r) - 1) / 2; if (r === 6 && Math.abs(c) < 2) continue; box(cx + c * cs, cy - (neck / 2 + (r + 0.5) * cs), s, 0, 1); }
 // bottom: a pyramid of 20 on the floor
 let row = ROWS - 1; for (const n of [9, 7, 3, 1]) { for (let i = 0; i < n; i++) box(cx + (i - (n - 1) / 2) * cs, cy + (neck / 2 + (row + 0.5) * cs), s, 0, -1); row--; }
-box(cx, cy + neck / 2 + 2.4 * cs, s, 0, 0, 0.3);
+box(cx, cy + neck / 2 + 2.4 * cs, s, 0, 0, 0.75);
 </script>
 </body></html>
