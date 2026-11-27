@@ -1,0 +1,24 @@
+# Checks that need nothing but the files: run on every push that could break them, on any branch,
+# so a mistake shows on the working branch before it reaches main.
+name: Checks
+
+on:
+  push:
+    paths:
+      - 'public/index.html'
+      - 'packaging/android-twa/twa-manifest.json'
+      - '.github/scripts/check-version.mjs'
+      - '.github/workflows/checks.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: About version matches the package
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - run: node .github/scripts/check-version.mjs

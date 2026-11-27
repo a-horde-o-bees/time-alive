@@ -91,6 +91,7 @@ The layout follows the screen: a single column on phones, a wider column on tabl
 | `packaging/android-twa/` | Google Play packaging and the home-screen widgets |
 | `.github/workflows/android-release.yml` | Builds, signs and uploads the Android package to Play's internal testing track when the wrapper changes |
 | `.github/workflows/play-listing.yml` | Sends the store listing's text and images to Google Play when they change |
+| `.github/workflows/checks.yml` | Fails if the version in the app's About section is not the Android package's |
 | `packaging/store/` | The store listing: its text, screenshots and feature graphic, and the script that makes the images |
 
 ## How a change reaches people
@@ -112,6 +113,8 @@ Work happens on a branch. Nothing reaches anyone until it is pushed to `main`, a
 3. **Production.** Open once Google has granted production access, which is applied for once. Promoted by hand, and reviewed like any app update.
 
 **Before a merge**, the app is tested in a browser and the widgets in a simulated Android (Robolectric), which builds them from their real layouts. Neither is a phone, so what was checked that way is said, and the phone is the last check.
+
+**The version in the app's About section is the Android package's.** The app has no build step and cannot read the package's version, so it carries the number itself, and `.github/workflows/checks.yml` fails on any branch where the two differ. The release workflow runs the same check before it builds.
 
 **After a merge**, the live site is checked for the change and the workflows for a green finish.
 

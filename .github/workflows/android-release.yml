@@ -78,6 +78,8 @@ jobs:
               exit 1
             fi
           done
+          # the version the app shows in its About section has to be this package's
+          (cd "$GITHUB_WORKSPACE" && node .github/scripts/check-version.mjs)
           code=$(grep -oP '^\s*versionCode \K\d+' app/build.gradle)
           name=$(grep -oP '^\s*versionName "\K[^"]+' app/build.gradle)
           package=$(grep -oP '^\s*applicationId "\K[^"]+' app/build.gradle)
