@@ -418,24 +418,26 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const L = [];
 
-    // Years of life: each box runs from one birthday to the next, so the boxes passed equal your age
-    const nY = Math.max(100, Math.ceil((k + 1) / 10) * 10);
+    // Years of life: each box runs from one birthday to the next, so the boxes passed equal your age.
+    // The grid is always a hundred years. Past a hundred, each whole hundred already lived is folded
+    // into one large block (big), and the grid is the hundred years being lived now.
+    const big = Math.floor(k / 100), y0 = big * 100, nY = 100;
     const ys = [], ye = [];
-    for (let i = 0; i < nY; i++) { ys.push(+addYears(bt, i)); ye.push(+addYears(bt, i + 1)); }
-    L.push({ key: 'years', ...SPEC.years, n: nY, cur: k, s: ys, e: ye });
+    for (let i = 0; i < nY; i++) { ys.push(+addYears(bt, y0 + i)); ye.push(+addYears(bt, y0 + i + 1)); }
+    L.push({ key: 'years', ...SPEC.years, n: nY, cur: k - y0, s: ys, e: ye, big });
 
     // Days of the calendar year that contains today, January to December, each month a small calendar.
     // Years are counted from the birthday, but days are counted the way a calendar counts them, just as
     // the hours of a day are counted from midnight and not from the hour of birth.
-    const y0 = now.getFullYear(), cS = new Date(y0, 0, 1), cE = new Date(y0 + 1, 0, 1);
+    const cy = now.getFullYear(), cS = new Date(cy, 0, 1), cE = new Date(cy + 1, 0, 1);
     const first = b > cS ? b : cS;                          // born this year: the days before birth are ghosts
-    const key = y0 + '|' + state.weekStart + '|' + (+b);
+    const key = cy + '|' + state.weekStart + '|' + (+b);
     if (dayCache.key !== key) {
       const ws0 = +state.weekStart, nD = dayDiff(first, cE);
       const ds = [], de = [], day = [], ghosts = [], groups = [];
       for (let m = 0; m < 12; m++) {
-        const d1 = new Date(y0, m, 1), off = (d1.getDay() - ws0 + 7) % 7;
-        groups.push({ label: d1.toLocaleDateString(undefined, { month: 'short' }), off, rows: Math.ceil((off + new Date(y0, m + 1, 0).getDate()) / 7) });
+        const d1 = new Date(cy, m, 1), off = (d1.getDay() - ws0 + 7) % 7;
+        groups.push({ label: d1.toLocaleDateString(undefined, { month: 'short' }), off, rows: Math.ceil((off + new Date(cy, m + 1, 0).getDate()) / 7) });
       }
       // Week row and weekday column within the month, so a month's first day sits under its own weekday
       const place = d => ({ g: d.getMonth(), date: d.getDate(), r: Math.floor((d.getDate() - 1 + groups[d.getMonth()].off) / 7), c: (d.getDay() - ws0 + 7) % 7 });
@@ -555,6 +557,27 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     }
     return best;
   }
+  // A hundred years folded into one block: two cells square, so its outline runs from the outer edge of
+  // one small box to the outer edge of the next. (A box is drawn at 80% of the size it is given.)
+  function bigCells(count, perRow, ox, oy, p) {
+    const out = [];
+    for (let i = 0; i < (count || 0); i++) out.push({ x: ox + (i % perRow * 2 + 1) * p, y: oy + (Math.floor(i / perRow) * 2 + 1) * p, s: (p + 0.8 * 0.78 * p) / 0.8 });
+    return out;
+  }
+  // The Years grid when there are hundreds to show: they take rows of their own above it, and the grid
+  // of a hundred small boxes stays whole beneath.
+  function centuryGrid(lv, r, fitR) {
+    let best = null;
+    for (const c of lv.cands) {
+      const per = Math.floor(c / 2), top = Math.ceil(lv.big / per) * 2, rows = top + Math.ceil(lv.n / c), q = Math.min(fitR.w / c, fitR.h / rows);
+      if (!best || q > best.q + 0.01) best = { c, per, top, rows, q };
+    }
+    const p = Math.max(0, Math.min(r.w / best.c, r.h / best.rows));
+    const ox = r.x + (r.w - p * best.c) / 2, oy = r.y + (r.h - p * best.rows) / 2;
+    const cells = new Array(lv.n);
+    for (let i = 0; i < lv.n; i++) cells[i] = { x: ox + (i % best.c + 0.5) * p, y: oy + (best.top + Math.floor(i / best.c) + 0.5) * p, s: p * 0.78 };
+    return { cells, bigs: bigCells(lv.big, best.per, ox, oy, p) };
+  }
   function gridCells(n, r, cols) {
     const rows = Math.ceil(n / cols);
     const p = Math.max(0, Math.min(r.w / cols, r.h / rows));
@@ -568,20 +591,23 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const perRow = Math.max(1, Math.floor(R.w / p));
     const ox = R.x + (R.w - perRow * p) / 2;
     const above = lv.cur, below = lv.n - lv.cur - 1;
-    const rA = Math.ceil(above / perRow), rB = Math.ceil(below / perRow);
+    // hundreds already lived come first, on rows of their own, each two cells square
+    const bigRow = Math.max(1, Math.floor(perRow / 2)), rBig = lv.big ? Math.ceil(lv.big / bigRow) * 2 : 0;
+    const rA = rBig + Math.ceil(above / perRow), rB = Math.ceil(below / perRow);
     const g = Math.max(8, p * 1.1);
     const F = { x: R.x, y: R.y + rA * p + (rA ? g : 0), w: R.w, h: 0 };
     F.h = Math.max(24, R.y + R.h - (rB * p + (rB ? g : 0)) - F.y);
     const cells = new Array(lv.n);
     for (let i = 0; i < lv.cur; i++)
-      cells[i] = { x: ox + (i % perRow + 0.5) * p, y: R.y + (Math.floor(i / perRow) + 0.5) * p, s: p * 0.78 };
+      cells[i] = { x: ox + (i % perRow + 0.5) * p, y: R.y + (rBig + Math.floor(i / perRow) + 0.5) * p, s: p * 0.78 };
+    const bigs = bigCells(lv.big, bigRow, ox, R.y, p);
     for (let i = lv.cur + 1; i < lv.n; i++) {
       const j = i - lv.cur - 1;
       cells[i] = { x: ox + (j % perRow + 0.5) * p, y: F.y + F.h + g + (Math.floor(j / perRow) + 0.5) * p, s: p * 0.78 };
     }
     const pad = Math.max(7, p);
     const inner = { x: F.x + pad, y: F.y + pad + 6, w: Math.max(10, F.w - 2 * pad), h: Math.max(10, F.h - 2 * pad - 6) };
-    return { cells, F, inner };
+    return { cells, bigs, F, inner };
   }
   function chooseP(data) {
     let p = Math.max(6, Math.min(10, Math.min(W, H) * 0.022));
@@ -629,6 +655,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   }
   function layoutLevel(L, lv, R, fitR) {
     if (lv.key === 'days') return daysLayout(lv, R);
+    if (lv.big) return centuryGrid(lv, R, fitR);
     return { cells: gridCells(lv.n, R, bestCols(lv.n, fitR, lv.cands)) };
   }
   // Month names, and ghost days for the part of a birth year before the birth.
@@ -978,8 +1005,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
 
   /* ---------- drawing ---------- */
   function fillAt(lv, i, now) { return Math.max(0, Math.min(1, (now - lv.s[i]) / (lv.e[i] - lv.s[i]))); }
-  // Fade: from now, time ahead grows fainter toward the last year shown, which is the hundredth, or for
-  // someone past a hundred the end of the decade they are in
+  // Fade: from now, time ahead grows fainter toward the last year shown, the end of the hundred being lived
   let fadeNow = 0, fadeEnd = 0;
   function fadeAlpha(i, cur, lv) {
     if (!state.fade || i <= cur || !lv) return 1;
@@ -987,6 +1013,21 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     if (span <= 0) return 1;
     const u = Math.min(1, Math.max(0, (lv.s[i] - fadeNow) / span));
     return 1 - 0.9 * Math.pow(u, 0.75);
+  }
+
+  // A hundred years lived, as one block with its number in it. It is time passed, so it is drawn the way
+  // a passed box is in the chosen Shape: an outline, faint when draining, or a solid block when filling.
+  function drawCentury(x, y, size, alpha) {
+    const w = size * 0.8, lw = Math.max(1, size * 0.5 * 0.075), sh = look();
+    if (w < 3 || alpha <= 0.01) return;
+    ctx.save();
+    ctx.globalAlpha = alpha * (sh === 'draining' ? 0.42 : 1);
+    ctx.fillStyle = ctx.strokeStyle = C.ink; ctx.lineWidth = lw; ctx.lineJoin = 'round';
+    if (sh === 'filling') { rrPath(x - w / 2 - lw / 2, y - w / 2 - lw / 2, w + lw, w + lw, size * 0.5 * 0.15 + lw / 2); ctx.fill(); ctx.fillStyle = C.bg; }
+    else { rrPath(x - w / 2, y - w / 2, w, w, size * 0.5 * 0.15); ctx.stroke(); }
+    const fs = w * 0.4;
+    if (fs >= 5) { ctx.font = `600 ${fs}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('100', x, y + fs * 0.04); }
+    ctx.restore();
   }
 
   // One unit of time, drawn in the chosen Shape. f: how much of it has passed, 0 to 1.
@@ -1305,7 +1346,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     if (born() > now) return;
     const data = compute(now);
     const nowMs = +now;
-    fadeNow = nowMs; fadeEnd = data.L[0].e[data.L[0].n - 1];   // the end of the last year shown: a hundred years, or the decade past the current age
+    fadeNow = nowMs; fadeEnd = data.L[0].e[data.L[0].n - 1];   // the end of the last year shown, which is the end of the hundred being lived
     const b = motionOn() ? beat() : 0;
     const p = chooseP(data);
 
@@ -1324,6 +1365,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
         const c = fl.cells[i];
         drawShape(c.x, c.y, c.s, fillAt(lv, i, nowMs), false, fadeAlpha(i, lv.cur, lv), 0);
       }
+      for (const c of fl.bigs) drawCentury(c.x, c.y, c.s, 1);
       if (data.L[L + 1].rings) clockBox = squareIn(fl.F);
       else drawMorph(fl.F, fl.F, 1, fillAt(lv, lv.cur, nowMs), 0, frameLabel(data, L + 1), false, clamp01(1 - Math.abs(z - (L + 1))));
       R = fl.inner;
@@ -1341,6 +1383,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       const a = G[i], c = fl ? fl.cells[i] : a;
       drawShape(lerp(a.x, c.x, t), lerp(a.y, c.y, t), lerp(a.s, c.s, t), fillAt(lv, i, nowMs), false, fadeAlpha(i, lv.cur, lv), 0);
     }
+    (lay.bigs || []).forEach((a, i) => { const c = fl ? fl.bigs[i] : a; drawCentury(lerp(a.x, c.x, t), lerp(a.y, c.y, t), lerp(a.s, c.s, t), 1); });
     const cc = G[lv.cur];
     const fCur = fillAt(lv, lv.cur, nowMs);
     const pulseK = t < 0.5 ? b * (1 - 2 * t) : 0;
