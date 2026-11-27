@@ -33,11 +33,11 @@ Web changes never need this: a push to `main` reaches the installed app through 
 
 `.github/workflows/android-release.yml` does those uploads. It runs on a push to `main` that touches this folder (README changes aside), or by hand from the repo's Actions tab, where the track can be chosen. Each run:
 
-1. Reads the version code from the project and asks Play whether it already has it. If it does, the run stops there, so nothing is published by accident.
+1. Reads the version code from the project and asks Play whether it already has it. If it does, a run started by a push fails and says the version was not raised, because a push that touches this folder is by definition a new package; a run started by hand just stops.
 2. Otherwise builds the bundle with Gradle, signs it with the upload key and releases it to the internal testing track (or closed testing, `alpha`, when started by hand and chosen).
 3. Keeps the signed bundle with the run for 30 days, in case the upload fails and it has to be uploaded by hand.
 
-So a release is: raise `appVersionCode` in `twa-manifest.json`, run `bubblewrap update`, commit both, and merge to `main`. Internal testing has no review. Moving a release on to closed testing or production is done in Play Console, and Google reviews it there.
+**Whatever is on `main` is the version people should have.** So any change to this folder goes to `main` together with a new version, in the same push: raise `appVersion` and `appVersionCode` in `twa-manifest.json`, run `bubblewrap update` and `widget/apply.sh`, build once to check, and commit the lot. There is no separate step for shipping, and a push that forgets the version fails loudly instead of leaving phones on the old package. Internal testing has no review. Moving a release on to closed testing or production is done in Play Console, and Google reviews it there.
 
 The first upload of a new app has to be done by hand in Play Console; Google's API only accepts uploads for an app that already has one. Until the app has passed its first review, the API also only takes draft releases, so the workflow falls back to a draft and says so, and the release is rolled out in Play Console.
 

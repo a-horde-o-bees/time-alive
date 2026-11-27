@@ -2,8 +2,9 @@
 # Google Play. See packaging/android-twa/README.md for the secrets it needs.
 #
 # The web app does not go through here: pushes to main reach the installed app
-# through Cloudflare. This only runs for changes to the Android wrapper, and
-# only publishes when the version code is one Play has not seen.
+# through Cloudflare. This only runs for changes to the Android wrapper. Every
+# such push is a new version: it publishes when the version code is one Play
+# has not seen, and fails, rather than quietly doing nothing, when it is not.
 name: Android release
 
 on:
@@ -92,6 +93,15 @@ jobs:
         id: play
         if: steps.setup.outputs.ready == 'true'
         run: node "$GITHUB_WORKSPACE/.github/scripts/play-publish.mjs" check
+
+      # Anything pushed to main is the new version. A push that reached this workflow changed the
+      # package, so if Play already has this version the version was not raised, and saying nothing
+      # would leave phones on the old package. Started by hand, an unchanged version is simply nothing to do.
+      - name: Refuse a changed package that kept its old version
+        if: steps.setup.outputs.ready == 'true' && steps.play.outputs.needed != 'true' && github.event_name == 'push'
+        run: |
+          echo "::error::This push changed the Android package, but version $PLAY_VERSION_NAME (code $PLAY_VERSION_CODE) is already on Play, so nothing was uploaded. Raise appVersion and appVersionCode in twa-manifest.json, run 'bubblewrap update' and widget/apply.sh, and push again."
+          exit 1
 
       - uses: actions/setup-java@v5
         if: steps.play.outputs.needed == 'true'
