@@ -111,6 +111,17 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      # The widget's pictures are not committed: draw them and copy the widget into app/
+      - name: Draw the widget's pictures
+        if: steps.play.outputs.needed == 'true'
+        run: |
+          sh widget/apply.sh
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --porcelain
+            echo "::error::widget/apply.sh changed files that are committed, or wrote files .gitignore does not name. Run it, and commit the result or name the new files in .gitignore."
+            exit 1
+          fi
+
       - name: Build the bundle
         if: steps.play.outputs.needed == 'true'
         run: ./gradlew bundleRelease --no-daemon

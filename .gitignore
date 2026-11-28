@@ -10,3 +10,13 @@ packaging/android-twa/*.idsig
 node_modules/
 .wrangler/
 .dev.vars
+
+# The widget's pictures and per-style layouts, drawn by widget/make-pictures.cjs at build time
+packaging/android-twa/widget/src/main/res/drawable/widget_minute_clock_*.xml
+packaging/android-twa/widget/src/main/res/layout/widget_time_circle_cross.xml
+packaging/android-twa/widget/src/main/res/layout/widget_time_circle_draining.xml
+packaging/android-twa/widget/src/main/res/layout/widget_time_circle_filling.xml
+packaging/android-twa/app/src/main/res/drawable/widget_minute_clock_*.xml
+packaging/android-twa/app/src/main/res/layout/widget_time_circle_cross.xml
+packaging/android-twa/app/src/main/res/layout/widget_time_circle_draining.xml
+packaging/android-twa/app/src/main/res/layout/widget_time_circle_filling.xml

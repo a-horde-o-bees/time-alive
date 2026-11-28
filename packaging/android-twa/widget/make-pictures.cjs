@@ -2,6 +2,8 @@
 // written three times, once for each box style a widget can have (the app's Shapes setting): cross,
 // draining and filling.
 //   node packaging/android-twa/widget/make-pictures.cjs
+// apply.sh runs it, so the pictures are drawn at build time; they are not committed, and .gitignore
+// names each one it writes.
 // A widget cannot animate, so what changes between the widget's redraws is shipped as pictures, and
 // the widget is told which one to show. The home screen is never left to step through them by itself:
 // it does that by counting, not by reading the clock, so it stops while it is covered or the screen is

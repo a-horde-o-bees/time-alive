@@ -167,7 +167,7 @@ bubblewrap update --skipVersionUpgrade   # after editing twa-manifest.json
 widget/apply.sh                          # always, after an update
 ```
 
-Both copies are committed. The release workflow refuses to build if they differ. The widget's manifest entries are in `widget/src/release/AndroidManifest.xml`, which Gradle merges into Bubblewrap's manifest for the release build.
+Both copies are committed, except the minute-box pictures and the three per-style layouts: `apply.sh` draws those with `make-pictures.cjs` before it copies, so they are made at build time, and `.gitignore` names each one in both places. The release workflow refuses to build if the committed copies differ, and both it and the checks workflow run `apply.sh` and fail if that changes a committed file or writes one `.gitignore` does not name. The widget's manifest entries are in `widget/src/release/AndroidManifest.xml`, which Gradle merges into Bubblewrap's manifest for the release build.
 
 **How it keeps time.** A widget is a still picture that the app sends. `WidgetClock` asks to be called at every multiple of ten seconds on the wall clock, with an alarm that does not wake the phone; Android only calls on time if the user has granted Alarms & reminders, which the colour screen offers when a widget is placed. When a whole minute has just begun, or a call comes more than a second and a half late (the phone was asleep), `TimeCircleWidget`, which the two widgets share, redraws the rings. Every other call is a step: a partial update that only says which picture the current minute's box should be on. That box, crossed off, drained or filled as the minute passes, is six still pictures, one for each ten seconds. The home screen is never left to step through them itself, because a home screen counts instead of reading the clock: it stops while it is covered or the screen is off and begins at a moment of its own, so anything it steps drifts. Up to 1.6.2 the box was twelve pictures that the home screen showed one every five seconds by itself. Without Alarms & reminders Android puts the calls off by up to ten minutes; each one then comes late, and the rings and the box are both redrawn for whenever it arrives. The digital time is a `TextClock`, a view of Android's that reads the clock itself, so it is always right. The minute box's pictures exist three times over, once for each box style, and there is one layout per style that differs only in which pictures it shows; `TimeCircleWidget` picks the layout. They all draw the box at the top of the ring, and the widget turns them to the right minute, so six pictures serve all sixty positions. The analog hands are drawn with the rings, so they move once a minute and there is no second hand.
 
@@ -180,8 +180,8 @@ Both copies are committed. The release workflow refuses to build if they differ.
 | `src/main/java/.../widget/AnalogClockWidget.java` and `DigitalClockWidget.java` | The two widgets; each only names its display |
 | `src/main/java/.../widget/WidgetClock.java` | Asks to be called every ten seconds to step or redraw the widgets, and redraws them when the clock changes |
 | `src/main/java/.../widget/TimeCircleConfigActivity.java` | The colour screen shown when a widget is placed |
-| `make-pictures.cjs` | Writes the minute-box pictures and a widget layout for each box style |
-| `apply.sh` | Copies the widget into `app/`, clearing the last copy first |
+| `make-pictures.cjs` | Writes the minute-box pictures and a widget layout for each box style; run by `apply.sh`, and what it writes is not committed |
+| `apply.sh` | Draws the pictures, then copies the widget into `app/`, clearing the last copy first |
 
 The digital time's typeface is the app's default, Roboto, cut down to plain Latin at medium weight (`res/font/widget_digits.ttf`), so it looks the same on phones whose own system font is something else.
 
