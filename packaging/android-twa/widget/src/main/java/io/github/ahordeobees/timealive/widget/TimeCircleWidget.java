@@ -30,23 +30,29 @@ import io.github.ahordeobees.timealive.R;
  * There are two widgets, one for each kind of clock (AnalogClockWidget, DigitalClockWidget); they
  * differ only in which they draw, and all the work is here.
  *
- * A widget is a still picture, so the rings are redrawn once a minute (WidgetClock asks for that).
- * Android only allows it on the minute if the user has granted "Alarms and reminders"; without it the
- * redraw can be up to ten minutes late. The parts that should not wait for a redraw are views the home
- * screen keeps moving itself: the current minute's box (twelve pictures, one every five seconds) and
- * the digital time (a TextClock). See the widget_time_circle layouts and make-pictures.cjs.
+ * A widget is a still picture that the app sends. The rings are redrawn once a minute. What changes
+ * between redraws:
+ *   - the digital time is a TextClock, a view of Android's that reads the clock, so it is always right;
+ *   - the current minute's box passes through six pictures, one every ten seconds. WidgetClock is
+ *     called every ten seconds on the wall clock, and each call says which picture to show (step).
+ *     The home screen could step through them by itself, but it does so by counting, not by the
+ *     clock: it stops while it is covered or the screen is off, and begins at a moment of its own, so
+ *     whatever it steps drifts. Up to 1.6.2 the box was twelve pictures stepped that way.
+ * Android only calls on time if the user has granted "Alarms and reminders"; without it a call can be
+ * up to ten minutes late, and the box and the rings are both redrawn for whenever it comes. See the
+ * widget_time_circle layouts and make-pictures.cjs.
  *
  * There was a third widget, with the app's hourglass in the middle: sixty pictures of sand, one a
- * second. It was taken out in 1.6.3. A home screen steps through pictures by counting, not by the
- * clock, so it stops while it is out of sight and its seconds begin at a moment of its own; on a phone
- * the sand fell visibly out of step. A box that changes every five seconds does not show it.
+ * second, stepped by the home screen. It was taken out in 1.6.3; on a phone the sand fell visibly out
+ * of step with the seconds.
  *
  * Every half hour, and whenever a widget is placed, resized or recoloured, the whole widget is sent
- * afresh: sizes, colours and all. The once-a-minute redraw sends only what a minute changes.
+ * afresh: sizes, colours and all. The once-a-minute redraw sends only what a minute changes, and a
+ * step only the box's picture.
  */
 public abstract class TimeCircleWidget extends AppWidgetProvider {
     static final String PREFS = "time_circle";
-    static final int MINUTE_STEPS = 12;          // as MINUTE_STEPS in make-pictures.cjs
+    static final int MINUTE_STEPS = 6;           // as MINUTE_STEPS in make-pictures.cjs
     private static final Class<?>[] KINDS = {AnalogClockWidget.class, DigitalClockWidget.class};
 
     @Override
@@ -84,6 +90,34 @@ public abstract class TimeCircleWidget extends AppWidgetProvider {
         for (Class<?> kind : KINDS) {
             for (int id : manager.getAppWidgetIds(new ComponentName(context, kind))) update(context, manager, id, full);
         }
+    }
+
+    /** Puts the current minute's box of every placed widget on the picture the clock calls for. */
+    static void stepAll(Context context) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        int step = stepOf(Calendar.getInstance());
+        for (Class<?> kind : KINDS) {
+            for (int id : manager.getAppWidgetIds(new ComponentName(context, kind))) manager.partiallyUpdateAppWidget(id, step(context, styleOf(context, id), step));
+        }
+    }
+
+    /**
+     * A step: only which of its pictures the current minute's box is on. It is sent for the layout the
+     * widget already has (its box style), since a partial update must match the layout it is applied to.
+     */
+    static RemoteViews step(Context context, int style, int step) {
+        RemoteViews views = new RemoteViews(context.getPackageName(), LAYOUTS[style]);
+        views.setDisplayedChild(R.id.widget_minute_clock, step);
+        return views;
+    }
+
+    /**
+     * Which of the minute box's pictures belongs to this moment. A quarter of a second is added so that
+     * a call that comes a moment before its ten seconds are up (the clock was nudged) still moves on.
+     */
+    static int stepOf(Calendar now) {
+        int ms = now.get(Calendar.SECOND) * 1000 + now.get(Calendar.MILLISECOND) + 250;
+        return Math.min(MINUTE_STEPS - 1, ms * MINUTE_STEPS / 60000);
     }
 
     /** Which clock a placed widget shows, from which of the two widgets it is. */
@@ -130,8 +164,9 @@ public abstract class TimeCircleWidget extends AppWidgetProvider {
         views.setImageViewBitmap(R.id.widget_rings,
                 ClockRenderer.draw(size, face, p, style, now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE), second));
 
-        // The current minute's box passes through twelve pictures, one every five seconds. They are drawn
-        // at the top of the ring and turned to this minute; each redraw puts them back in step.
+        // The current minute's box passes through six pictures, one every ten seconds. They are drawn at
+        // the top of the ring and turned to this minute; this shows the one the clock calls for, and the
+        // steps in between (WidgetClock) move it on.
         int turn = Math.round(now.get(Calendar.MINUTE) * 10000f / 60);
         for (int k = 0; k < MINUTE_STEPS; k++) {
             int picture = idOf(context, "widget_minute_clock_%02d", k);
@@ -139,7 +174,7 @@ public abstract class TimeCircleWidget extends AppWidgetProvider {
             views.setInt(picture, "setImageLevel", turn);
             if (full) views.setInt(picture, "setColorFilter", p.now);
         }
-        views.setDisplayedChild(R.id.widget_minute_clock, second * MINUTE_STEPS / 60);
+        views.setDisplayedChild(R.id.widget_minute_clock, stepOf(now));
         if (!full) {
             manager.partiallyUpdateAppWidget(id, views);
             return;

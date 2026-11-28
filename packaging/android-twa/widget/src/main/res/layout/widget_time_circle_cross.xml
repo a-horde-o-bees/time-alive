@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Made by make-pictures.cjs, for widgets whose boxes are cross. The rings are one picture, redrawn by TimeCircleWidget. Over it sit the
-     things the home screen keeps moving by itself: the current minute's box, twelve pictures shown one
-     every five seconds, and the digital time, which only the Digital clock shows. The pictures and the
-     background are drawn in white and tinted to the widget's colours. -->
+<!-- Made by make-pictures.cjs, for widgets whose boxes are cross. The rings are one picture, redrawn by TimeCircleWidget. Over it sit
+     the current minute's box, 6 pictures of which the widget shows one every 10 seconds by the
+     clock (the home screen does not step them itself), and the digital time, a TextClock, which only the
+     Digital clock shows. The pictures and the background are drawn in white and tinted to the widget's
+     colours. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent">
     <ImageView android:id="@+id/widget_bg" android:layout_width="match_parent" android:layout_height="match_parent"
@@ -11,19 +12,13 @@
         <ImageView android:id="@+id/widget_rings" android:layout_width="match_parent" android:layout_height="match_parent"
             android:scaleType="fitCenter" android:contentDescription="@string/widget_time_circle" />
     <ViewFlipper android:id="@+id/widget_minute_clock" android:layout_width="match_parent" android:layout_height="match_parent"
-        android:autoStart="true" android:flipInterval="5000" android:visibility="gone">
+        android:autoStart="false" android:visibility="gone">
         <ImageView android:id="@+id/widget_minute_clock_00" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_minute_clock_cross_00_turn" android:importantForAccessibility="no" />
         <ImageView android:id="@+id/widget_minute_clock_01" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_minute_clock_cross_01_turn" android:importantForAccessibility="no" />
         <ImageView android:id="@+id/widget_minute_clock_02" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_minute_clock_cross_02_turn" android:importantForAccessibility="no" />
         <ImageView android:id="@+id/widget_minute_clock_03" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_minute_clock_cross_03_turn" android:importantForAccessibility="no" />
         <ImageView android:id="@+id/widget_minute_clock_04" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_minute_clock_cross_04_turn" android:importantForAccessibility="no" />
         <ImageView android:id="@+id/widget_minute_clock_05" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_minute_clock_cross_05_turn" android:importantForAccessibility="no" />
-        <ImageView android:id="@+id/widget_minute_clock_06" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_minute_clock_cross_06_turn" android:importantForAccessibility="no" />
-        <ImageView android:id="@+id/widget_minute_clock_07" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_minute_clock_cross_07_turn" android:importantForAccessibility="no" />
-        <ImageView android:id="@+id/widget_minute_clock_08" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_minute_clock_cross_08_turn" android:importantForAccessibility="no" />
-        <ImageView android:id="@+id/widget_minute_clock_09" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_minute_clock_cross_09_turn" android:importantForAccessibility="no" />
-        <ImageView android:id="@+id/widget_minute_clock_10" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_minute_clock_cross_10_turn" android:importantForAccessibility="no" />
-        <ImageView android:id="@+id/widget_minute_clock_11" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_minute_clock_cross_11_turn" android:importantForAccessibility="no" />
     </ViewFlipper>
         <!-- Each is centred by itself; TimeCircleWidget pads them into place, the digits dead centre and
              AM or PM beneath. -->

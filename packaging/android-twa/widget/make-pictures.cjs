@@ -2,8 +2,10 @@
 // written three times, once for each box style a widget can have (the app's Shapes setting): cross,
 // draining and filling.
 //   node packaging/android-twa/widget/make-pictures.cjs
-// A widget cannot animate, but the home screen will step through a fixed set of pictures by itself, so
-// what moves between the widget's own redraws is shipped as pictures.
+// A widget cannot animate, so what changes between the widget's redraws is shipped as pictures, and
+// the widget is told which one to show. The home screen is never left to step through them by itself:
+// it does that by counting, not by reading the clock, so it stops while it is covered or the screen is
+// off, begins at a moment of its own, and drifts.
 //
 // (This script was make-sand.cjs, and also wrote sixty pictures of sand for an Hourglass widget. That
 // widget was taken out in 1.6.3: a home screen steps through pictures by counting, not by the clock, so
@@ -30,10 +32,12 @@ for (const f of fs.readdirSync(path.join(res, 'drawable'))) if (/^widget_(sand|m
 
 // The current minute's box, as it passes. The rings are redrawn only once a minute, so this box is not in
 // that picture: it is shown by a second set of still pictures, MINUTE_STEPS of them, one every
-// 60 / MINUTE_STEPS seconds. Each picture draws the box at the top of the minutes ring; the widget turns
-// the whole picture to the right minute by setting its level (a <rotate> drawable turns by its level).
+// 60 / MINUTE_STEPS seconds. WidgetClock is called at each step and TimeCircleWidget says which picture
+// to show. Each picture draws the box at the top of the minutes ring; the widget turns the whole picture
+// to the right minute by setting its level (a <rotate> drawable turns by its level). (Up to 1.6.2 there
+// were twelve, and the home screen stepped through them every five seconds by itself.)
 // (The pictures are filed under "clock", from when there was a second set for the Hourglass widget.)
-const MINUTE_STEPS = 12;
+const MINUTE_STEPS = 6;                                  // as MINUTE_STEPS in TimeCircleWidget
 const TAU = Math.PI * 2, K24 = TAU / 24 * 0.7, K60 = TAU / 60 * 0.76, HOUR_CELL = 0.76;
 const gp = D * 0.052, rh = (D - gp) / (1 + HOUR_CELL * K24 / 2), sh = HOUR_CELL * K24 * rh;
 const minuteRing = {
@@ -65,17 +69,18 @@ for (const [kind, { rm, sm }] of Object.entries(minuteRing)) {
   }
 }
 const minuteFlipper = (kind, style) => `    <ViewFlipper android:id="@+id/widget_minute_${kind}" android:layout_width="match_parent" android:layout_height="match_parent"
-        android:autoStart="true" android:flipInterval="${60000 / MINUTE_STEPS}" android:visibility="gone">
+        android:autoStart="false" android:visibility="gone">
 ${Array.from({ length: MINUTE_STEPS }, (_, k) => `        <ImageView android:id="@+id/widget_minute_${kind}_${String(k).padStart(2, '0')}" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_minute_${kind}_${style}_${String(k).padStart(2, '0')}_turn" android:importantForAccessibility="no" />`).join('\n')}
     </ViewFlipper>`;
 
 for (const f of fs.readdirSync(path.join(res, 'layout'))) if (/^widget_time_circle(_(cross|draining|filling))?\.xml$/.test(f)) fs.unlinkSync(path.join(res, 'layout', f));
 // One layout for each box style, the same but for the pictures it shows. TimeCircleWidget picks the layout.
 for (const style of STYLES) fs.writeFileSync(path.join(res, 'layout', `widget_time_circle_${style}.xml`), `<?xml version="1.0" encoding="utf-8"?>
-<!-- Made by make-pictures.cjs, for widgets whose boxes are ${style}. The rings are one picture, redrawn by TimeCircleWidget. Over it sit the
-     things the home screen keeps moving by itself: the current minute's box, twelve pictures shown one
-     every five seconds, and the digital time, which only the Digital clock shows. The pictures and the
-     background are drawn in white and tinted to the widget's colours. -->
+<!-- Made by make-pictures.cjs, for widgets whose boxes are ${style}. The rings are one picture, redrawn by TimeCircleWidget. Over it sit
+     the current minute's box, ${MINUTE_STEPS} pictures of which the widget shows one every ${60 / MINUTE_STEPS} seconds by the
+     clock (the home screen does not step them itself), and the digital time, a TextClock, which only the
+     Digital clock shows. The pictures and the background are drawn in white and tinted to the widget's
+     colours. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent">
     <ImageView android:id="@+id/widget_bg" android:layout_width="match_parent" android:layout_height="match_parent"
