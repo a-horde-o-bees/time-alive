@@ -26,25 +26,28 @@ import java.util.Locale;
 import io.github.ahordeobees.timealive.R;
 
 /**
- * The time circle on the home screen: today's hours and minutes as rings, with something in the
- * middle. There are three widgets, one for each thing that can sit there (HourglassWidget,
- * AnalogClockWidget, DigitalClockWidget); they differ only in which display they draw, and all the work
- * is here.
+ * The time circle on the home screen: today's hours and minutes as rings, with a clock in the middle.
+ * There are two widgets, one for each kind of clock (AnalogClockWidget, DigitalClockWidget); they
+ * differ only in which they draw, and all the work is here.
  *
  * A widget is a still picture, so the rings are redrawn once a minute (WidgetClock asks for that).
  * Android only allows it on the minute if the user has granted "Alarms and reminders"; without it the
  * redraw can be up to ten minutes late. The parts that should not wait for a redraw are views the home
- * screen keeps moving itself: the current minute's box (twelve pictures, one every five seconds), the
- * digital time (a TextClock) and the hourglass (sixty pictures, one a second). See
- * widget_time_circle.xml and make-sand.cjs.
+ * screen keeps moving itself: the current minute's box (twelve pictures, one every five seconds) and
+ * the digital time (a TextClock). See the widget_time_circle layouts and make-pictures.cjs.
+ *
+ * There was a third widget, with the app's hourglass in the middle: sixty pictures of sand, one a
+ * second. It was taken out in 1.6.3. A home screen steps through pictures by counting, not by the
+ * clock, so it stops while it is out of sight and its seconds begin at a moment of its own; on a phone
+ * the sand fell visibly out of step. A box that changes every five seconds does not show it.
  *
  * Every half hour, and whenever a widget is placed, resized or recoloured, the whole widget is sent
  * afresh: sizes, colours and all. The once-a-minute redraw sends only what a minute changes.
  */
 public abstract class TimeCircleWidget extends AppWidgetProvider {
     static final String PREFS = "time_circle";
-    static final int MINUTE_STEPS = 12;          // as MINUTE_STEPS in make-sand.cjs
-    private static final Class<?>[] KINDS = {HourglassWidget.class, AnalogClockWidget.class, DigitalClockWidget.class};
+    static final int MINUTE_STEPS = 12;          // as MINUTE_STEPS in make-pictures.cjs
+    private static final Class<?>[] KINDS = {AnalogClockWidget.class, DigitalClockWidget.class};
 
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
@@ -83,11 +86,10 @@ public abstract class TimeCircleWidget extends AppWidgetProvider {
         }
     }
 
-    /** Which display a placed widget shows, from which of the three widgets it is. */
+    /** Which clock a placed widget shows, from which of the two widgets it is. */
     static int faceOf(AppWidgetManager manager, int id) {
         AppWidgetProviderInfo info = manager.getAppWidgetInfo(id);
         String name = info == null || info.provider == null ? "" : info.provider.getClassName();
-        if (name.equals(HourglassWidget.class.getName())) return ClockRenderer.HOURGLASS;
         if (name.equals(AnalogClockWidget.class.getName())) return ClockRenderer.ANALOG;
         return ClockRenderer.DIGITAL;
     }
@@ -106,7 +108,7 @@ public abstract class TimeCircleWidget extends AppWidgetProvider {
         return style >= 0 && style < ClockRenderer.STYLES.length ? style : ClockRenderer.CROSS;
     }
 
-    // one layout for each box style, the same but for the pictures it shows (make-sand.cjs)
+    // one layout for each box style, the same but for the pictures it shows (make-pictures.cjs)
     private static final int[] LAYOUTS = {R.layout.widget_time_circle_cross, R.layout.widget_time_circle_draining, R.layout.widget_time_circle_filling};
 
     static ClockRenderer.Palette paletteOf(Context context, int id) {
@@ -118,7 +120,6 @@ public abstract class TimeCircleWidget extends AppWidgetProvider {
     static void update(Context context, AppWidgetManager manager, int id, boolean full) {
         Resources res = context.getResources();
         int face = faceOf(manager, id);
-        boolean glass = face == ClockRenderer.HOURGLASS;
         ClockRenderer.Palette p = paletteOf(context, id);
         Calendar now = Calendar.getInstance();
         int second = now.get(Calendar.SECOND);
@@ -131,37 +132,21 @@ public abstract class TimeCircleWidget extends AppWidgetProvider {
 
         // The current minute's box passes through twelve pictures, one every five seconds. They are drawn
         // at the top of the ring and turned to this minute; each redraw puts them back in step.
-        String ring = glass ? "glass" : "clock";
         int turn = Math.round(now.get(Calendar.MINUTE) * 10000f / 60);
         for (int k = 0; k < MINUTE_STEPS; k++) {
-            int picture = idOf(context, "widget_minute_%s_%02d", ring, k);
+            int picture = idOf(context, "widget_minute_clock_%02d", k);
             if (picture == 0) continue;
             views.setInt(picture, "setImageLevel", turn);
             if (full) views.setInt(picture, "setColorFilter", p.now);
         }
-        views.setDisplayedChild(glass ? R.id.widget_minute_glass : R.id.widget_minute_clock, second * MINUTE_STEPS / 60);
-        // The sand's sixty pictures step on by themselves once a second; each redraw puts them back in step.
-        if (glass) {
-            views.setDisplayedChild(R.id.widget_sand_ink, second);
-            views.setDisplayedChild(R.id.widget_sand_now, second);
-        }
+        views.setDisplayedChild(R.id.widget_minute_clock, second * MINUTE_STEPS / 60);
         if (!full) {
             manager.partiallyUpdateAppWidget(id, views);
             return;
         }
 
         views.setInt(R.id.widget_bg, "setColorFilter", p.bg);
-        views.setViewVisibility(R.id.widget_minute_glass, glass ? View.VISIBLE : View.GONE);
-        views.setViewVisibility(R.id.widget_minute_clock, glass ? View.GONE : View.VISIBLE);
-        views.setViewVisibility(R.id.widget_sand_ink, glass ? View.VISIBLE : View.GONE);
-        views.setViewVisibility(R.id.widget_sand_now, glass ? View.VISIBLE : View.GONE);
-        if (glass) {
-            // the pictures are drawn in one colour each and tinted here, so a widget can have its own colours
-            for (int k = 0; k < 60; k++) {
-                views.setInt(idOf(context, "widget_sand_%s_%02d", "ink", k), "setColorFilter", p.ink);
-                views.setInt(idOf(context, "widget_sand_%s_%02d", "now", k), "setColorFilter", p.now);
-            }
-        }
+        views.setViewVisibility(R.id.widget_minute_clock, View.VISIBLE);
         boolean digital = face == ClockRenderer.DIGITAL, twelve = !DateFormat.is24HourFormat(context);
         views.setViewVisibility(R.id.widget_digits, digital ? View.VISIBLE : View.GONE);
         views.setViewVisibility(R.id.widget_ampm, digital && twelve ? View.VISIBLE : View.GONE);
@@ -178,8 +163,8 @@ public abstract class TimeCircleWidget extends AppWidgetProvider {
         manager.updateAppWidget(id, views);
     }
 
-    private static int idOf(Context context, String pattern, String part, int k) {
-        return context.getResources().getIdentifier(String.format(Locale.US, pattern, part, k), "id", context.getPackageName());
+    private static int idOf(Context context, String pattern, int k) {
+        return context.getResources().getIdentifier(String.format(Locale.US, pattern, k), "id", context.getPackageName());
     }
 
     /** The widest a time can be and the height of a digit, for a text size of 1, in the widget's typeface. */

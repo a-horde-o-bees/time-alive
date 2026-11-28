@@ -5,13 +5,6 @@
     <!-- Lets the widgets redraw on the minute. Android 13 and later leave it off until the user allows it. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <application>
-        <receiver android:name="io.github.ahordeobees.timealive.widget.HourglassWidget"
-            android:exported="true" android:label="@string/widget_hourglass">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_hourglass_info" />
-        </receiver>
         <receiver android:name="io.github.ahordeobees.timealive.widget.AnalogClockWidget"
             android:exported="true" android:label="@string/widget_analog">
             <intent-filter>

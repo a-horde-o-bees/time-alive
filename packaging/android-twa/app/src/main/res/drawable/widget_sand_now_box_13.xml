@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Made by make-sand.cjs: this second's square at second 13. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="200dp" android:height="200dp" android:viewportWidth="1000" android:viewportHeight="1000">
-    <path android:pathData="M518.4,680.6h12.3a4.6,4.6 0 0 1 4.6,4.6v12.3a4.6,4.6 0 0 1 -4.6,4.6h-12.3a4.6,4.6 0 0 1 -4.6,-4.6v-12.3a4.6,4.6 0 0 1 4.6,-4.6z" android:fillColor="#FFFFFF" />
-</vector>

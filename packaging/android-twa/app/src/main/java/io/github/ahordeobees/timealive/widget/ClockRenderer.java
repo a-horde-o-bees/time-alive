@@ -13,23 +13,22 @@ import android.graphics.RectF;
  *
  * The current minute's box is the one thing left out of the picture. It would only be right at the
  * moment of drawing, so a view laid over the picture shows it instead, stepping its level on through
- * the minute (see make-sand.cjs).
+ * the minute (see make-pictures.cjs).
  *
  * What sits in the middle depends on the display. The analog dial and hands are drawn here. The
- * digital time and the hourglass are views laid over this picture, because the home screen keeps
- * those moving by itself between the widget's own updates.
+ * digital time is a view laid over this picture, because the home screen keeps it moving by itself
+ * between the widget's own updates.
  */
 final class ClockRenderer {
-    static final int HOURGLASS = 0, ANALOG = 1, DIGITAL = 2;
+    static final int ANALOG = 0, DIGITAL = 1;
     // How boxes show time passing, the app's Shapes setting, in its order: empty boxes crossed off as
     // they pass (the default); passed empty and ahead full; or the reverse. The names are the ones the
-    // widget's pictures and layouts are filed under (make-sand.cjs).
+    // widget's pictures and layouts are filed under (make-pictures.cjs).
     static final int CROSS = 0, DRAINING = 1, FILLING = 2;
     static final String[] STYLES = {"cross", "draining", "filling"};
 
     private static final double TAU = Math.PI * 2, K24 = TAU / 24 * 0.7, K60 = TAU / 60 * 0.76;
     private static final float HOUR_CELL = 0.76f;   // an hour box's size as a share of the largest that fits
-    static final float GLASS_ROOM = 0.585f;         // the hourglass's share of the circle's radius, as in the app
 
     /**
      * The colours a widget is drawn in. Everything is grey but the now colour, which is one of eight,
@@ -83,7 +82,7 @@ final class ClockRenderer {
     /** Radius of the circle the rings are drawn in, for a picture this many pixels square. */
     static float radius(int size) { return size / 2f - size * 0.012f; }
 
-    /** Radius left free in the middle for the dial or the digits, on the two clock displays. */
+    /** Radius left free in the middle for the dial or the digits. */
     static float freeRadius(int size) {
         float d = radius(size), gp = d * 0.052f, g = d * 0.062f;
         float rh = (float) ((d - gp) / (1 + HOUR_CELL * K24 / 2)), sh = (float) (HOUR_CELL * K24 * rh);
@@ -101,12 +100,6 @@ final class ClockRenderer {
         float rh = (float) ((d - gp) / (1 + HOUR_CELL * K24 / 2)), sh = (float) (HOUR_CELL * K24 * rh);
         ring(canvas, p, style, c, rh, 24, sh, hour, hf, hair, false);
 
-        if (face == HOURGLASS) {
-            float r1 = rh - sh / 2 - gp, r2 = d * GLASS_ROOM;
-            float rm = (r1 + r2) / 2, sm = (float) Math.min(K60 * rm, r1 - r2 - 2 * gp);
-            ring(canvas, p, style, c, rm, 60, sm, minute, mf, hair, true);
-            return bitmap;
-        }
         float g = d * 0.062f;
         float rm = (float) ((rh - sh / 2 - g) / (1 + K60 / 2)), sm = (float) (K60 * rm);
         ring(canvas, p, style, c, rm, 60, sm, minute, mf, hair, true);

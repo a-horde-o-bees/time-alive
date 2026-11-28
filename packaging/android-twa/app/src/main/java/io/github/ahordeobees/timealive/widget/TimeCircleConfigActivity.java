@@ -171,15 +171,11 @@ public class TimeCircleConfigActivity extends Activity {
         canvas.drawRoundRect(new RectF(0, 0, size, size), size * 0.14f, size * 0.14f, paint);
         canvas.drawBitmap(ClockRenderer.draw(inner, face, p, style, hour, minute, second), pad, pad, null);
         String name = ClockRenderer.STYLES[style];
-        boolean glass = face == ClockRenderer.HOURGLASS;
         canvas.save();
         canvas.rotate(minute * 6f, size / 2f, size / 2f);
-        layer(context, canvas, String.format(Locale.US, "widget_minute_%s_%s_%02d", glass ? "glass" : "clock", name, second * TimeCircleWidget.MINUTE_STEPS / 60), p.now, pad, inner);
+        layer(context, canvas, String.format(Locale.US, "widget_minute_clock_%s_%02d", name, second * TimeCircleWidget.MINUTE_STEPS / 60), p.now, pad, inner);
         canvas.restore();
-        if (glass) {
-            layer(context, canvas, String.format(Locale.US, "widget_sand_ink_%s_%02d", name, second), p.ink, pad, inner);
-            layer(context, canvas, String.format(Locale.US, "widget_sand_now_%s_%02d", style == ClockRenderer.CROSS ? "cross" : "box", second), p.now, pad, inner);
-        } else if (face == ClockRenderer.DIGITAL) {
+        if (face == ClockRenderer.DIGITAL) {
             boolean twelve = !DateFormat.is24HourFormat(context);
             float[] box = TimeCircleWidget.digitBox(context, paint);
             float big = ClockRenderer.freeRadius(inner) / (float) Math.hypot(box[0] / 2, box[1] / 2), baseline = size / 2f + box[1] * big / 2;
