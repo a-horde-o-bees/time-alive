@@ -112,6 +112,47 @@ canvas{display:block;width:100%;height:100%}
 .setup-card .parts input{width:64px;margin:0}
 .setup-card .parts input.wide{width:92px}
 .setup-card .parts .ampm{width:64px}
+/* The time of birth's time zone: a box under the time boxes, in the same group, labelled the same way.
+   It shows the zone's name and, lighter, its offset from UTC on the date of birth; it opens a list of zones. */
+.zone{display:flex;justify-content:flex-end;min-width:0;max-width:100%}
+.field>.zone{flex-basis:100%}
+.zone-in{display:flex;flex-direction:column;gap:2px;min-width:0;max-width:100%;font-size:.68rem;font-weight:400;color:var(--muted);text-align:left}
+.zone-btn{position:relative;display:flex;align-items:center;min-width:0;max-width:100%;min-height:40px;padding:8px 32px 8px 12px;font:inherit;font-size:1rem;
+  color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;white-space:nowrap;text-align:left;cursor:pointer}
+.zone-btn .zn{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.zone-btn .zo,.zlist .zo{color:var(--muted);flex:none;font-variant-numeric:tabular-nums}
+.zone-btn svg{position:absolute;right:11px;top:50%;margin-top:-4px;color:var(--muted)}
+.setup-card .zone{margin:0 0 12px}
+.setup-card .zone-in{width:100%}
+.setup-card .setup-opt+.parts{margin-bottom:8px}
+/* The list of zones: a sheet from the bottom of the screen, with a search box */
+.zsheet-back{position:fixed;inset:0;z-index:30;background:rgba(10,10,10,.38);display:flex;align-items:flex-end;justify-content:center}
+.zsheet-back[hidden]{display:none}
+.zsheet{background:var(--surface);border:1px solid var(--line);border-bottom:0;border-radius:18px 18px 0 0;width:100%;max-width:var(--maxw);
+  height:min(82svh,680px);display:flex;flex-direction:column;padding:16px 16px 0;box-shadow:0 -14px 36px -14px rgba(20,22,50,.4)}
+.zsheet:focus{outline:none}
+.zsheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.zsheet h2{margin:0;font-size:1.05rem;font-weight:500}
+.zsheet-note{margin:4px 0 12px;color:var(--muted);font-size:.86rem}
+.zsearch{position:relative}
+.zsearch svg{position:absolute;left:12px;top:50%;margin-top:-8px;color:var(--muted);pointer-events:none}
+.zsearch input{-webkit-appearance:none;appearance:none;font:inherit;font-size:1rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;width:100%;min-height:44px;padding:0 12px 0 36px}
+.zsearch input::-webkit-search-cancel-button{display:none}
+.zsearch input:focus-visible{outline:none;border-color:var(--ink)}
+.zsearch input::placeholder{color:var(--muted);opacity:.8}
+.zlist{list-style:none;margin:10px -16px 0;padding:0 0 env(safe-area-inset-bottom,0px);overflow:auto;flex:1;overscroll-behavior:contain}
+.zlist .zsec{font-size:.68rem;color:var(--muted);padding:12px 16px 4px;text-transform:uppercase;letter-spacing:.06em}
+.zlist button{appearance:none;width:100%;display:flex;align-items:center;gap:10px;padding:12px 16px;border:0;border-bottom:1px solid var(--line);
+  background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.zlist button:hover{background:var(--bg)}
+.zlist .zt{flex:1;min-width:0}
+.zlist .zn{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.zlist small{display:block;color:var(--muted);font-size:.78rem;margin-top:1px}
+.zlist .zo{font-size:.9rem}
+.zlist .ztick{width:16px;flex:none;color:var(--ink);visibility:hidden}
+.zlist button[aria-current="true"] .ztick{visibility:visible}
+.zlist button[aria-current="true"] .zn{font-weight:500}
+.zlist .zempty{padding:18px 16px;color:var(--muted);font-size:.9rem}
 .seg{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
 .seg[hidden]{display:none}
 .stack{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
@@ -185,6 +226,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
         <span class="parts" id="setupDate" role="group" aria-label="Date of birth"></span>
         <span class="setup-opt" id="setupTimeLabel">Time of birth <span class="opt">optional</span></span>
         <span class="parts" id="setupTime" role="group" aria-labelledby="setupTimeLabel"></span>
+        <span class="zone" id="setupZone"></span>
         <p class="err" id="setupErr"></p>
         <button class="primary" id="setupGo">Show my time</button>
       </div>
@@ -201,6 +243,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     <div class="field">
       <span class="label" id="btimeLabel">Time of birth <span class="opt">optional</span></span>
       <span class="parts" id="btime" role="group" aria-labelledby="btimeLabel"></span>
+      <span class="zone" id="bzone"></span>
     </div>
     <div class="field">
       <span class="label" id="themeLabel">Appearance</span>
@@ -285,6 +328,17 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     </div>
   </section>
 </main>
+<div class="zsheet-back" id="zoneBack" hidden>
+  <section class="zsheet" id="zoneSheet" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="zoneTitle" aria-describedby="zoneNote">
+    <div class="zsheet-head"><h2 id="zoneTitle">Time zone of birth</h2><button type="button" class="textbtn" id="zoneDone">Done</button></div>
+    <p class="zsheet-note" id="zoneNote">Search a zone, an offset such as UTC+9, or the city of birth.</p>
+    <div class="zsearch">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m11 11 3.5 3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      <input type="search" id="zoneQuery" placeholder="Search" autocomplete="off" spellcheck="false" aria-label="Search time zones and cities" aria-controls="zoneList">
+    </div>
+    <ul class="zlist" id="zoneList" aria-labelledby="zoneTitle"></ul>
+  </section>
+</div>
 
 <script>
 (() => {
@@ -345,7 +399,12 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   };
   const FONT_FALLBACK = { sans: 'ui-sans-serif, system-ui, sans-serif', serif: 'ui-serif, Georgia, serif', mono: 'ui-monospace, Menlo, Consolas, monospace' };
   const fontStack = () => `"${FONTS[state.family][state.style]}", ${FONT_FALLBACK[state.style]}`;
-  const state = { bday: null, btime: null, ...DEFAULTS };     // btime: the time of birth as HH:MM, if it was given
+  // The phone's time zone, as an IANA name such as "America/Los_Angeles"
+  const DEVICE_TZ = (() => { try { return new Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) { return 'UTC'; } })();
+  // bday: the date of birth as YYYY-MM-DD; btime: the time of birth as HH:MM, if it was given; bzone: the time zone
+  // they were written in. The date and time are kept as written and never rebuilt from a Date, so the
+  // phone moving to another zone cannot shift them.
+  const state = { bday: null, btime: null, bzone: DEVICE_TZ, ...DEFAULTS };
   // Motion follows the device's reduce-motion setting until the Motion switch is used (null = follow it).
   // With motion reduced, units switch at once, sand and the current unit fade from one state to the next,
   // and nothing zooms, rolls or pulses.
@@ -356,12 +415,16 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   let lookOverride = null;
   const look = () => lookOverride || state.shape;
   Object.defineProperty(state, 'invert', { get: () => look() === 'draining' });
+  let addedZone = false;
   try {
     const raw = localStorage.getItem(STORE);
     if (raw) {
       const s = JSON.parse(raw);
-      if (s.bday) state.bday = parseDate(s.bday);
+      const d = parseDate(s.bday);
+      if (d) state.bday = fmtInput(d);
       if (/^\d\d:\d\d$/.test(s.btime || '')) state.btime = s.btime;
+      // a save from before the time zone was asked for was read in the phone's zone, so it is given that zone
+      if (typeof s.bzone === 'string' && s.bzone) state.bzone = s.bzone; else if (d) addedZone = true;
       if (/^[0-6]$/.test(s.weekStart)) state.weekStart = s.weekStart;
       if (FONTS[s.family]) state.family = s.family;
       if (FONT_FALLBACK[s.style]) state.style = s.style;
@@ -377,10 +440,11 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       if (['12', '24'].includes(s.clock)) state.clock = s.clock;
     }
   } catch (e) {}
+  if (addedZone) save();
   function save() {
     try {
       localStorage.setItem(STORE, JSON.stringify({
-        bday: state.bday ? fmtInput(state.bday) : null, btime: state.btime,
+        bday: state.bday, btime: state.btime, bzone: state.bzone,
         weekStart: state.weekStart, family: state.family, style: state.style, face: state.face, shape: state.shape, fade: state.fade, slider: state.slider, motion: state.motion, theme: state.theme, colour: state.colour, clock: state.clock
       }));
     } catch (e) {}
@@ -395,26 +459,68 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     return `${String(d.getFullYear()).padStart(4, '0')}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
   }
 
-  /* ---------- time model ---------- */
-  // The moment of birth: the birthday at the time of birth if one was given, otherwise the start of that
-  // day. Both are read in the time zone the device is in now. Years and the counts are measured from
-  // it; the Days calendar and the clock are not, since a calendar day runs midnight to midnight.
-  const born = () => {
-    const b = state.bday, t = /^(\d\d):(\d\d)$/.exec(state.btime || '');
-    return t ? new Date(b.getFullYear(), b.getMonth(), b.getDate(), +t[1], +t[2]) : b;
+  /* ---------- time zones ---------- */
+  const zoneKnown = {};
+  const zoneOK = id => id in zoneKnown ? zoneKnown[id] : (zoneKnown[id] = (() => { try { new Intl.DateTimeFormat('en-US', { timeZone: id }); return true; } catch (e) { return false; } })());
+  // The zone the birth is read in. A saved zone this browser does not know stays in the save, but the
+  // phone's zone is used and shown in its place.
+  const birthZone = () => zoneOK(state.bzone) ? state.bzone : DEVICE_TZ;
+  const clockFmt = {};
+  // How far ahead of UTC the clocks in a zone were at an instant, in ms (the history of every zone, as the
+  // browser knows it, is included)
+  function zoneOffset(id, t) {
+    const f = clockFmt[id] || (clockFmt[id] = new Intl.DateTimeFormat('en-US', { timeZone: id, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }));
+    const p = {};
+    for (const x of f.formatToParts(t)) p[x.type] = x.value;
+    const w = new Date(0);
+    w.setUTCFullYear(+p.year, +p.month - 1, +p.day); w.setUTCHours(+p.hour % 24, +p.minute, +p.second, 0);
+    return +w - Math.floor(t / 1000) * 1000;
+  }
+  // The instant the clocks in a zone showed a date and time. In an hour the clocks went through twice,
+  // the first time; in an hour they skipped, as far past the skip as the time was into it. That is what
+  // the browser does in the phone's own zone, so a save from before the time zone keeps its count.
+  function zonedInstant(id, y, mo, d, h, mi) {
+    const w = new Date(0);
+    w.setUTCFullYear(y, mo, d); w.setUTCHours(h, mi, 0, 0);
+    const wall = +w, offs = new Set([-864e5, 0, 864e5].map(k => zoneOffset(id, wall + k)));
+    const fits = [...offs].map(o => wall - o).filter(t => zoneOffset(id, t) === wall - t).sort((a, b) => a - b);
+    return new Date(fits.length ? fits[0] : wall - zoneOffset(id, wall - 864e5));
+  }
+  // A date (YYYY-MM-DD) and time (HH:MM, or nothing for the start of the day) as an instant in a zone
+  const instantIn = (id, date, time) => {
+    const [y, m, d] = date.split('-').map(Number), t = /^(\d\d):(\d\d)$/.exec(time || '');
+    return zonedInstant(id, y, m - 1, d, t ? +t[1] : 0, t ? +t[2] : 0);
   };
-  const addYears = (b, i) => new Date(b.getFullYear() + i, b.getMonth(), b.getDate(), b.getHours(), b.getMinutes());
+
+  /* ---------- time model ---------- */
+  // The moment of birth: the date of birth at the time of birth, or at the start of that day, as the clocks
+  // showed it in the zone of birth. Hours, minutes and seconds lived are counted from it.
+  let bornCache = { key: null, val: null };
+  const born = () => {
+    const key = state.bday + ' ' + state.btime + ' ' + birthZone();
+    if (bornCache.key !== key) bornCache = { key, val: instantIn(birthZone(), state.bday, state.btime) };
+    return bornCache.val;
+  };
+  // Birthdays: when a year of life turns over. 'here' (in use): on the date of birth as the phone's own
+  // calendar shows it, at the time of birth by the phone's clock, so you are a year older when the date
+  // comes round where you are now. 'birthplace' would turn it over when the date and time come round in
+  // the zone of birth instead. The Days calendar and the clock follow the phone's calendar either way.
+  const BIRTHDAYS = 'here';
+  function birthday(i) {
+    const [y, m, d] = state.bday.split('-').map(Number), t = /^(\d\d):(\d\d)$/.exec(state.btime || ''), h = t ? +t[1] : 0, mi = t ? +t[2] : 0;
+    return BIRTHDAYS === 'birthplace' ? zonedInstant(birthZone(), y + i, m - 1, d, h, mi) : new Date(y + i, m - 1, d, h, mi);
+  }
   const addDays = (d, i) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + i);
   const dayDiff = (a, b) => Math.round(
     (Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 864e5);
 
   let dayCache = { key: null, val: null };
   function compute(now) {
-    const b = state.bday, bt = born();
-    let k = now.getFullYear() - bt.getFullYear();
-    if (addYears(bt, k) > now) k--;
+    const b = parseDate(state.bday);                       // the date of birth on the phone's calendar
+    let k = now.getFullYear() - b.getFullYear();
+    if (birthday(k) > now) k--;
     k = Math.max(0, k);
-    const yS = addYears(bt, k), yE = addYears(bt, k + 1);
+    const yS = birthday(k), yE = birthday(k + 1);
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const L = [];
 
@@ -423,7 +529,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     // into one large block (big), and the grid is the hundred years being lived now.
     const big = Math.floor(k / 100), y0 = big * 100, nY = 100;
     const ys = [], ye = [];
-    for (let i = 0; i < nY; i++) { ys.push(+addYears(bt, y0 + i)); ye.push(+addYears(bt, y0 + i + 1)); }
+    for (let i = 0; i < nY; i++) { ys.push(+birthday(y0 + i)); ye.push(+birthday(y0 + i + 1)); }
     L.push({ key: 'years', ...SPEC.years, n: nY, cur: k - y0, s: ys, e: ye, big });
 
     // Days of the calendar year that contains today, January to December, each month a small calendar.
@@ -1479,7 +1585,8 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
         const v = {}; f.get().forEach((x, i) => { v[DATE_ORDER[i]] = x; });
         return v.month && v.day && v.year.length === 4 ? `${v.year}-${v.month.padStart(2, '0')}-${v.day.padStart(2, '0')}` : null;
       },
-      set(d) { const v = d ? { year: String(d.getFullYear()).padStart(4, '0'), month: String(d.getMonth() + 1).padStart(2, '0'), day: String(d.getDate()).padStart(2, '0') } : {}; f.set(DATE_ORDER.map(k => v[k])); },
+      // from 'YYYY-MM-DD', as saved
+      set(s) { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s || ''), v = m ? { year: m[1], month: m[2], day: m[3] } : {}; f.set(DATE_ORDER.map(k => v[k])); },
       invalid: f.invalid, focus: f.focus,
     };
   }
@@ -1522,8 +1629,8 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   function applyBirthday(v) {
     const d = parseDate(v);
     if (!d || fmtInput(d) !== v) return 'That is not a date. Check the day, month and year.';
-    if (d > new Date()) return 'That date is in the future.';
-    state.bday = d;
+    if (instantIn(birthZone(), v) > new Date()) return 'That date is in the future.';
+    state.bday = v;
     if (born() > new Date()) state.btime = null;            // born today, at a time that has not come yet
     save(); syncUI();
     return '';
@@ -1556,6 +1663,176 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     if (!msg && t) applyBirthTime(t);
   }
   $('setupGo').addEventListener('click', setupGo);
+
+  /* ---------- time zone of birth ---------- */
+  // Zones are offered by name ("Eastern Time", "Japan Standard Time"), in the app's language, one row for
+  // each name the browser gives its zones. Each row stands for one zone, which is what is saved: the
+  // phone's own zone for the row it is in, the one named in ZONE_PICKS for well-known rows, and otherwise
+  // the first of the row's zones in alphabetical order. Search also finds a zone by city; picking a row
+  // found that way saves that city's own zone, so its own history is used.
+  // A trade-off of offering zones by name: places that share a name today did not always keep the same
+  // clock (France and Germany differed in the summers of 1976 to 1979, for one), so a zone picked by name
+  // can be an hour out for some older dates of birth. Searching for the city of birth avoids that.
+  const ZONE_PICKS = ['America/New_York', 'America/Chicago', 'America/Denver', 'America/Phoenix', 'America/Los_Angeles', 'America/Anchorage',
+    'Pacific/Honolulu', 'America/Halifax', 'America/St_Johns', 'America/Mexico_City', 'America/Puerto_Rico', 'America/Panama', 'America/Bogota',
+    'America/Lima', 'America/Sao_Paulo', 'America/Argentina/Buenos_Aires', 'America/Buenos_Aires', 'America/Santiago', 'America/Caracas',
+    'Europe/London', 'Europe/Dublin', 'Europe/Lisbon', 'Europe/Paris', 'Europe/Athens', 'Europe/Moscow', 'Europe/Istanbul', 'Atlantic/Reykjavik',
+    'Africa/Lagos', 'Africa/Johannesburg', 'Africa/Maputo', 'Africa/Nairobi', 'Africa/Cairo', 'Africa/Algiers', 'Asia/Jerusalem', 'Asia/Riyadh',
+    'Asia/Dubai', 'Asia/Tehran', 'Asia/Karachi', 'Asia/Kolkata', 'Asia/Calcutta', 'Asia/Dhaka', 'Asia/Bangkok', 'Asia/Jakarta', 'Asia/Shanghai',
+    'Asia/Hong_Kong', 'Asia/Singapore', 'Asia/Manila', 'Asia/Kuala_Lumpur', 'Asia/Seoul', 'Asia/Tokyo', 'Asia/Almaty', 'Asia/Tashkent',
+    'Asia/Vladivostok', 'Asia/Novosibirsk', 'Asia/Yekaterinburg', 'Europe/Samara', 'Australia/Sydney', 'Australia/Brisbane', 'Australia/Adelaide',
+    'Australia/Perth', 'Pacific/Auckland', 'Pacific/Fiji', 'Pacific/Guam'];
+  // Cities under a name other than their zone's: the zone names Chromium still uses, and capitals with no zone of their own
+  const CITY_NAMES = { 'Asia/Calcutta': 'Kolkata', 'Europe/Kiev': 'Kyiv', 'Asia/Saigon': 'Ho Chi Minh City', 'Asia/Rangoon': 'Yangon', 'Asia/Katmandu': 'Kathmandu',
+    'America/Godthab': 'Nuuk', 'Atlantic/Faeroe': 'Faroe', 'Pacific/Truk': 'Chuuk', 'Pacific/Ponape': 'Pohnpei', 'Pacific/Enderbury': 'Kanton', 'Africa/Asmera': 'Asmara',
+    'America/Coral_Harbour': 'Atikokan', 'America/Indianapolis': 'Indianapolis', 'America/Louisville': 'Louisville', 'Asia/Ulaanbaatar': 'Ulan Bator' };
+  const CAPITALS = [['New Delhi', 'Asia/Kolkata', 'Asia/Calcutta'], ['Delhi', 'Asia/Kolkata', 'Asia/Calcutta'], ['Mumbai', 'Asia/Kolkata', 'Asia/Calcutta'], ['Beijing', 'Asia/Shanghai'],
+    ['Washington', 'America/New_York'], ['Ottawa', 'America/Toronto'], ['Canberra', 'Australia/Sydney'], ['Wellington', 'Pacific/Auckland'], ['Brasilia', 'America/Sao_Paulo'],
+    ['Rio de Janeiro', 'America/Sao_Paulo'], ['Abu Dhabi', 'Asia/Dubai'], ['Ankara', 'Europe/Istanbul'], ['Islamabad', 'Asia/Karachi'], ['Hanoi', 'Asia/Ho_Chi_Minh', 'Asia/Saigon'],
+    ['Edinburgh', 'Europe/London'], ['Cardiff', 'Europe/London'], ['Geneva', 'Europe/Zurich'], ['Munich', 'Europe/Berlin'], ['Barcelona', 'Europe/Madrid'], ['Milan', 'Europe/Rome'],
+    ['St Petersburg', 'Europe/Moscow'], ['Osaka', 'Asia/Tokyo'], ['Kyoto', 'Asia/Tokyo'], ['Busan', 'Asia/Seoul'], ['San Francisco', 'America/Los_Angeles'], ['Seattle', 'America/Los_Angeles'],
+    ['Boston', 'America/New_York'], ['Miami', 'America/New_York'], ['Atlanta', 'America/New_York'], ['Houston', 'America/Chicago'], ['Dallas', 'America/Chicago'], ['Montreal', 'America/Toronto']];
+  const MINUS = '−';
+  const fold = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const nameCache = {};
+  // A zone's name in the app's language; a zone the browser names only by its offset is called "UTC+5"
+  function zoneName(id) {
+    if (nameCache[id]) return nameCache[id];
+    let n = '';
+    for (const style of ['longGeneric', 'long']) {
+      try { n = new Intl.DateTimeFormat(undefined, { timeZone: id, timeZoneName: style }).formatToParts(new Date()).find(x => x.type === 'timeZoneName').value; break; } catch (e) {}
+    }
+    const g = /^(?:GMT|UTC)(?:([+-−])(\d+)(?::(\d\d))?)?$/.exec(n || 'GMT');
+    if (g) n = 'UTC' + (g[1] ? (g[1] === '+' ? '+' : MINUS) + +g[2] + (g[3] && g[3] !== '00' ? ':' + g[3] : '') : '');
+    return (nameCache[id] = n);
+  }
+  const offsetText = ms => { const m = Math.round(ms / 6e4), a = Math.abs(m); return 'UTC' + (m < 0 ? MINUS : '+') + Math.floor(a / 60) + (a % 60 ? ':' + String(a % 60).padStart(2, '0') : ''); };
+  // The offset a zone kept on the date of birth (at the time of birth if given), or today's when no date is in yet
+  const offsetOn = (id, date, time) => zoneOffset(id, date ? +instantIn(id, date, time) : Date.now());
+
+  // The rows, made the first time the list is opened
+  let zoneRows = null;
+  function buildRows() {
+    if (zoneRows) return zoneRows;
+    let ids = [];
+    try { ids = Intl.supportedValuesOf('timeZone'); } catch (e) {}
+    if (!ids.length) ids = ZONE_PICKS.filter(zoneOK);            // browsers without the list get the well-known zones
+    if (!ids.includes(DEVICE_TZ)) ids = [...ids, DEVICE_TZ];
+    const by = new Map();
+    for (const id of ids) { const n = zoneName(id); if (!by.has(n)) by.set(n, []); by.get(n).push(id); }
+    const cities = new Map();
+    for (const id of ids) {
+      const c = [id.split('/').pop().replace(/_/g, ' ')];
+      if (CITY_NAMES[id]) c.push(CITY_NAMES[id]);
+      cities.set(id, c);
+    }
+    for (const [city, ...cand] of CAPITALS) { const id = cand.find(x => cities.has(x)); if (id) cities.get(id).push(city); }
+    zoneRows = [...by].map(([name, list]) => ({
+      name, ids: list,
+      id: list.includes(DEVICE_TZ) ? DEVICE_TZ : ZONE_PICKS.find(x => list.includes(x)) || [...list].sort()[0],
+      cities: list.flatMap(id => cities.get(id).filter(c => id.includes('/')).map(c => ({ id, c, f: fold(c) }))),
+    }));
+    return zoneRows;
+  }
+  // What a row is also known by, for search: its names in winter and summer and their abbreviations ("EST", "CET"),
+  // where the browser gives them. Worked out on the first search.
+  function rowTerms(r) {
+    if (r.terms) return r.terms;
+    const y = new Date().getFullYear(), words = [r.name], abbr = [];
+    for (const t of [new Date(y, 0, 15), new Date(y, 6, 15)]) {
+      for (const style of ['long', 'short']) {
+        let v = '';
+        try { v = new Intl.DateTimeFormat(undefined, { timeZone: r.id, timeZoneName: style }).formatToParts(t).find(x => x.type === 'timeZoneName').value; } catch (e) {}
+        if (!v || /^(GMT|UTC)[+-−]/.test(v)) continue;
+        (style === 'short' ? abbr : words).push(fold(v));
+      }
+    }
+    return (r.terms = { words: words.map(fold), abbr });
+  }
+  const wordStart = (hay, q) => hay.startsWith(q) || hay.includes(' ' + q) || hay.includes('-' + q);
+
+  const zoneBack = $('zoneBack'), zoneSheet = $('zoneSheet'), zoneList = $('zoneList'), zoneQuery = $('zoneQuery');
+  let sheetFor = null;                                           // the field the list was opened from
+  function renderZones() {
+    const f = sheetFor, date = f.date(), time = f.time(), cur = zoneName(f.zone()), q = fold(zoneQuery.value.trim()).replace(/\s+/g, ' ');
+    const rows = buildRows().map(r => ({ r, off: offsetOn(r.id, date, time) })).sort((a, b) => a.off - b.off || a.r.name.localeCompare(b.r.name));
+    const tick = '<svg class="ztick" width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"><path d="M1.5 6.5 5.5 10.5 14.5 1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const row = (x, id = x.r.id, hint = '') => `<li><button type="button" data-id="${id}" aria-current="${x.r.name === cur}">${tick}<span class="zt"><span class="zn">${x.r.name}</span>${hint ? `<small>matches ${hint}</small>` : ''}</span><span class="zo">${offsetText(id === x.r.id ? x.off : offsetOn(id, date, time))}</span></button></li>`;
+    let html = '';
+    if (!q) {
+      const mine = rows.find(x => x.r.ids.includes(DEVICE_TZ));
+      html = '<li class="zsec">This phone</li>' + row(mine) + '<li class="zsec">All time zones</li>' + rows.map(x => row(x)).join('');
+    } else {
+      // an offset such as "utc+9", "+9", "gmt-5" or "+5:30"
+      const o = /^(?:utc|gmt)? ?([+\-−]) ?(\d{1,2})(?::?(\d\d))?$/.exec(q);
+      const want = o && (o[1] === '+' ? 1 : -1) * (+o[2] * 60 + +(o[3] || 0)) * 6e4;
+      const named = [], byCity = [];
+      for (const x of rows) {
+        if (o) { if (x.off === want) named.push(x); continue; }
+        const t = rowTerms(x.r);
+        if (t.words.some(w => wordStart(w, q)) || t.abbr.some(a => a === q || (q.length > 1 && a.startsWith(q)))) { named.push(x); continue; }
+        const c = x.r.cities.find(c => c.f === q) || x.r.cities.find(c => wordStart(c.f, q));
+        if (c) byCity.push({ x, c });
+      }
+      // The phone's own zone first when it matches; then names that begin with what was typed, shortest
+      // first, so "eastern" gives Eastern Time before Eastern European Time; then the rest from west to east.
+      const mineFirst = (a, b) => b.r.ids.includes(DEVICE_TZ) - a.r.ids.includes(DEVICE_TZ);
+      const lead = x => fold(x.r.name).startsWith(q) ? x.r.name.length : 1e3;
+      named.sort((a, b) => mineFirst(a, b) || lead(a) - lead(b));
+      byCity.sort((a, b) => (b.c.f === q) - (a.c.f === q) || mineFirst(a.x, b.x));
+      html = named.map(x => row(x)).join('') + byCity.map(({ x, c }) => row(x, c.id, c.c)).join('');
+      if (!html) html = '<li class="zempty">No time zone or city by that name. Try a nearby large city, or an offset such as UTC+9.</li>';
+    }
+    zoneList.innerHTML = html;
+  }
+  function openZones(field) {
+    sheetFor = field; zoneQuery.value = '';
+    renderZones();
+    zoneBack.hidden = false; zoneList.scrollTop = 0;
+    zoneSheet.focus();
+  }
+  function closeZones() {
+    if (zoneBack.hidden) return;
+    zoneBack.hidden = true;
+    const f = sheetFor; sheetFor = null;
+    f.focus();
+  }
+  zoneQuery.addEventListener('input', renderZones);
+  $('zoneDone').addEventListener('click', closeZones);
+  zoneBack.addEventListener('click', e => { if (e.target === zoneBack) closeZones(); });
+  // a tap in the list is not a tap outside the settings, and Escape closes the list, not the settings
+  zoneBack.addEventListener('pointerdown', e => e.stopPropagation());
+  zoneBack.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeZones(); } });
+  zoneList.addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b) { sheetFor.pick(b.dataset.id); closeZones(); } });
+
+  // The zone box under the time boxes. It shows the zone's name and, once the date is in, the offset on that date.
+  const CHEVRON = '<svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5 6 6l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function zoneField(host, groupLabel, f) {
+    host.innerHTML = `<span class="zone-in"><span id="${host.id}L">Zone</span><button type="button" class="zone-btn" aria-haspopup="dialog" aria-labelledby="${groupLabel} ${host.id}L ${host.id}V"></button></span>`;
+    const btn = host.querySelector('button');
+    const field = { ...f, focus: () => btn.focus(), pick: id => { f.pick(id); field.render(); } };
+    field.render = () => {
+      const id = f.zone(), date = f.date();
+      btn.innerHTML = `<span class="zn" id="${host.id}V">${zoneName(id)}</span>${date ? `<span class="zo">&nbsp;·&nbsp;${offsetText(offsetOn(id, date, f.time()))}</span>` : ''}${CHEVRON}`;
+    };
+    btn.addEventListener('click', () => openZones(field));
+    field.render();
+    return field;
+  }
+  // A zone that would put the birth in the future is not taken
+  function applyBirthZone(id) {
+    const was = state.bzone;
+    state.bzone = id;
+    if (state.bday && born() > new Date()) state.bzone = was;
+    save(); syncUI();
+  }
+  // On the first-run card the zone, like the date and time, is only saved when the button is pressed
+  const setupZoneField = zoneField($('setupZone'), 'setupTimeLabel', {
+    zone: birthZone, pick: id => { state.bzone = id; }, date: () => setupDateField.read(), time: () => setupTimeField.read() || '',
+  });
+  const bzoneField = zoneField($('bzone'), 'btimeLabel', { zone: birthZone, pick: applyBirthZone, date: () => state.bday, time: () => state.btime });
+  for (const id of ['setupDate', 'setupTime']) $(id).addEventListener('input', () => setupZoneField.render());
+  $('setupTime').addEventListener('click', () => setupZoneField.render());   // AM or PM
 
   document.querySelectorAll('.seg').forEach(seg => {
     seg.addEventListener('click', e => {
@@ -1640,10 +1917,13 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     weekStartEl.setAttribute('aria-valuetext', WEEKDAYS[+state.weekStart]);
     requestAnimationFrame(measureTabs);
     if (state.bday) {
-      bdayField.set(state.bday); btimeField.set(state.btime);
+      bdayField.set(state.bday); btimeField.set(state.btime); bzoneField.render();
       setupEl.hidden = true;
-      sinceEl.textContent = 'since ' + state.bday.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
-        + (state.btime ? ', ' + born().toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '');
+      // the date and time as written, with the zone's name when it is not the phone's
+      const t = /^(\d\d):(\d\d)$/.exec(state.btime || ''), zn = zoneName(birthZone());
+      sinceEl.textContent = 'since ' + parseDate(state.bday).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
+        + (t ? ', ' + new Date(2000, 0, 1, +t[1], +t[2]).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '')
+        + (zn !== zoneName(DEVICE_TZ) ? (t ? ' ' : ', ') + zn : '');
     } else {
       setupEl.hidden = false;
       unitEl.textContent = ''; sinceEl.textContent = 'Set your date of birth to begin';
