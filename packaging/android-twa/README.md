@@ -2,7 +2,7 @@
 
 Same approach as [mind-meld](https://github.com/a-horde-o-bees/mind-meld/tree/main/packaging/android-twa): a [Trusted Web Activity](https://developer.chrome.com/docs/android/trusted-web-activity) is Chrome showing the live site full-screen under a Play Store listing. Changes deployed to the Worker reach the app on its next launch, with no store review. Time Alive is the first app taken through this path, to prove it out before mind-meld.
 
-The app is served from `https://time-alive.a-horde-o-bees.workers.dev`. That address is permanent once the Play app ships: the Play app is bound to it, and the birthday a user saves lives in browser storage tied to it.
+The app is served from `https://time-alive.ahordeobees.com`, on the developer's own domain. It moved there from its first address, `https://time-alive.a-horde-o-bees.workers.dev`, in December 2026, before any public release. Packages up to 1.6.3 open the old address, which still answers from the same Worker with the same files and asset-links file; later packages open the new one. The birthday a user saves lives in browser storage, which belongs to one address: a birthday saved at the old address does not appear at the new one, and has to be entered again there.
 
 ## Before the first build
 
@@ -105,7 +105,7 @@ Both fingerprints are in `wrangler.toml`. Play's app-signing fingerprint covers 
 
 The reliable way to get Play's fingerprint is to ask Play: start the Play store listing workflow by hand with **certs** ticked, and its log prints the certificate each version is signed with. The first fingerprint used here was copied from Play Console by hand and turned out not to be the signing certificate, which cost an evening; Google's link checker still reported the site as linked, because it only confirms that a fingerprint is listed, not that it is the right one.
 
-Deploy the Worker, then check `https://time-alive.a-horde-o-bees.workers.dev/.well-known/assetlinks.json`. It returns 404 while no fingerprint is set.
+Deploy the Worker, then check `https://time-alive.ahordeobees.com/.well-known/assetlinks.json`. It returns 404 while no fingerprint is set.
 
 ## Upload
 

@@ -2,7 +2,7 @@
 
 See the time you've been alive, from years down to the current second.
 
-**Live:** https://time-alive.a-horde-o-bees.workers.dev
+**Live:** https://time-alive.ahordeobees.com
 
 ## The view
 
@@ -127,6 +127,8 @@ The secrets the workflows need, the Play permissions, the signing key and what e
 ## Hosting
 
 It runs on [Cloudflare Workers](https://developers.cloudflare.com/workers/static-assets/), the same setup as mind-meld. Static files are free and unlimited on the free plan; the Worker script only runs for the asset-links file.
+
+**The address** is `time-alive.ahordeobees.com`, a Custom Domain named under `routes` in `wrangler.toml`; Cloudflare makes its DNS record and certificate when the Worker is deployed. The Worker also still answers at its first address, `time-alive.a-horde-o-bees.workers.dev` (`workers_dev = true`), because packages built before the move open that one. See the top of [`packaging/android-twa/README.md`](packaging/android-twa/README.md).
 
 **Run locally:** `npm install`, then `npm run dev` (http://localhost:8787).
 

@@ -29,12 +29,12 @@ Tablet screenshots are optional. The app has a tablet layout, so they can be add
 | Field | Value |
 |---|---|
 | Category | Lifestyle |
-| Privacy policy | https://time-alive.a-horde-o-bees.workers.dev/privacy |
+| Privacy policy | https://time-alive.ahordeobees.com/privacy |
 | Ads | No |
 | In-app purchases | No |
 | Target audience | 13–15, 16–17 and 18+. The app is safe for children but not designed for them, and ticking any group under 13 would put it under Play's Families Policy |
 | Tags | Clock and Calendar, if Play's fixed list offers them (chosen in Play Console under Grow users → Store presence → Store settings; the workflow cannot set tags) |
-| Contact email | Set in Play Console. Play shows it publicly on the listing. |
+| Contact email | support@ahordeobees.com, set in Play Console. Play shows it publicly on the listing. |
 
 ## Data safety form
 

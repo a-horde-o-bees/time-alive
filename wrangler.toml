@@ -1,8 +1,19 @@
 # Time Alive on Cloudflare Workers.
-# Deploys to https://time-alive.a-horde-o-bees.workers.dev
+# Deploys to https://time-alive.ahordeobees.com
 name = "time-alive"
 main = "src/worker.js"
 compatibility_date = "2026-09-01"
+
+# The address people use. A Custom Domain gets its own DNS record and
+# certificate from Cloudflare, made on deploy.
+routes = [{ pattern = "time-alive.ahordeobees.com", custom_domain = true }]
+
+# The Worker also keeps answering at its first address,
+# https://time-alive.a-horde-o-bees.workers.dev, which packages built before
+# the move still open. Wrangler turns that address off once routes are set
+# unless this says otherwise. Both addresses serve the same files and the same
+# asset-links file.
+workers_dev = true
 
 # The app. Files that exist are served directly without running the Worker,
 # which keeps them free and unlimited; everything else reaches src/worker.js.
