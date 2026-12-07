@@ -1761,7 +1761,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     let html = '';
     if (!q) {
       const mine = rows.find(x => x.r.ids.includes(DEVICE_TZ));
-      html = '<li class="zsec">This phone</li>' + row(mine) + '<li class="zsec">All time zones</li>' + rows.map(x => row(x)).join('');
+      html = '<li class="zsec">This device</li>' + row(mine) + '<li class="zsec">All time zones</li>' + rows.map(x => row(x)).join('');
     } else {
       // an offset such as "utc+9", "+9", "gmt-5" or "+5:30"
       const o = /^(?:utc|gmt)? ?([+\-−]) ?(\d{1,2})(?::?(\d\d))?$/.exec(q);
@@ -1808,7 +1808,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   // The zone box under the time boxes. It shows the zone's name and, once the date is in, the offset on that date.
   const CHEVRON = '<svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5 6 6l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function zoneField(host, groupLabel, f) {
-    host.innerHTML = `<span class="zone-in"><span id="${host.id}L">Zone</span><button type="button" class="zone-btn" aria-haspopup="dialog" aria-labelledby="${groupLabel} ${host.id}L ${host.id}V"></button></span>`;
+    host.innerHTML = `<span class="zone-in"><span id="${host.id}L">Time zone</span><button type="button" class="zone-btn" aria-haspopup="dialog" aria-labelledby="${groupLabel} ${host.id}L ${host.id}V"></button></span>`;
     const btn = host.querySelector('button');
     const field = { ...f, focus: () => btn.focus(), pick: id => { f.pick(id); field.render(); } };
     field.render = () => {
