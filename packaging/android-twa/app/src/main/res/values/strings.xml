@@ -34,7 +34,7 @@
         \"relation\": [\"delegate_permission/common.handle_all_urls\"],
         \"target\": {
             \"namespace\": \"web\",
-            \"site\": \"https://time-alive.a-horde-o-bees.workers.dev\"
+            \"site\": \"https://time-alive.ahordeobees.com\"
         }
     }]
     

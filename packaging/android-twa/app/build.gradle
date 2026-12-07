@@ -22,7 +22,7 @@ plugins {
 
 def twaManifest = [
     applicationId: 'io.github.ahordeobees.timealive',
-    hostName: 'time-alive.a-horde-o-bees.workers.dev', // The domain being opened in the TWA.
+    hostName: 'time-alive.ahordeobees.com', // The domain being opened in the TWA.
     launchUrl: '/', // The start path for the TWA. Must be relative to the domain.
     name: 'Time Alive', // The application name.
     launcherName: 'Time Alive', // The name shown on the Android Launcher.
@@ -57,8 +57,8 @@ android {
         applicationId "io.github.ahordeobees.timealive"
         minSdkVersion 24
         targetSdkVersion 36
-        versionCode 12
-        versionName "1.6.3"
+        versionCode 13
+        versionName "1.6.4"
 
         // The name for the application
         resValue "string", "appName", twaManifest.name
@@ -76,12 +76,12 @@ android {
             // The URL the Web Manifest for the Progressive Web App that the TWA points to. This
             // is used by Chrome OS and Meta Quest to open the Web version of the PWA instead of
             // the TWA, as it will probably give a better user experience for non-mobile devices.
-            resValue "string", "webManifestUrl", 'https://time-alive.a-horde-o-bees.workers.dev/manifest.webmanifest'
+            resValue "string", "webManifestUrl", 'https://time-alive.ahordeobees.com/manifest.webmanifest'
         
 
         
             // This is used by Meta Quest.
-            resValue "string", "fullScopeUrl", 'https://time-alive.a-horde-o-bees.workers.dev/'
+            resValue "string", "fullScopeUrl", 'https://time-alive.ahordeobees.com/'
         
 
         

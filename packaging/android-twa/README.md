@@ -84,6 +84,7 @@ Version 1.0.0 was built this way, with no computer involved. What it took:
 - `~/.bubblewrap/config.json` written by hand (`jdkPath`, `androidSdkPath`), which skips Bubblewrap's first-run questions.
 - Bubblewrap's own downloads ignore the session's proxy. Pass `--fetchEngine=node-fetch` to `update` and `build`, and load [global-agent](https://github.com/gajus/global-agent) with `NODE_OPTIONS="-r global-agent/bootstrap"` and `GLOBAL_AGENT_HTTPS_PROXY=$HTTPS_PROXY`.
 - `--skipPwaValidation` on `build`, since the validation calls a Google service the session cannot reach.
+- `bubblewrap update` downloads the icons and the web manifest from the addresses in `twa-manifest.json`, so it fails while the site cannot be reached at them. Version 1.6.4 was generated before its new address existed: for the run, `iconUrl`, `maskableIconUrl` and `webManifestUrl` were pointed at a local copy (`npx wrangler dev`), then put back, with the `webManifestUrl` line in `app/build.gradle` and `manifest-checksum.txt` (the SHA-1 of `twa-manifest.json`) corrected by hand. The newer Bubblewrap also adds a licence comment to `app/src/main/res/xml/shortcuts.xml`, which was left out.
 
 ## Asset links
 
