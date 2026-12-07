@@ -140,8 +140,8 @@ canvas{display:block;width:100%;height:100%}
 .zsearch input::-webkit-search-cancel-button{display:none}
 .zsearch input:focus-visible{outline:none;border-color:var(--ink)}
 .zsearch input::placeholder{color:var(--muted);opacity:.8}
-.zlist{list-style:none;margin:10px -16px 0;padding:0 0 env(safe-area-inset-bottom,0px);overflow:auto;flex:1;overscroll-behavior:contain}
-.zlist .zsec{font-size:.68rem;color:var(--muted);padding:12px 16px 4px;text-transform:uppercase;letter-spacing:.06em}
+.zlist{position:relative;list-style:none;margin:10px -16px 0;padding:0 0 env(safe-area-inset-bottom,0px);overflow:auto;flex:1;overscroll-behavior:contain}
+.zlist .ztag{font-size:.68rem;text-transform:uppercase;letter-spacing:.06em}
 .zlist button{appearance:none;width:100%;display:flex;align-items:center;gap:10px;padding:12px 16px;border:0;border-bottom:1px solid var(--line);
   background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
 .zlist button:hover{background:var(--bg)}
@@ -1757,11 +1757,11 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const f = sheetFor, date = f.date(), time = f.time(), cur = zoneName(f.zone()), q = fold(zoneQuery.value.trim()).replace(/\s+/g, ' ');
     const rows = buildRows().map(r => ({ r, off: offsetOn(r.id, date, time) })).sort((a, b) => a.off - b.off || a.r.name.localeCompare(b.r.name));
     const tick = '<svg class="ztick" width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"><path d="M1.5 6.5 5.5 10.5 14.5 1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    const row = (x, id = x.r.id, hint = '') => `<li><button type="button" data-id="${id}" aria-current="${x.r.name === cur}">${tick}<span class="zt"><span class="zn">${x.r.name}</span>${hint ? `<small>matches ${hint}</small>` : ''}</span><span class="zo">${offsetText(id === x.r.id ? x.off : offsetOn(id, date, time))}</span></button></li>`;
+    // the phone's own row carries a quiet "This device" tag; the chosen row is ticked
+    const row = (x, id = x.r.id, hint = '') => `<li><button type="button" data-id="${id}" aria-current="${x.r.name === cur}"${x.r.ids.includes(DEVICE_TZ) ? ' data-device' : ''}>${tick}<span class="zt"><span class="zn">${x.r.name}</span>${x.r.ids.includes(DEVICE_TZ) ? '<small class="ztag">This device</small>' : ''}${hint ? `<small>matches ${hint}</small>` : ''}</span><span class="zo">${offsetText(id === x.r.id ? x.off : offsetOn(id, date, time))}</span></button></li>`;
     let html = '';
     if (!q) {
-      const mine = rows.find(x => x.r.ids.includes(DEVICE_TZ));
-      html = '<li class="zsec">This device</li>' + row(mine) + '<li class="zsec">All time zones</li>' + rows.map(x => row(x)).join('');
+      html = rows.map(x => row(x)).join('');
     } else {
       // an offset such as "utc+9", "+9", "gmt-5" or "+5:30"
       const o = /^(?:utc|gmt)? ?([+\-−]) ?(\d{1,2})(?::?(\d\d))?$/.exec(q);
@@ -1784,11 +1784,15 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       if (!html) html = '<li class="zempty">No time zone or city by that name. Try a nearby large city, or an offset such as UTC+9.</li>';
     }
     zoneList.innerHTML = html;
+    // With no search the whole list is shown, west to east, scrolled so the chosen zone (or else the
+    // phone's own) is the top row, with earlier offsets above it and later ones below. A search lists from the top.
+    const mark = !q && (zoneList.querySelector('button[aria-current="true"]') || zoneList.querySelector('button[data-device]'));
+    zoneList.scrollTop = mark ? mark.parentElement.offsetTop : 0;
   }
   function openZones(field) {
     sheetFor = field; zoneQuery.value = '';
+    zoneBack.hidden = false;                                     // shown first, so the list can be scrolled
     renderZones();
-    zoneBack.hidden = false; zoneList.scrollTop = 0;
     zoneSheet.focus();
   }
   function closeZones() {
