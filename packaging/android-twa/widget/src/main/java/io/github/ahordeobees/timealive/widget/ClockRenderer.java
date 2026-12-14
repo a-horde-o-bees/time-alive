@@ -154,7 +154,7 @@ final class ClockRenderer {
         if (style == CROSS && done > 0) {
             // crossed off: one stroke, then the other, both from the side time comes from
             float q = s / 4, p1 = Math.min(1, done * 2), p2 = Math.max(0, done * 2 - 1);
-            paint.setStrokeWidth(s * 0.2125f);
+            paint.setStrokeWidth(s * 0.16f);
             paint.setStrokeCap(Paint.Cap.ROUND);
             canvas.drawLine(-q, -q, -q + 2 * q * p1, -q + 2 * q * p1, paint);
             if (p2 > 0) canvas.drawLine(-q, q, -q + 2 * q * p2, q - 2 * q * p2, paint);

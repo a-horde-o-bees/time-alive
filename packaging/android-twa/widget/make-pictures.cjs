@@ -26,7 +26,7 @@ const cross = ([x, y], w, f = 1) => {
   const q = w / 4, p1 = Math.min(1, f * 2), p2 = Math.max(0, f * 2 - 1);
   return `M${n(x - q)},${n(y - q)}L${n(x - q + 2 * q * p1)},${n(y - q + 2 * q * p1)}` + (p2 > 0 ? `M${n(x - q)},${n(y + q)}L${n(x - q + 2 * q * p2)},${n(y + q - 2 * q * p2)}` : '');
 };
-const CROSS_LINE = 0.2125;                                // the X's thickness as a share of its box
+const CROSS_LINE = 0.16;                                  // the X's thickness as a share of its box
 const STYLES = ['cross', 'draining', 'filling'];          // ClockRenderer.STYLES, in the same order
 
 fs.mkdirSync(path.join(res, 'drawable'), { recursive: true });

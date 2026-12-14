@@ -324,7 +324,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       <h2>About</h2>
       <p>Time Alive shows the time you’ve been alive.</p>
       <p>Your date of birth and settings are kept only on this device. Nothing is sent anywhere.</p>
-      <p><a href="privacy">Privacy policy</a> · <a href="https://github.com/a-horde-o-bees/time-alive" target="_blank" rel="noopener">Source code</a> · Version <span id="appVersion">1.6.4</span></p>
+      <p><a href="privacy">Privacy policy</a> · <a href="https://github.com/a-horde-o-bees/time-alive" target="_blank" rel="noopener">Source code</a> · Version <span id="appVersion">1.6.5</span></p>
     </div>
   </section>
 </main>
@@ -1177,7 +1177,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     }
     if (sh === 'cross' && f > 0) {
       ctx.save();
-      ctx.lineCap = 'round'; ctx.lineWidth = Math.max(0.17, 1.6 / scale);
+      ctx.lineCap = 'round'; ctx.lineWidth = Math.max(0.128, 1.2 / scale);
       ctx.strokeStyle = col;
       if (still || (fade && !isCur)) { ctx.globalAlpha = alpha * f; drawX(0, 0, 1, 1, 1); } else drawX(0, 0, 1, 1, f);
       ctx.restore();
@@ -1242,7 +1242,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     if (sh === 'cross' && hold > 0 && f > 0) {
       const Rb = lerpRect(B, F, t);
       ctx.globalAlpha = hold;
-      ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.6, B.w * 0.17);
+      ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.2, B.w * 0.128);
       ctx.strokeStyle = C.pulse; drawX(Rb.x, Rb.y, Rb.w, Rb.h, f);
     }
     ctx.restore();
