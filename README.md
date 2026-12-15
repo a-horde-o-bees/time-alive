@@ -128,7 +128,7 @@ The secrets the workflows need, the Play permissions, the signing key and what e
 
 It runs on [Cloudflare Workers](https://developers.cloudflare.com/workers/static-assets/), the same setup as mind-meld. Static files are free and unlimited on the free plan; the Worker script only runs for the asset-links file.
 
-**The address** is `timealive.ahordeobees.com`, a Custom Domain named under `routes` in `wrangler.toml`; Cloudflare makes its DNS record and certificate when the Worker is deployed. The Worker also still answers at its first address, `time-alive.a-horde-o-bees.workers.dev` (`workers_dev = true`), because the oldest packages open that one. Its second address, `time-alive.ahordeobees.com`, was dropped when app addresses on ahordeobees.com lost their dashes. See the top of [`packaging/android-twa/README.md`](packaging/android-twa/README.md).
+**The address** is `timealive.ahordeobees.com`, a Custom Domain named under `routes` in `wrangler.toml`; Cloudflare makes its DNS record and certificate when the Worker is deployed. It is the only address: the earlier ones, `time-alive.a-horde-o-bees.workers.dev` and `time-alive.ahordeobees.com`, were dropped when app addresses on ahordeobees.com lost their dashes (`workers_dev = false`; branch previews keep their own workers.dev addresses through `preview_urls = true`). See the top of [`packaging/android-twa/README.md`](packaging/android-twa/README.md).
 
 **Run locally:** `npm install`, then `npm run dev` (http://localhost:8787).
 

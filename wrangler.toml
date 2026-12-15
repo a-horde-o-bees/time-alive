@@ -8,12 +8,13 @@ compatibility_date = "2026-09-01"
 # certificate from Cloudflare, made on deploy.
 routes = [{ pattern = "timealive.ahordeobees.com", custom_domain = true }]
 
-# The Worker also keeps answering at its first address,
-# https://time-alive.a-horde-o-bees.workers.dev, which packages built before
-# the move still open. Wrangler turns that address off once routes are set
-# unless this says otherwise. Both addresses serve the same files and the same
-# asset-links file.
-workers_dev = true
+# No workers.dev address: the app answers only at its Custom Domain. The
+# first address, https://time-alive.a-horde-o-bees.workers.dev, was
+# dropped along with time-alive.ahordeobees.com.
+workers_dev = false
+# Branch previews still get their own workers.dev address. Wrangler would
+# otherwise follow workers_dev and turn them off.
+preview_urls = true
 
 # The app. Files that exist are served directly without running the Worker,
 # which keeps them free and unlimited; everything else reaches src/worker.js.
