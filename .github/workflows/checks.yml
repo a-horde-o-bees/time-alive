@@ -1,14 +1,11 @@
-# Checks that need nothing but the files: run on every push that could break them, on any branch,
-# so a mistake shows on the working branch before it reaches main.
+# Checks that need nothing but the files: run on every push to any branch and on pull requests, so a mistake shows on
+# the working branch before it reaches main. They run on every change, not only those that could break them, because
+# the main ruleset requires them: a required check that never reports leaves a pull request waiting for ever.
 name: Checks
 
 on:
   push:
-    paths:
-      - 'public/index.html'
-      - 'packaging/android-twa/**'
-      - '.github/scripts/check-version.mjs'
-      - '.github/workflows/checks.yml'
+  pull_request:
   workflow_dispatch:
 
 permissions:
