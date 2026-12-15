@@ -144,7 +144,7 @@ Everything below was found the hard way on Time Alive. Each is either handled by
 **Worth knowing before designing anything**
 
 - The installed app shares its storage with Chrome. Settings made on the site in Chrome are already there when the app first opens, and uninstalling the app does not clear them.
-- Web changes reach the installed app on its second launch after a deploy, with no Play upload. The launcher icon, the app's name and the widget are in the package and need a new version.
+- Web changes reach the installed app on its next launch after a deploy, with no Play upload. The launcher icon, the app's name and the widget are in the package and need a new version.
 - A widget cannot read anything the web app saved, and can only redraw on the minute if the user grants Alarms & reminders.
 - In a cloud session, Maven Central rate-limits large downloads; Google's mirror (`https://maven-central.storage-download.googleapis.com/maven2/`) serves the same files.
 
