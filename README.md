@@ -95,7 +95,8 @@ The layout follows the screen: a single column on phones, a wider column on tabl
 | `packaging/android-twa/` | Google Play packaging and the home-screen widgets |
 | `.github/workflows/android-release.yml` | Builds, signs and uploads the Android package to Play's internal testing track when the wrapper changes |
 | `.github/workflows/play-listing.yml` | Sends the store listing's text and images to Google Play when they change |
-| `.github/workflows/checks.yml` | Fails if the version in the app's About section is not the Android package's |
+| `.github/workflows/checks.yml` | Runs the tests, and fails if the version in the app's About section is not the Android package's or the Android project is out of step with its sources; on every push and pull request |
+| `test/` | Browser tests: the app in headless Chrome, run with `npm test` |
 | `packaging/store/` | The store listing: its text, screenshots and feature graphic, and the script that makes the images |
 
 ## How a change reaches people
@@ -115,6 +116,8 @@ Work happens on a branch. Nothing reaches anyone until it is pushed to `main`, a
 1. **Internal testing.** Automatic, no review, on testers' phones within minutes.
 2. **Closed testing.** Promoted by hand (Internal testing → Promote release). Google reviews each release. On a personal developer account opened after November 2023 this is also the gate to production: 12 testers must have been opted in continuously for 14 days before production access can be applied for. New releases do not restart that count; a tester leaving does.
 3. **Production.** Open once Google has granted production access, which is applied for once. Promoted by hand, and reviewed like any app update.
+
+**`npm test`** opens the app in headless Chrome with the clock, time zone and language fixed, enters a date of birth and checks every number the app then shows, the refusal of a future date, changing unit with the arrow keys, the count ticking, and the birthday kept across a reload. It needs `npm install` first and a Chrome on the machine (Playwright's own, or Google Chrome); it downloads none. The **Tests** check runs it on every push and pull request.
 
 **Before a merge**, the app is tested in a browser and the widgets in a simulated Android (Robolectric), which builds them from their real layouts. Neither is a phone, so what was checked that way is said, and the phone is the last check.
 

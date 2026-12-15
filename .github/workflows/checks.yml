@@ -47,3 +47,17 @@ jobs:
             echo "::error::widget/apply.sh changed files that are committed, or wrote files .gitignore does not name. Run it, and commit the result or name the new files in .gitignore."
             exit 1
           fi
+
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # the browser tests drive the runner's own Google Chrome; playwright-core downloads no browser
+      - run: npm test
