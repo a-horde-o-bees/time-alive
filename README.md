@@ -86,7 +86,7 @@ The layout follows the screen: a single column on phones, a wider column on tabl
 |---|---|
 | `public/index.html` | The whole app |
 | `public/manifest.webmanifest` | Makes it installable as an app |
-| `public/sw.js` | Service worker, so it opens offline |
+| `public/sw.js` | Offline support. Opening the app asks the network first, so a deploy shows on the next launch; the saved copy answers when the network fails or takes over three seconds |
 | `public/privacy.html` | Privacy policy, served at `/privacy` |
 | `public/fonts/` | The app's typeface, hosted with the app so nothing loads from another company |
 | `public/icons/` | App icons, including a maskable one for Android |
