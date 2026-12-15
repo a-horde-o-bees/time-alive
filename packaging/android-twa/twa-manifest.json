@@ -1,6 +1,6 @@
 {
   "packageId": "io.github.ahordeobees.timealive",
-  "host": "time-alive.ahordeobees.com",
+  "host": "timealive.ahordeobees.com",
   "name": "Time Alive",
   "launcherName": "Time Alive",
   "display": "standalone",
@@ -14,18 +14,18 @@
   "backgroundColor": "#171717",
   "enableNotifications": false,
   "startUrl": "/",
-  "iconUrl": "https://time-alive.ahordeobees.com/icons/icon-512.png",
-  "maskableIconUrl": "https://time-alive.ahordeobees.com/icons/icon-maskable-512.png",
+  "iconUrl": "https://timealive.ahordeobees.com/icons/icon-512.png",
+  "maskableIconUrl": "https://timealive.ahordeobees.com/icons/icon-maskable-512.png",
   "splashScreenFadeOutDuration": 300,
   "signingKey": {
     "path": "./android.keystore",
     "alias": "android"
   },
-  "appVersion": "1.6.5",
-  "appVersionCode": 14,
+  "appVersion": "1.6.6",
+  "appVersionCode": 15,
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
-  "webManifestUrl": "https://time-alive.ahordeobees.com/manifest.webmanifest",
+  "webManifestUrl": "https://timealive.ahordeobees.com/manifest.webmanifest",
   "fallbackType": "customtabs",
   "features": {},
   "alphaDependencies": {
@@ -34,6 +34,6 @@
   "enableSiteSettingsShortcut": true,
   "isChromeOSOnly": false,
   "isMetaQuest": false,
-  "fullScopeUrl": "https://time-alive.ahordeobees.com/",
+  "fullScopeUrl": "https://timealive.ahordeobees.com/",
   "minSdkVersion": 24
 }
