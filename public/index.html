@@ -660,7 +660,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   }
   // Two line weights. A frame is one CSS pixel, set on the device's pixel grid so it is as sharp as the border
   // round the unit slider. Every box that stands for a unit of time has the same outline, BOX_LW, at any size.
-  const BOX_LW = 1.5;
+  const BOX_LW = 1;
   const frameLW = () => Math.max(1, Math.round(dpr)) / dpr;
   function snapRect(F) {
     const L = frameLW() * dpr, s = v => (Math.round(v * dpr - L / 2) + L / 2) / dpr;
