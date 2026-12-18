@@ -658,11 +658,10 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     dpr = Math.min(window.devicePixelRatio || 1, 3);
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   }
-  // Two line weights. A frame is one CSS pixel, rounded to whole device pixels and set on the device's pixel grid,
-  // so it is as sharp as the border round the unit slider. Every box that stands for a unit of time has the same
-  // outline, BOX_LW, at any size, and is left where it falls, so its edges stay soft.
-  const lineW = () => Math.max(1, Math.round(dpr)) / dpr;
-  const BOX_LW = 1.25;
+  // Two line weights, each the same at any size: a frame's outline, FRAME_LW, and the outline of every box that
+  // stands for a unit of time, BOX_LW. Nothing is set on the device's pixel grid, so a frame moves as smoothly
+  // as a box.
+  const FRAME_LW = 1, BOX_LW = 1.25;
   // Blocks never come closer than MIN_GAP, measured between the nearest points of their outlines, corners
   // included. The gap is the rule and a block's size follows from it: a block in a row of pitch p takes what
   // the gap leaves, and never more than its usual share of the cell. Sizes here are of the box drawn, which
@@ -679,11 +678,6 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     let lo = 0, hi = b;
     for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (ringGap(R, n, m) >= MIN_GAP) lo = m; else hi = m; }
     return lo;
-  }
-  function snapRect(F) {
-    const L = lineW() * dpr, s = v => (Math.round(v * dpr - L / 2) + L / 2) / dpr;
-    const x = s(F.x), y = s(F.y);
-    return { x, y, w: s(F.x + F.w) - x, h: s(F.y + F.h) - y };
   }
   const outerRect = () => ({ x: 2, y: 8, w: W - 4, h: H - 10 });
   const rootInner = p => { const o = outerRect(), pad = Math.max(7, p); return { x: o.x + pad, y: o.y + pad + 6, w: o.w - 2 * pad, h: o.h - 2 * pad - 6 }; };
@@ -1007,7 +1001,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     roundedPath([[-xs, -yt], [xs, -yt], [xs, -ys], [xw, 0], [xs, ys], [xs, yt], [-xs, yt], [-xs, ys], [-xw, 0], [-xs, -ys]],
       new Array(10).fill(rb));
     ctx.lineJoin = 'round';
-    ctx.globalAlpha = A; ctx.lineWidth = lineW(); ctx.strokeStyle = C.line; ctx.stroke();
+    ctx.globalAlpha = A; ctx.lineWidth = FRAME_LW; ctx.strokeStyle = C.line; ctx.stroke();
     if (strong > 0.01) { ctx.globalAlpha = A * strong; ctx.strokeStyle = C.ink; ctx.stroke(); }
 
     if (still) {
@@ -1118,7 +1112,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const w0 = clamp01(1 - e), w2 = clamp01(e - 1), w1 = 1 - w0 - w2;
     const circle = (r, w) => {
       ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU);
-      ctx.globalAlpha = A; ctx.lineWidth = lineW(); ctx.strokeStyle = C.line; ctx.stroke();
+      ctx.globalAlpha = A; ctx.lineWidth = FRAME_LW; ctx.strokeStyle = C.line; ctx.stroke();
       if (w > 0.01) { ctx.globalAlpha = A * w; ctx.strokeStyle = C.ink; ctx.stroke(); }
     };
     ctx.save();
@@ -1293,7 +1287,6 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     }
     const sh = shapeFor(true);
     const unit = UNITM[sh];
-    if (t >= 1 && !round) F = snapRect(F);
     const rr = Math.min(FRAME_R, F.w / 5, F.h / 5);
     const tgt = round ? circPts(F, NM) : samplePoly(rrPts(F.x, F.y, F.w, F.h, rr), NM);
     const exact = t >= 1 ? (round ? tgt : rrPts(F.x, F.y, F.w, F.h, rr)) : null;
@@ -1329,7 +1322,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     ctx.restore();
 
     ctx.lineJoin = 'round';
-    ctx.lineWidth = lerp(BOX_LW, lineW(), t);
+    ctx.lineWidth = lerp(BOX_LW, FRAME_LW, t);
     if (t < 1) {
       ctx.save();
       if (pulse > 0.03) { ctx.shadowColor = C.pulse; ctx.shadowBlur = pulse * 18 * dpr; }
