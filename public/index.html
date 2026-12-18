@@ -944,8 +944,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   // in the dark line when Seconds is selected (strong = 1) and the light one otherwise.
   // time: seconds into the current minute. One square drops each second; in second 59 the glass turns over.
   function drawHourglass(cx, cy, room, time, A, strong) {
-    // The glass is derived from the sand and nothing in it is tuned by eye. (The icon is drawn by the
-    // same rules: packaging/store/make-icon.cjs.)
+    // The glass is derived from the sand and nothing in it is tuned by eye.
     //   - A square fills BOXK of its cell, so two squares sit 1 - BOXK of a cell apart.
     //   - The glass keeps one clearance from the sand everywhere, twice that gap: along the chamber
     //     walls, at the flat ends and beside the slopes.
@@ -955,7 +954,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     //   - Every bend has one radius: a square's own corner radius plus the clearance. A corner or a
     //     shoulder therefore curves round the square that sits in it about the centre of that
     //     square's own rounded corner.
-    const BOXK = 0.8, NECKK = 0.6, CLEARK = 2 * (1 - BOXK), CORNERK = 0.15;   // CORNERK: a square's corner radius, in cells (as PATHS.box)
+    const BOXK = 0.7, NECKK = 0.6, CLEARK = 2 * (1 - BOXK), CORNERK = 0.15 / 0.8 * BOXK;   // CORNERK: a square's corner radius, in cells (PATHS.box's, scaled to the square)
     const edgeK = (1 - BOXK) / 2;                                             // from a cell's edge to its square's
     const wallK = SHW + BOXK / 2 + CLEARK, endK = NECKK / 2 + SROWS - edgeK + CLEARK;
     const waistK = BOXK / 2 - (NECKK / 2 + edgeK) - 2 * CORNERK + (CLEARK + CORNERK) * Math.SQRT2;
