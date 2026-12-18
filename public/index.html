@@ -271,6 +271,14 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       <button class="switch" id="nested" role="switch" aria-checked="false" aria-labelledby="nestedLabel"></button>
     </div>
     <div class="field">
+      <span class="label" id="clockFrameLabel">Clock frame</span>
+      <button class="switch" id="clockFrame" role="switch" aria-checked="true" aria-labelledby="clockFrameLabel"></button>
+    </div>
+    <div class="field">
+      <span class="label" id="todayLabelLabel">Today label</span>
+      <button class="switch" id="todayLabel" role="switch" aria-checked="true" aria-labelledby="todayLabelLabel"></button>
+    </div>
+    <div class="field">
       <span class="label" id="sliderLabel">Unit slider</span>
       <button class="switch" id="slider" role="switch" aria-checked="true" aria-labelledby="sliderLabel"></button>
     </div>
@@ -393,7 +401,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const hue = (Math.atan2(B, A) * 180 / Math.PI + 360) % 360, away = k => { const d = Math.abs(COLOURS[k].hue - hue); return Math.min(d, 360 - d); };
     return Object.keys(COLOURS).reduce((best, k) => away(k) < away(best) ? k : best);
   }
-  const DEFAULTS = { weekStart: '0', family: 'roboto', style: 'sans', face: 'hourglass', shape: 'cross', slider: true, fade: true, motion: null, theme: 'auto', colour: 'red', clock: prefers12 ? '12' : '24', nested: false };
+  const DEFAULTS = { weekStart: '0', family: 'roboto', style: 'sans', face: 'hourglass', shape: 'cross', slider: true, fade: true, motion: null, theme: 'auto', colour: 'red', clock: prefers12 ? '12' : '24', nested: false, clockFrame: true, todayLabel: true };
   // The typefaces on offer: three families, each with a sans serif, a serif and a monospaced face. The
   // family and the style are chosen separately, and one choice sets every number and every word in the
   // app, and the picture too.
@@ -447,6 +455,8 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       if (COLOURS[s.colour]) state.colour = s.colour; else if (/^#[0-9a-f]{6}$/i.test(s.accentColor || '')) state.colour = nearestColour(s.accentColor);
       if (['12', '24'].includes(s.clock)) state.clock = s.clock;
       if (typeof s.nested === 'boolean') state.nested = s.nested;
+      if (typeof s.clockFrame === 'boolean') state.clockFrame = s.clockFrame;
+      if (typeof s.todayLabel === 'boolean') state.todayLabel = s.todayLabel;
     }
   } catch (e) {}
   if (addedZone) save();
@@ -454,7 +464,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     try {
       localStorage.setItem(STORE, JSON.stringify({
         bday: state.bday, btime: state.btime, bzone: state.bzone,
-        weekStart: state.weekStart, family: state.family, style: state.style, face: state.face, shape: state.shape, fade: state.fade, slider: state.slider, motion: state.motion, theme: state.theme, colour: state.colour, clock: state.clock, nested: state.nested
+        weekStart: state.weekStart, family: state.family, style: state.style, face: state.face, shape: state.shape, fade: state.fade, slider: state.slider, motion: state.motion, theme: state.theme, colour: state.colour, clock: state.clock, nested: state.nested, clockFrame: state.clockFrame, todayLabel: state.todayLabel
       }));
     } catch (e) {}
   }
@@ -626,6 +636,43 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const cs = getComputedStyle(document.documentElement);
     const g = n => cs.getPropertyValue(n).trim();
     C = { ink: g('--ink'), pulse: g('--pulse'), bg: g('--bg'), muted: g('--muted'), line: g('--line') };
+  }
+  const withAlpha = (hex, a) => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`;
+  // The blocks of the unit in focus glow, and nothing else moves to show it: g runs from 0 (no glow) to 1
+  // as the unit slider comes onto that unit, so the glow passes from one unit to the next as it slides.
+  // The glow is in the ink colour and grows with the box (w, its side), up to a limit.
+  const GLOW_A = 0.55, GLOW_K = 0.45, GLOW_MAX = 8;
+  function setGlow(g, w) {
+    if (!(g > 0.01)) return;
+    ctx.shadowColor = withAlpha(C.ink, GLOW_A * g);
+    ctx.shadowBlur = g * Math.min(GLOW_MAX, GLOW_K * w) * dpr;
+  }
+  // Blurring a shadow for every block is too slow on the Days screen, so the glow of a settled block (empty,
+  // full or crossed off) is blurred once for each kind and size and reused, fading in by its alpha alone.
+  // kind: 'e' empty, 'f' full, 'x' crossed off. scale: the block's cell, as drawShape is given it.
+  const glowCache = new Map();
+  function glowSprite(kind, scale) {
+    const px = Math.max(2, Math.round(scale * dpr * 2) / 2), key = kind + px + C.ink;
+    let g = glowCache.get(key);
+    if (g) return g;
+    if (glowCache.size > 200) glowCache.clear();
+    const blur = Math.min(GLOW_MAX, GLOW_K * 0.8 * px / dpr) * dpr, pad = Math.ceil(blur * 1.5) + 2, n = Math.ceil(px) + 2 * pad;
+    const cv2 = document.createElement('canvas'), main = ctx;
+    cv2.width = cv2.height = n;
+    ctx = cv2.getContext('2d');
+    // drawn off the canvas with its shadow cast back onto it, so only the shadow is kept
+    ctx.shadowColor = withAlpha(C.ink, GLOW_A); ctx.shadowBlur = blur; ctx.shadowOffsetX = n;
+    ctx.translate(pad - n, pad); ctx.scale(px, px);
+    ctx.fillStyle = ctx.strokeStyle = C.ink; ctx.lineWidth = BOX_LW * dpr / px; ctx.lineJoin = 'round';
+    if (kind === 'f') { const hw = ctx.lineWidth / 2; rrPath(0.1 - hw, 0.1 - hw, 0.8 + 2 * hw, 0.8 + 2 * hw, 0.15 + hw); ctx.fill(); }
+    else {
+      ctx.stroke(PATHS.box);
+      if (kind === 'x') { ctx.lineCap = 'round'; ctx.lineWidth = Math.max(0.128, 1.2 * dpr / px); drawX(0, 0, 1, 1, 1); }
+    }
+    ctx = main;
+    g = { cv: cv2, pad, n, px };
+    glowCache.set(key, g);
+    return g;
   }
   // One button per colour, made from the table so there is one list of them
   const coloursEl = document.getElementById('colours');
@@ -833,14 +880,14 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   }
   // One ring cell, turned to face along the ring so that it drains or fills along the ring and its
   // edge keeps moving the way time does. s is the visible box; drawShape's box fills 80% of its cell.
-  function ringCell(x, y, s, rot, kind, f, A) {
-    drawShape(x, y, s / 0.8, kind === 0 ? f : kind < 0 ? 1 : 0, kind === 0, A, 0, { rot });
+  function ringCell(x, y, s, rot, kind, f, A, glow) {
+    drawShape(x, y, s / 0.8, kind === 0 ? f : kind < 0 ? 1 : 0, kind === 0, A, 0, { rot, glow });
   }
-  function drawRing(cx, cy, R, n, s, cur, f, A) {
+  function drawRing(cx, cy, R, n, s, cur, f, A, glow) {
     s = ringBox(R, n, s);
     for (let i = 0; i < n; i++) {
       const a = -Math.PI / 2 + i / n * TAU;
-      ringCell(cx + R * Math.cos(a), cy + R * Math.sin(a), s, a + Math.PI / 2, Math.sign(i - cur), f, A);
+      ringCell(cx + R * Math.cos(a), cy + R * Math.sin(a), s, a + Math.PI / 2, Math.sign(i - cur), f, A, glow);
     }
   }
 
@@ -851,11 +898,11 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   // The inner block is the outer one scaled by 1/φ, so the outer block shows φ times the inner one's area.
   // Returns the radius of the ring's inner edge, which everything inside is measured from.
   const NEST = 2 / (1 + Math.sqrt(5));
-  function drawHours(cx, cy, D, gp, h, hf, A) {
+  function drawHours(cx, cy, D, gp, h, hf, A, glow) {
     if (!nested()) {
       const fH = 0.76;                                                     // hour cell size as a share of the largest that fits
       const Rh = (D - gp) / (1 + fH * K24 / 2), sH = fH * K24 * Rh;
-      drawRing(cx, cy, Rh, 24, sH, h, hf, A);
+      drawRing(cx, cy, Rh, 24, sH, h, hf, A, glow);
       return Rh - sH / 2;
     }
     const f12 = 0.32, K12 = TAU / 12;
@@ -868,8 +915,8 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       const a = -Math.PI / 2 + i / 12 * TAU, x = cx + Rh * Math.cos(a), y = cy + Rh * Math.sin(a), rot = a + Math.PI / 2;
       const ho = outerFirst ? i : i + 12, hi = outerFirst ? i + 12 : i;
       const ko = Math.sign(ho - h), ki = Math.sign(hi - h);
-      drawShape(x, y, sizeOut, ko === 0 ? hf : ko < 0 ? 1 : 0, ko === 0, A, 0, { rot, hole });
-      drawShape(x, y, sizeIn, ki === 0 ? hf : ki < 0 ? 1 : 0, ki === 0, A, 0, { rot });
+      drawShape(x, y, sizeOut, ko === 0 ? hf : ko < 0 ? 1 : 0, ko === 0, A, 0, { rot, hole, glow });
+      drawShape(x, y, sizeIn, ki === 0 ? hf : ki < 0 ? 1 : 0, ki === 0, A, 0, { rot, glow });
     }
     return Rh - S / 2;
   }
@@ -956,10 +1003,9 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     ctx.restore();
   }
 
-  // The hourglass is the Seconds frame: its outline carries the label and, like every frame, is drawn
-  // in the dark line when Seconds is selected (strong = 1) and the light one otherwise.
+  // The hourglass holds the seconds. It is drawn in the light line: the clock's one frame is the circle round it.
   // time: seconds into the current minute. One square drops each second; in second 59 the glass turns over.
-  function drawHourglass(cx, cy, room, time, A, strong) {
+  function drawHourglass(cx, cy, room, time, A, glow) {
     // The glass is derived from the sand and nothing in it is tuned by eye.
     //   - The glass's room sets the cell, and the squares take what CLOSE_GAP leaves of it (BOXK, at most
     //     the 0.8 every box has). The two depend on each other, so they are settled together below.
@@ -990,13 +1036,11 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const topXY = (r, c) => [c * cs, -(neck / 2 + (r + 0.5) * cs)];
     const botXY = (r, c) => [c * cs, neck / 2 + (r + 0.5) * cs];
     // f: 0 for sand still to fall, 1 for sand fallen; the square in flight is the current second
-    const square = (x, y, now, f, sx = 1, sy = 1, rot = 0, al = 1) => drawShape(x, y, s / 0.8, f, now, A * al, 0, { rot, sx, sy, fade: true });
+    const square = (x, y, now, f, sx = 1, sy = 1, rot = 0, al = 1) => drawShape(x, y, s / 0.8, f, now, A * al, 0, { rot, sx, sy, fade: true, glow });
 
     const still = !motionOn();
     const flip = k === 59 && !still ? clamp01((u - 0.3) / 0.7) : 0, turn = easeInOut(flip);
     const xs = wallK * cs, yt = endK * cs, xw = waistK * cs, ys = xs - xw;
-    // The label keeps its place at the top and steps aside while the glass turns
-    const label = () => edgeLabel(cx, cy - yt, SPEC.seconds.name, strong > 0.5, A * Math.max(0, 1 - 4 * Math.min(flip, 1 - flip)), Math.min(11, cs * 1.3));
     ctx.save();
     ctx.translate(cx, cy); ctx.rotate(Math.PI * turn);
 
@@ -1006,7 +1050,6 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       new Array(10).fill(rb));
     ctx.lineJoin = 'round';
     ctx.globalAlpha = A; ctx.lineWidth = FRAME_LW; ctx.strokeStyle = C.line; ctx.stroke();
-    if (strong > 0.01) { ctx.globalAlpha = A * strong; ctx.strokeStyle = C.ink; ctx.stroke(); }
 
     if (still) {
       // Motion off: nothing travels. Each square fades out where it was and in where it belongs.
@@ -1025,7 +1068,6 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       // at the end of the minute the full glass fades in at the top as the pile fades out
       if (swap > 0) for (const q of SAND.seconds[0].start) square(...topXY(q.r, q.c), false, 0, 1, 1, 0, swap);
       ctx.restore();
-      label();
       return;
     }
 
@@ -1080,14 +1122,15 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     else if (flip > 0) square(dx, dy, false, pileFill, sx, sy, spin);
     else square(dx, dy, true, clamp01((u - 0.6) / 0.4), sx, sy, spin);
     ctx.restore();
-    label();
   }
 
-  // Today, in one of three faces. Fb is the square holding the outer (Hours) circle. e runs 0..2 as you
-  // move from Hours to Minutes to Seconds. Nothing changes size: the frame of the unit in focus takes
-  // the dark frame line and the others drop back to the light one.
-  // outer: draw the Hours circle too (while today is still opening, drawMorph draws that outline).
-  //   hourglass  hours and minutes as rings, seconds as sand, each frame labelled
+  // Today, in one of three faces, inside one frame: the circle round the clock, drawn in the dark line
+  // whichever of its units is in focus, and labelled Today. Each can be turned off in the settings.
+  // Fb is the square holding that circle. zc is where the unit slider is, counted from Hours: -1 to 0 while
+  // today opens out of the current day, then 0, 1 and 2 at Hours, Minutes and Seconds. Nothing changes
+  // size or place as it moves: the blocks of the unit in focus glow, and the glow passes from one to the next.
+  // outer: draw the circle too (while today is still opening, drawMorph draws that outline).
+  //   hourglass  hours and minutes as rings, seconds as sand
   //   analog   three rings round a twelve-hour dial, with a red second hand that ticks
   //   digital  three rings round the time in digits
   // The widest a time can be, and the height of a digit, for a font size of 1: four of the widest digit
@@ -1107,46 +1150,37 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     }
     return digitBoxVal;
   }
-  function drawClock(Fb, A, now, e, outer) {
+  function drawClock(Fb, A, now, zc, outer) {
     const D = Math.min(Fb.w, Fb.h) / 2;
     if (A <= 0.01 || D < 6) return;
     const h = now.getHours(), m = now.getMinutes(), sec = now.getSeconds() + now.getMilliseconds() / 1000, si = Math.floor(sec);
     const mf = sec / 60, hf = (m + mf) / 60;
     const cx = Fb.x + Fb.w / 2, cy = Fb.y + Fb.h / 2, gp = D * 0.052;
-    const w0 = clamp01(1 - e), w2 = clamp01(e - 1), w1 = 1 - w0 - w2;
-    const circle = (r, w) => {
-      ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU);
-      ctx.globalAlpha = A; ctx.lineWidth = FRAME_LW; ctx.strokeStyle = C.line; ctx.stroke();
-      if (w > 0.01) { ctx.globalAlpha = A * w; ctx.strokeStyle = C.ink; ctx.stroke(); }
-    };
+    const gH = clamp01(1 - Math.abs(zc)), gM = clamp01(1 - Math.abs(zc - 1)), gS = clamp01(1 - Math.abs(zc - 2));
     ctx.save();
-    if (outer) circle(D, w0);
-    const Rin = drawHours(cx, cy, D, gp, h, hf, A);
+    if (outer && state.clockFrame) {
+      ctx.beginPath(); ctx.arc(cx, cy, D, 0, TAU);
+      ctx.globalAlpha = A; ctx.lineWidth = FRAME_LW; ctx.strokeStyle = C.ink; ctx.stroke();
+    }
+    if (state.todayLabel) edgeLabel(cx, cy - D, 'Today', zc > -0.5, A, Math.min(11, gp * 1.4, D * 0.11));
+    const Rin = drawHours(cx, cy, D, gp, h, hf, A, gH);
 
+    // Each ring inside the hours sits g inside the one around it, and its size follows from its radius
+    const g = D * 0.062;
+    let Rm = Rin - g, sM = 0, Rs = 0, sS = 0;
+    for (let i = 0; i < 8; i++) { sM = ringFit(Rm, 60); Rm = Rin - g - sM / 2; }
+    drawRing(cx, cy, Rm, 60, sM, m, mf, A, gM);
     if (state.face === 'hourglass') {
-      const R1 = Rin - gp;                                         // the Minutes frame
-      const R2 = D * 0.585;                                                // room for the hourglass
-      const Rm = (R1 + R2) / 2, sM = Math.min(ringFit(Rm, 60), R1 - R2 - 2 * gp);
-      drawRing(cx, cy, Rm, 60, sM, m, mf, A);
-      circle(R1, w1);
-      drawHourglass(cx, cy, R2, sec, A, w2);
-      const fs = Math.min(11, gp * 1.4);
-      edgeLabel(cx, cy - D, SPEC.hours.name, w0 > 0.5, A, Math.min(fs, D * 0.11));
-      edgeLabel(cx, cy - R1, SPEC.minutes.name, w1 > 0.5, A, Math.min(fs, R1 * 0.11));
+      drawHourglass(cx, cy, Rm - sM / 2 - g, sec, A, gS);
       ctx.restore();
       return;
     }
 
-    // The clock faces: three plain rings set closer together, with no labels or inner frames
-    // Each ring's outer edge sits g inside the one around it, and its size follows from its radius.
-    const g = D * 0.062;
-    let Rm = Rin - g, sM = 0, Rs = 0, sS = 0;
-    for (let i = 0; i < 8; i++) { sM = ringFit(Rm, 60); Rm = Rin - g - sM / 2; }
+    // The clock faces: a third ring for the seconds, round a dial or the time in digits
     Rs = Rm - sM / 2 - g;
     for (let i = 0; i < 8; i++) { sS = ringFit(Rs, 60); Rs = Rm - sM / 2 - g - sS / 2; }
     const free = Rs - sS / 2 - g;                                          // radius left for the dial or the digits
-    drawRing(cx, cy, Rm, 60, sM, m, mf, A);
-    drawRing(cx, cy, Rs, 60, sS, si, sec - si, A);
+    drawRing(cx, cy, Rs, 60, sS, si, sec - si, A, gS);
     ctx.globalAlpha = A;
     if (free > 8 && state.face === 'digital') {
       // The digits follow the same rule as everything else inside a ring: they keep one ring gap clear
@@ -1203,10 +1237,11 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
 
   // A hundred years lived, as one block with its number in it. It is time passed, so it is drawn the way
   // a passed box is in the chosen Shape: an outline, faint when draining, or a solid block when filling.
-  function drawCentury(x, y, size, alpha) {
+  function drawCentury(x, y, size, alpha, glow = 0) {
     const w = size * 0.8, lw = BOX_LW, sh = look();
     if (w < 3 || alpha <= 0.01) return;
     ctx.save();
+    setGlow(glow, w);
     ctx.globalAlpha = alpha * (sh === 'draining' ? 0.42 : 1);
     ctx.fillStyle = ctx.strokeStyle = C.ink; ctx.lineWidth = lw; ctx.lineJoin = 'round';
     if (sh === 'filling') { rrPath(x - w / 2 - lw / 2, y - w / 2 - lw / 2, w + lw, w + lw, size * 0.5 * 0.15 + lw / 2); ctx.fill(); ctx.fillStyle = C.bg; }
@@ -1222,7 +1257,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   // The level moves along the unit's own x axis, left to right, on every screen; opt.rot turns the unit,
   // which is how the level follows a ring round. opt.fade changes its fill by fading rather than by
   // level, as the sand does (and as everything does when Motion is Reduced);
-  // opt.sx and opt.sy squash it.
+  // opt.sx and opt.sy squash it; opt.glow is how far it glows as part of the unit in focus (see setGlow).
   function drawShape(x, y, size, f, isCur, alpha, pulse, opt) {
     if (size < 1.2 || alpha <= 0.01) return;
     const scale = size * (pulse > 0 ? 1 + 0.12 * pulse : 1);
@@ -1233,7 +1268,10 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     // With Motion set to Reduced nothing wipes or draws itself: every unit fades from one state to the next
     const still = !motionOn();
     const rot = opt && opt.rot || 0, fade = still || !!(opt && opt.fade);
+    const glow = opt && opt.glow || 0;
+    const settled = !isCur && !(pulse > 0) && (f <= 0 || f >= 1) && !(opt && (opt.hole || (opt.sx || 1) !== 1 || (opt.sy || 1) !== 1));
     ctx.save();
+    if (!settled) setGlow(glow, 0.8 * size);
     ctx.translate(x, y);
     if (rot) ctx.rotate(rot);
     ctx.scale(scale * (opt && opt.sx || 1), scale * (opt && opt.sy || 1)); ctx.translate(-0.5, -0.5);
@@ -1251,6 +1289,11 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     // the filled part runs along the unit's own x axis, in the direction time moves on every screen:
     // the side time has not reached yet (draining) or the side it has passed (filling)
     const filled = inv ? [y1 - span, 0, span, 1] : [y0, 0, span, 1];
+    const boxA = alpha * (isCur ? 1 : fade ? lerp(0.42, 1, sh === 'cross' ? f : fl) : fl > 0 || (sh === 'cross' && f > 0) ? 1 : 0.42);
+    if (settled && glow > 0.01) {
+      const g = glowSprite(sh === 'cross' ? (f >= 1 ? 'x' : 'e') : (fl >= 1 ? 'f' : 'e'), scale), u = 1 / g.px;
+      ctx.globalAlpha = boxA * glow; ctx.drawImage(g.cv, -g.pad * u, -g.pad * u, g.n * u, g.n * u); ctx.globalAlpha = alpha;
+    }
     if (fl > 0 && fl < 1) {
       if (fade) { ctx.globalAlpha = alpha * fl; ctx.fill(path); ctx.globalAlpha = alpha; }
       else { ctx.save(); ctx.clip(path); ctx.fillRect(...filled); ctx.restore(); }
@@ -1266,7 +1309,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     ctx.lineJoin = 'round';
     ctx.strokeStyle = col;
     if (pulse > 0.03) { ctx.shadowColor = C.pulse; ctx.shadowBlur = pulse * Math.min(20, size * 0.7) * dpr; }
-    ctx.globalAlpha = alpha * (isCur ? 1 : fade ? lerp(0.42, 1, sh === 'cross' ? f : fl) : fl > 0 || (sh === 'cross' && f > 0) ? 1 : 0.42);
+    ctx.globalAlpha = boxA;
     if (fl >= 1) {
       // A full box is one filled shape the size of the box plus its outline. Drawing fill and outline
       // separately would overlap them, which shows as a rim once the box is faded.
@@ -1283,7 +1326,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + i / n * TAU; out.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
     return out;
   }
-  // round: the frame is the circle inside F rather than a rounded rectangle
+  // round: the frame is today's circle inside F rather than a rounded rectangle
   // strong: 1 draws the dark frame line and a dark label (the selected unit), 0 the light one
   const HOLLOW_BY = 0.05;                                 // the share of a step by which the opening unit has emptied
   function drawMorph(B, F, t, f, pulse, label, round, strong = 1) {
@@ -1335,7 +1378,8 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       ctx.globalAlpha = 1 - t; ctx.strokeStyle = C.pulse; ctx.stroke(path);
       ctx.restore();
     }
-    if (t > 0) {
+    // Today's circle can be turned off, and then the unit opening into it leaves no frame behind
+    if (t > 0 && (!round || state.clockFrame)) {
       if (strong < 1) { ctx.save(); ctx.globalAlpha = t; ctx.strokeStyle = C.line; ctx.stroke(path); ctx.restore(); }
       if (strong > 0.01) { ctx.globalAlpha = t * strong; ctx.strokeStyle = C.ink; ctx.stroke(path); }
     }
@@ -1566,7 +1610,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
 
     // Active level: a grid, turning into stream + frame as you zoom in
     const lv = data.L[k];
-    if (lv.rings) { drawClock(clockBox, 1, now, Math.max(0, z - CLOCK), true); updateText(Math.round(z), data, now); return; }
+    if (lv.rings) { drawClock(clockBox, 1, now, z - CLOCK, true); updateText(Math.round(z), data, now); return; }
     const lay = layoutLevel(k, lv, R, R);
     const G = lay.cells;
     drawDaysDeco(lay, 1 - t);
@@ -1574,13 +1618,13 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     for (let i = 0; i < lv.n; i++) {
       if (i === lv.cur) continue;
       const a = G[i], c = fl ? fl.cells[i] : a;
-      drawShape(lerp(a.x, c.x, t), lerp(a.y, c.y, t), lerp(a.s, c.s, t), fillAt(lv, i, nowMs), false, fadeAlpha(i, lv.cur, lv), 0);
+      drawShape(lerp(a.x, c.x, t), lerp(a.y, c.y, t), lerp(a.s, c.s, t), fillAt(lv, i, nowMs), false, fadeAlpha(i, lv.cur, lv), 0, { glow: 1 - t });
     }
-    (lay.bigs || []).forEach((a, i) => { const c = fl ? fl.bigs[i] : a; drawCentury(lerp(a.x, c.x, t), lerp(a.y, c.y, t), lerp(a.s, c.s, t), 1); });
+    (lay.bigs || []).forEach((a, i) => { const c = fl ? fl.bigs[i] : a; drawCentury(lerp(a.x, c.x, t), lerp(a.y, c.y, t), lerp(a.s, c.s, t), 1, 1 - t); });
     const cc = G[lv.cur];
     const fCur = fillAt(lv, lv.cur, nowMs);
     const pulseK = t < 0.5 ? b * (1 - 2 * t) : 0;
-    if (t === 0) drawShape(cc.x, cc.y, cc.s, fCur, true, 1, b);
+    if (t === 0) drawShape(cc.x, cc.y, cc.s, fCur, true, 1, b, { glow: 1 });
     else {
       const B = { x: cc.x - cc.s / 2, y: cc.y - cc.s / 2, w: cc.s, h: cc.s };
       // Next level grows out of the current unit; today's frame is a circle
@@ -1590,12 +1634,12 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       const a0 = Math.min(1, t / 0.5), am = a0 * a0 * (3 - 2 * a0);
       const clay = ch.rings ? { cells: [] } : layoutLevel(k + 1, ch, Rc, fl.inner);
       const cells = clay.cells;
-      if (ch.rings) drawClock(Rc, am, now, 0, false);
+      if (ch.rings) drawClock(Rc, am, now, z - CLOCK, false);
       drawDaysDeco(clay, am);
       const pulseC = t >= 0.5 ? b * (2 * t - 1) : 0;
       for (let i = 0; i < cells.length; i++) {
         const c = cells[i];
-        drawShape(c.x, c.y, c.s, fillAt(ch, i, nowMs), i === ch.cur, fadeAlpha(i, ch.cur, ch) * am, i === ch.cur ? pulseC : 0);
+        drawShape(c.x, c.y, c.s, fillAt(ch, i, nowMs), i === ch.cur, fadeAlpha(i, ch.cur, ch) * am, i === ch.cur ? pulseC : 0, { glow: t });
       }
     }
 
@@ -1938,6 +1982,8 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   });
   $('fade').addEventListener('click', () => { state.fade = !state.fade; save(); syncUI(); });
   $('slider').addEventListener('click', () => { state.slider = !state.slider; save(); syncUI(); });
+  $('clockFrame').addEventListener('click', () => { state.clockFrame = !state.clockFrame; save(); syncUI(); });
+  $('todayLabel').addEventListener('click', () => { state.todayLabel = !state.todayLabel; save(); syncUI(); });
   $('nested').addEventListener('click', () => { state.nested = !state.nested; save(); syncUI(); });
   /* ---------- colour ---------- */
   const setColour = k => { state.colour = k; save(); applyTheme(); };
@@ -1990,6 +2036,8 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     });
     $('fade').setAttribute('aria-checked', state.fade ? 'true' : 'false');
     $('slider').setAttribute('aria-checked', state.slider ? 'true' : 'false');
+    $('clockFrame').setAttribute('aria-checked', state.clockFrame ? 'true' : 'false');
+    $('todayLabel').setAttribute('aria-checked', state.todayLabel ? 'true' : 'false');
     $('clockSeg').hidden = state.face !== 'digital';
     $('nested').disabled = state.shape === 'cross';
     $('nested').setAttribute('aria-checked', state.shape !== 'cross' && state.nested ? 'true' : 'false');
