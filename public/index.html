@@ -266,6 +266,14 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       </div>
     </div>
     <div class="field">
+      <span class="label" id="nestedLabel">Nested hours</span>
+      <div class="seg" id="nestedSeg" data-setting="nested" role="group" aria-labelledby="nestedLabel">
+        <button data-value="off">Off</button>
+        <button data-value="outside">Outside first</button>
+        <button data-value="inside">Inside first</button>
+      </div>
+    </div>
+    <div class="field">
       <span class="label" id="sliderLabel">Unit slider</span>
       <button class="switch" id="slider" role="switch" aria-checked="true" aria-labelledby="sliderLabel"></button>
     </div>
@@ -285,14 +293,6 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
           <button data-value="12">12-hour</button>
           <button data-value="24">24-hour</button>
         </div>
-      </div>
-    </div>
-    <div class="field">
-      <span class="label" id="hoursLabel">Hours ring</span>
-      <div class="seg" data-setting="hours" role="group" aria-labelledby="hoursLabel">
-        <button data-value="24">24 round</button>
-        <button data-value="out">Outside first</button>
-        <button data-value="in">Inside first</button>
       </div>
     </div>
     <div class="field">
@@ -396,7 +396,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const hue = (Math.atan2(B, A) * 180 / Math.PI + 360) % 360, away = k => { const d = Math.abs(COLOURS[k].hue - hue); return Math.min(d, 360 - d); };
     return Object.keys(COLOURS).reduce((best, k) => away(k) < away(best) ? k : best);
   }
-  const DEFAULTS = { weekStart: '0', family: 'roboto', style: 'sans', face: 'hourglass', shape: 'cross', slider: true, fade: true, motion: null, theme: 'auto', colour: 'red', clock: prefers12 ? '12' : '24', hours: '24' };
+  const DEFAULTS = { weekStart: '0', family: 'roboto', style: 'sans', face: 'hourglass', shape: 'cross', slider: true, fade: true, motion: null, theme: 'auto', colour: 'red', clock: prefers12 ? '12' : '24', nested: 'off' };
   // The typefaces on offer: three families, each with a sans serif, a serif and a monospaced face. The
   // family and the style are chosen separately, and one choice sets every number and every word in the
   // app, and the picture too.
@@ -422,6 +422,9 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   // lookOverride lets the settings draw the other two.
   let lookOverride = null;
   const look = () => lookOverride || state.shape;
+  // Nested hours draws the hours as twelve pairs of blocks, one inside the other. It needs a shape that fills:
+  // an X across the outer block would run across the inner one, so with crossing off the hours stay 24 round.
+  const nested = () => look() === 'cross' ? 'off' : state.nested;
   Object.defineProperty(state, 'invert', { get: () => look() === 'draining' });
   let addedZone = false;
   try {
@@ -446,7 +449,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       // older saves held a freely picked now colour; it becomes the nearest of the eight
       if (COLOURS[s.colour]) state.colour = s.colour; else if (/^#[0-9a-f]{6}$/i.test(s.accentColor || '')) state.colour = nearestColour(s.accentColor);
       if (['12', '24'].includes(s.clock)) state.clock = s.clock;
-      if (['24', 'out', 'in'].includes(s.hours)) state.hours = s.hours;
+      if (['off', 'outside', 'inside'].includes(s.nested)) state.nested = s.nested;
     }
   } catch (e) {}
   if (addedZone) save();
@@ -454,7 +457,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     try {
       localStorage.setItem(STORE, JSON.stringify({
         bday: state.bday, btime: state.btime, bzone: state.bzone,
-        weekStart: state.weekStart, family: state.family, style: state.style, face: state.face, shape: state.shape, fade: state.fade, slider: state.slider, motion: state.motion, theme: state.theme, colour: state.colour, clock: state.clock, hours: state.hours
+        weekStart: state.weekStart, family: state.family, style: state.style, face: state.face, shape: state.shape, fade: state.fade, slider: state.slider, motion: state.motion, theme: state.theme, colour: state.colour, clock: state.clock, nested: state.nested
       }));
     } catch (e) {}
   }
@@ -817,14 +820,16 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     }
   }
 
-  // The hours ring, drawn one of two ways. '24': the 24 hours round the ring, midnight at the top.
-  // 'out' and 'in': twelve positions, twelve at the top, each holding two nested blocks: a larger block with
-  // a hole in it and a smaller one inside the hole. One of them is the morning's hour and the other the
-  // afternoon's; 'out' has the outer blocks run through first (midnight to noon), 'in' the inner ones.
+  // The hours ring. Normally the 24 hours run round it with midnight at the top. With Nested hours there are
+  // twelve places, twelve at the top, each holding two blocks: an outer block with a hole in it and an inner
+  // block that fills the hole. One is the morning's hour and the other the afternoon's: 'outside' runs
+  // through the outer blocks from midnight to noon and then the inner ones, 'inside' the other way round.
+  // The inner block is the outer one scaled by 1/√2, so the two show the same area.
   // Returns the radius of the ring's inner edge, which everything inside is measured from.
-  const HOLE = 0.22, NEST = (2 * HOLE - 0.1) / 0.8;   // hole half-width in a cell; inner box as a share of the outer
+  const NEST = Math.SQRT1_2;
   function drawHours(cx, cy, D, gp, h, hf, A) {
-    if (state.hours !== 'out' && state.hours !== 'in') {
+    const mode = nested();
+    if (mode === 'off') {
       const fH = 0.76;                                                     // hour cell size as a share of the largest that fits
       const Rh = (D - gp) / (1 + fH * K24 / 2), sH = fH * K24 * Rh;
       drawRing(cx, cy, Rh, 24, sH, h, hf, A);
@@ -832,13 +837,13 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     }
     const f12 = 0.32, K12 = TAU / 12;
     const Rh = (D - gp) / (1 + f12 * K12 / 2), S = f12 * K12 * Rh;
-    const outerFirst = state.hours === 'out';
+    const outerFirst = mode === 'outside';
     for (let i = 0; i < 12; i++) {
       const a = -Math.PI / 2 + i / 12 * TAU, x = cx + Rh * Math.cos(a), y = cy + Rh * Math.sin(a), rot = a + Math.PI / 2;
       const ho = outerFirst ? i : i + 12, hi = outerFirst ? i + 12 : i;
       const ko = Math.sign(ho - h), ki = Math.sign(hi - h);
-      drawShape(x, y, S / 0.8, ko === 0 ? hf : ko < 0 ? 1 : 0, ko === 0, A, 0, { rot, hole: HOLE });
-      drawShape(x, y, S * NEST / 0.8, ki === 0 ? hf : ki < 0 ? 1 : 0, ki === 0, A, 0, { rot });
+      drawShape(x, y, S / 0.8, ko === 0 ? hf : ko < 0 ? 1 : 0, ko === 0, A, 0, { rot, hole: NEST });
+      drawShape(x, y, S * NEST / 0.8, ki === 0 ? hf : ki < 0 ? 1 : 0, ki === 0, A, 0, { rot, edge: C.muted });
     }
     return Rh - S / 2;
   }
@@ -1198,10 +1203,11 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     if (rot) ctx.rotate(rot);
     ctx.scale(scale * (opt && opt.sx || 1), scale * (opt && opt.sy || 1)); ctx.translate(-0.5, -0.5);
     if (opt && opt.hole) {
-      // a square hole in the middle, left clear for a smaller unit nested inside this one
-      const hw = opt.hole;
-      ctx.beginPath(); ctx.rect(-1, -1, 3, 3);
-      ctx.moveTo(0.5 - hw, 0.5 - hw); ctx.lineTo(0.5 - hw, 0.5 + hw); ctx.lineTo(0.5 + hw, 0.5 + hw); ctx.lineTo(0.5 + hw, 0.5 - hw); ctx.closePath();
+      // A hole the shape of the box scaled by opt.hole, for a smaller unit nested inside this one. The fill
+      // runs right up to that unit's outline, which is drawn over the join.
+      const k = opt.hole;
+      rrPath(0.5 - 0.4 * k, 0.5 - 0.4 * k, 0.8 * k, 0.8 * k, 0.15 * k);
+      ctx.rect(-1, -1, 3, 3);
       ctx.clip('evenodd');
     }
     ctx.globalAlpha = alpha;
@@ -1227,7 +1233,11 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     ctx.strokeStyle = col;
     if (pulse > 0.03) { ctx.shadowColor = C.pulse; ctx.shadowBlur = pulse * Math.min(20, size * 0.7) * dpr; }
     ctx.globalAlpha = alpha * (isCur ? 1 : fade ? lerp(0.42, 1, sh === 'cross' ? f : fl) : fl > 0 || (sh === 'cross' && f > 0) ? 1 : 0.42);
-    if (fl >= 1) {
+    if (opt && opt.edge && !isCur) {
+      // An outline in its own colour, seen against the box's fill and against whatever is round it
+      if (fl >= 1) ctx.fill(path);
+      ctx.globalAlpha = alpha; ctx.strokeStyle = opt.edge; ctx.stroke(path);
+    } else if (fl >= 1) {
       // A full box is one filled shape the size of the box plus its outline. Drawing fill and outline
       // separately would overlap them, which shows as a rim once the box is faded.
       const hw = ctx.lineWidth / 2;
@@ -1950,6 +1960,10 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     $('fade').setAttribute('aria-checked', state.fade ? 'true' : 'false');
     $('slider').setAttribute('aria-checked', state.slider ? 'true' : 'false');
     $('clockSeg').hidden = state.face !== 'digital';
+    $('nestedSeg').querySelectorAll('button').forEach(b => {
+      b.disabled = b.dataset.value !== 'off' && state.shape === 'cross';
+      b.setAttribute('aria-pressed', b.dataset.value === nested() ? 'true' : 'false');
+    });
     lookBtns.forEach(bt => bt.setAttribute('aria-checked', bt.dataset.value === state.shape ? 'true' : 'false'));
     tabsEl.hidden = !state.slider;
     document.body.classList.toggle('has-tabs', state.slider);
