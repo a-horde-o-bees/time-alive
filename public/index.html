@@ -663,6 +663,23 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   // outline, BOX_LW, at any size, and is left where it falls, so its edges stay soft.
   const lineW = () => Math.max(1, Math.round(dpr)) / dpr;
   const BOX_LW = 1.25;
+  // Blocks never come closer than MIN_GAP, measured between the nearest points of their outlines, corners
+  // included. The gap is the rule and a block's size follows from it: a block in a row of pitch p takes what
+  // the gap leaves, and never more than its usual share of the cell. Sizes here are of the box drawn, which
+  // drawShape is given as a cell of box / 0.8.
+  const MIN_GAP = 2;
+  const boxIn = (p, span = 1) => Math.max(0, Math.min((span - 1) * p + 0.624 * p, span * p - MIN_GAP - BOX_LW));
+  // The closest two neighbours on a ring of n come is at their inner corners, which lean together
+  function ringGap(R, n, b) {
+    const h = (b + BOX_LW) / 2, r = 0.1875 * b + BOX_LW / 2, a = R - h + r, t = h - r;
+    return 2 * Math.hypot(a, t) * Math.sin(Math.PI / n - Math.atan2(t, a)) - 2 * r;
+  }
+  function ringBox(R, n, b) {
+    if (ringGap(R, n, b) >= MIN_GAP) return b;
+    let lo = 0, hi = b;
+    for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (ringGap(R, n, m) >= MIN_GAP) lo = m; else hi = m; }
+    return lo;
+  }
   function snapRect(F) {
     const L = lineW() * dpr, s = v => (Math.round(v * dpr - L / 2) + L / 2) / dpr;
     const x = s(F.x), y = s(F.y);
@@ -686,7 +703,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   // one small box to the outer edge of the next. (A box is drawn at 80% of the size it is given.)
   function bigCells(count, perRow, ox, oy, p) {
     const out = [];
-    for (let i = 0; i < (count || 0); i++) out.push({ x: ox + (i % perRow * 2 + 1) * p, y: oy + (Math.floor(i / perRow) * 2 + 1) * p, s: (p + 0.8 * 0.78 * p) / 0.8 });
+    for (let i = 0; i < (count || 0); i++) out.push({ x: ox + (i % perRow * 2 + 1) * p, y: oy + (Math.floor(i / perRow) * 2 + 1) * p, s: boxIn(p, 2) / 0.8 });
     return out;
   }
   // The Years grid when there are hundreds to show: they take rows of their own above it, and the grid
@@ -700,7 +717,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const p = Math.max(0, Math.min(r.w / best.c, r.h / best.rows));
     const ox = r.x + (r.w - p * best.c) / 2, oy = r.y + (r.h - p * best.rows) / 2;
     const cells = new Array(lv.n);
-    for (let i = 0; i < lv.n; i++) cells[i] = { x: ox + (i % best.c + 0.5) * p, y: oy + (best.top + Math.floor(i / best.c) + 0.5) * p, s: p * 0.78 };
+    for (let i = 0; i < lv.n; i++) cells[i] = { x: ox + (i % best.c + 0.5) * p, y: oy + (best.top + Math.floor(i / best.c) + 0.5) * p, s: boxIn(p) / 0.8 };
     return { cells, bigs: bigCells(lv.big, best.per, ox, oy, p) };
   }
   function gridCells(n, r, cols) {
@@ -708,7 +725,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const p = Math.max(0, Math.min(r.w / cols, r.h / rows));
     const ox = r.x + (r.w - p * cols) / 2, oy = r.y + (r.h - p * rows) / 2;
     const out = new Array(n);
-    for (let i = 0; i < n; i++) out[i] = { x: ox + (i % cols + 0.5) * p, y: oy + (Math.floor(i / cols) + 0.5) * p, s: p * 0.78 };
+    for (let i = 0; i < n; i++) out[i] = { x: ox + (i % cols + 0.5) * p, y: oy + (Math.floor(i / cols) + 0.5) * p, s: boxIn(p) / 0.8 };
     return out;
   }
   // A level shown as a frame: earlier units stream above it, later units below, the current unit is the frame.
@@ -730,12 +747,12 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const cells = new Array(lv.n);
     for (let i = 0; i < lv.cur; i++) {
       const [r, c] = slot(i);
-      cells[i] = { x: ox + (c + 0.5) * p, y: R.y + (r + 0.5) * p, s: p * 0.78 };
+      cells[i] = { x: ox + (c + 0.5) * p, y: R.y + (r + 0.5) * p, s: boxIn(p) / 0.8 };
     }
     const bigs = bigCells(big, bigRow, ox, R.y, p);
     for (let i = lv.cur + 1; i < lv.n; i++) {
       const j = i - lv.cur - 1;
-      cells[i] = { x: ox + (j % perRow + 0.5) * p, y: F.y + F.h + g + (Math.floor(j / perRow) + 0.5) * p, s: p * 0.78 };
+      cells[i] = { x: ox + (j % perRow + 0.5) * p, y: F.y + F.h + g + (Math.floor(j / perRow) + 0.5) * p, s: boxIn(p) / 0.8 };
     }
     const pad = Math.max(7, p);
     const inner = { x: F.x + pad, y: F.y + pad + 6, w: Math.max(10, F.w - 2 * pad), h: Math.max(10, F.h - 2 * pad - 6) };
@@ -780,7 +797,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const oy = R.y + (R.h - rows * lab - q * (sum + (rows - 1) * gy)) / 2;
     const bx = c => ox + c * (7 + gx) * q, yTop = [oy];
     for (let r = 1; r < rows; r++) yTop.push(yTop[r - 1] + lab + (weeks[r - 1] + gy) * q);
-    const pos = d => ({ x: bx(d.g % cols) + (d.c + 0.5) * q, y: yTop[Math.floor(d.g / cols)] + lab + (d.r + 0.5) * q, s: q * 0.78 });
+    const pos = d => ({ x: bx(d.g % cols) + (d.c + 0.5) * q, y: yTop[Math.floor(d.g / cols)] + lab + (d.r + 0.5) * q, s: boxIn(q) / 0.8 });
     const labels = G.map((g, i) => ({ label: g.label, x: bx(i % cols) + q * 0.11, y: yTop[Math.floor(i / cols)] + lab * 0.45 }));
 
     return { cells: lv.day.map(pos), days: { fs, labels, ghosts: lv.ghosts.map(pos), w: R.w } };
@@ -821,6 +838,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     drawShape(x, y, s / 0.8, kind === 0 ? f : kind < 0 ? 1 : 0, kind === 0, A, 0, { rot });
   }
   function drawRing(cx, cy, R, n, s, cur, f, A) {
+    s = ringBox(R, n, s);
     for (let i = 0; i < n; i++) {
       const a = -Math.PI / 2 + i / n * TAU;
       ringCell(cx + R * Math.cos(a), cy + R * Math.sin(a), s, a + Math.PI / 2, Math.sign(i - cur), f, A);
@@ -945,7 +963,8 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   // time: seconds into the current minute. One square drops each second; in second 59 the glass turns over.
   function drawHourglass(cx, cy, room, time, A, strong) {
     // The glass is derived from the sand and nothing in it is tuned by eye.
-    //   - A square fills BOXK of its cell, so two squares sit 1 - BOXK of a cell apart.
+    //   - The glass's room sets the cell, and the squares take what MIN_GAP leaves of it (BOXK, at most
+    //     the 0.8 every box has). The two depend on each other, so they are settled together below.
     //   - The glass keeps one clearance from the sand everywhere, twice that gap: along the chamber
     //     walls, at the flat ends and beside the slopes.
     //   - Each bulb's rows step out one cell per row from the neck, so the slopes run at 45 degrees.
@@ -954,11 +973,18 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     //   - Every bend has one radius: a square's own corner radius plus the clearance. A corner or a
     //     shoulder therefore curves round the square that sits in it about the centre of that
     //     square's own rounded corner.
-    const BOXK = 0.7, NECKK = 0.6, CLEARK = 2 * (1 - BOXK), CORNERK = 0.15 / 0.8 * BOXK;   // CORNERK: a square's corner radius, in cells (PATHS.box's, scaled to the square)
-    const edgeK = (1 - BOXK) / 2;                                             // from a cell's edge to its square's
-    const wallK = SHW + BOXK / 2 + CLEARK, endK = NECKK / 2 + SROWS - edgeK + CLEARK;
+    const NECKK = 0.6;
+    let BOXK = 0.8, CLEARK, CORNERK, edgeK, wallK, endK, cs;
+    const measure = () => {
+      CLEARK = 2 * (1 - BOXK); CORNERK = 0.15 / 0.8 * BOXK;                 // CORNERK: a square's corner radius, in cells (PATHS.box's, scaled to the square)
+      edgeK = (1 - BOXK) / 2;                                               // from a cell's edge to its square's
+      wallK = SHW + BOXK / 2 + CLEARK; endK = NECKK / 2 + SROWS - edgeK + CLEARK;
+      cs = room / Math.hypot(wallK, endK);
+    };
+    for (let i = 0; i < 8; i++) { measure(); BOXK = Math.max(0.3, Math.min(0.8, (cs - MIN_GAP - BOX_LW) / cs)); }
+    measure();
     const waistK = BOXK / 2 - (NECKK / 2 + edgeK) - 2 * CORNERK + (CLEARK + CORNERK) * Math.SQRT2;
-    const cs = room / Math.hypot(wallK, endK), s = cs * BOXK;
+    const s = cs * BOXK;
     if (s < 1.2) return;
     const neck = NECKK * cs;
     const k = Math.min(59, Math.floor(time)), u = time - k;
