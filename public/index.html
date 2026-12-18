@@ -25,6 +25,8 @@
 :root{
   --bg:#EFEFEF; --surface:#F9F9F9; --ink:#2A2A2A; --muted:#6A6A6A; --line:#D1D1D1; --pulse:#FA001C;
   --maxw:600px;
+  /* Every control in a row is one height: an item (a tab, a choice, a swatch) sits 4px inside its group's border */
+  --ctl:38px; --item:30px;
   color-scheme:light;
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);
@@ -59,13 +61,13 @@ main{max-width:var(--maxw);margin:0 auto;padding:14px max(16px,env(safe-area-ins
   touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
 .stage:active{cursor:grabbing}
 .tabs{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--surface);
-  border:1px solid var(--line);border-radius:10px;padding:4px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+  border:1px solid var(--line);border-radius:10px;padding:3px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .tabs[hidden]{display:none}
-.tabs button{position:relative;z-index:1;appearance:none;background:none;border:0;padding:10px 0;font:inherit;min-width:0;
+.tabs button{position:relative;z-index:1;appearance:none;background:none;border:0;height:var(--item);padding:0;font:inherit;min-width:0;
   font-size:.82rem;font-weight:500;color:var(--muted);cursor:pointer;border-radius:10px;transition:color .15s}
 .tabs button[aria-selected="true"]{color:var(--bg)}
-.indicator{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:7px;background:var(--ink);will-change:transform,width}
-body.has-tabs .stage{height:clamp(320px,calc(100svh - 270px),740px)}
+.indicator{position:absolute;top:3px;bottom:3px;left:0;width:0;border-radius:7px;background:var(--ink);will-change:transform,width}
+body.has-tabs .stage{height:clamp(320px,calc(100svh - 263px),747px)}
 canvas{display:block;width:100%;height:100%}
 .hint{color:var(--muted);font-size:.88rem;margin:10px 2px 0;text-align:center}
 
@@ -81,7 +83,7 @@ canvas{display:block;width:100%;height:100%}
 .primary{font:inherit;font-weight:500;width:100%;border:0;border-radius:12px;padding:12px;background:var(--ink);color:var(--bg);cursor:pointer}
 
 .settings{position:fixed;z-index:20;top:calc(env(safe-area-inset-top,0px) + 58px);right:max(12px,calc((100vw - var(--maxw)) / 2 + 12px));
-  width:min(360px,calc(100vw - 24px));max-height:calc(100svh - 80px);overflow:auto;background:var(--surface);
+  width:min(376px,calc(100vw - 24px));max-height:calc(100svh - 80px);overflow:auto;background:var(--surface);
   border:1px solid var(--line);border-radius:16px;padding:4px 16px;box-shadow:0 14px 36px -14px rgba(20,22,50,.4)}
 .settings[hidden]{display:none}
 .settings:focus{outline:none}
@@ -101,11 +103,11 @@ canvas{display:block;width:100%;height:100%}
 .parts{display:inline-flex;gap:6px;align-items:flex-end}
 .field>.parts{margin-left:auto}
 .parts label{display:flex;flex-direction:column;gap:2px;font-size:.68rem;font-weight:400;color:var(--muted)}
-.parts input{font:inherit;font-size:1rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 0;min-height:40px;width:46px;text-align:center}
+.parts input{font:inherit;font-size:1rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:0;height:var(--ctl);width:46px;text-align:center}
 .parts input.wide{width:66px}
 .parts input::placeholder{color:var(--muted);opacity:.6}
 .parts input[aria-invalid="true"]{border-color:var(--pulse)}
-.parts .ampm{font:inherit;font-size:.9rem;font-weight:500;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:40px;width:48px;padding:0;cursor:pointer}
+.parts .ampm{font:inherit;font-size:.9rem;font-weight:500;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;height:var(--ctl);width:48px;padding:0;cursor:pointer}
 .parts-err{flex-basis:100%;margin:0;min-height:0;text-align:right}
 .parts-err[hidden]{display:none}
 .setup-card .parts{display:flex;justify-content:center;margin-bottom:12px}
@@ -117,7 +119,7 @@ canvas{display:block;width:100%;height:100%}
 .zone{display:flex;justify-content:flex-end;min-width:0;max-width:100%}
 .field>.zone{flex-basis:100%}
 .zone-in{display:flex;flex-direction:column;gap:2px;min-width:0;max-width:100%;font-size:.68rem;font-weight:400;color:var(--muted);text-align:left}
-.zone-btn{position:relative;display:flex;align-items:center;min-width:0;max-width:100%;min-height:40px;padding:8px 32px 8px 12px;font:inherit;font-size:1rem;
+.zone-btn{position:relative;display:flex;align-items:center;min-width:0;max-width:100%;height:var(--ctl);padding:0 32px 0 12px;font:inherit;font-size:1rem;
   color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;white-space:nowrap;text-align:left;cursor:pointer}
 .zone-btn .zn{overflow:hidden;text-overflow:ellipsis;min-width:0}
 .zone-btn .zo,.zlist .zo{color:var(--muted);flex:none;font-variant-numeric:tabular-nums}
@@ -156,22 +158,21 @@ canvas{display:block;width:100%;height:100%}
 .seg{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
 .seg[hidden]{display:none}
 .stack{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
-.seg button{font:inherit;font-size:.86rem;border:0;background:none;color:var(--muted);padding:7px 11px;border-radius:7px;cursor:pointer}
+.seg button{font:inherit;font-size:.86rem;border:0;background:none;color:var(--muted);height:var(--item);padding:0 11px;border-radius:7px;cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .seg button:disabled{opacity:.4;cursor:not-allowed}
-.stepper{display:inline-flex;align-items:stretch;background:var(--bg);border:1px solid var(--line);border-radius:10px;overflow:hidden;height:42px}
+.stepper{display:inline-flex;align-items:stretch;background:var(--bg);border:1px solid var(--line);border-radius:10px;overflow:hidden;height:var(--ctl)}
 .stepper-value{display:grid;place-items:center;min-width:6.4em;white-space:nowrap;padding:0 6px;font-size:.92rem;border-left:1px solid var(--line);border-right:1px solid var(--line)}
-.stepper button{appearance:none;border:0;background:none;color:var(--muted);width:42px;padding:0;display:grid;place-items:center;cursor:pointer}
+.stepper button{appearance:none;border:0;background:none;color:var(--muted);width:var(--ctl);padding:0;display:grid;place-items:center;cursor:pointer}
 .stepper button:hover,.stepper button:active{color:var(--ink);background:var(--surface)}
-.looks{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
-.look{appearance:none;display:block;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer}
-.look[aria-checked="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
-.look canvas{display:block;width:132px;height:36px}
+.looks,.colours{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+.look{appearance:none;display:block;height:var(--item);padding:0 8px;border:0;border-radius:7px;background:none;cursor:pointer}
+.look[aria-checked="true"]{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.look canvas{display:block;width:66px;height:30px}
 /* The now colour: eight to choose from, in spectrum order. The chosen one is ringed. */
-.colours{display:flex;gap:8px;width:100%}
-.colour{-webkit-appearance:none;appearance:none;position:relative;flex:1;height:36px;padding:0;border:0;border-radius:10px;cursor:pointer}
-.colour[aria-checked="true"]::after{content:"";position:absolute;inset:-5px;border:2px solid var(--ink);border-radius:14px}
-.textbtn{font:inherit;font-size:.86rem;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 13px;border-radius:10px;cursor:pointer}
+.colour{-webkit-appearance:none;appearance:none;width:var(--item);height:var(--item);padding:0;border:0;border-radius:7px;cursor:pointer}
+.colour[aria-checked="true"]{box-shadow:inset 0 0 0 2px var(--ink),inset 0 0 0 4px var(--bg)}
+.textbtn{font:inherit;font-size:.86rem;border:1px solid var(--line);background:var(--bg);color:var(--ink);height:var(--ctl);padding:0 13px;border-radius:10px;cursor:pointer}
 .switch{width:48px;height:28px;border-radius:14px;border:0;background:var(--line);position:relative;cursor:pointer;flex:none}
 .switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--surface);transition:transform .2s}
 .switch[aria-checked="true"]{background:var(--pulse)}
@@ -187,7 +188,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
 /* Tablets: a wider column and a taller picture */
 @media (min-width:720px) and (min-height:820px){
   :root{--maxw:720px}
-  .stage,body.has-tabs .stage{height:min(calc(100svh - 270px),960px)}
+  .stage,body.has-tabs .stage{height:min(calc(100svh - 263px),960px)}
 }
 /* Short and wide, such as a phone on its side: text and tabs on the left, the picture on the right at full height */
 @media (orientation:landscape) and (max-height:560px) and (min-width:560px){
@@ -196,7 +197,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   .topbar{grid-column:1;grid-row:1}
   .hero{grid-column:1;grid-row:2}
   .tabs{grid-column:1;grid-row:3;align-self:start}
-  .tabs button{font-size:.76rem;padding:9px 0}
+  .tabs button{font-size:.76rem}
   #count{font-size:clamp(1.5rem,4.4vw,2.4rem)}
   .stage,body.has-tabs .stage{grid-column:2;grid-row:1 / -1;margin-top:0;
     height:calc(100svh - 28px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
@@ -1941,14 +1942,14 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   const lookBtns = [...document.querySelectorAll('.look')];
   lookBtns.forEach(bt => bt.addEventListener('click', () => { state.shape = bt.dataset.value; save(); syncUI(); }));
   function drawLooks() {
-    const f = (Date.now() % 1000) / 1000, main = ctx, w = 132, h = 36;
+    const f = (Date.now() % 1000) / 1000, main = ctx, w = 66, h = 30;
     for (const bt of lookBtns) {
       const cvs = bt.firstElementChild;
       if (cvs.width !== Math.round(w * dpr)) { cvs.width = Math.round(w * dpr); cvs.height = Math.round(h * dpr); }
       ctx = cvs.getContext('2d'); lookOverride = bt.dataset.value;
       try {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
-        drawShape(22, h / 2, 40, 1, false, 1, 0); drawShape(w / 2, h / 2, 40, f, true, 1, 0); drawShape(w - 22, h / 2, 40, 0, false, 1, 0);
+        drawShape(11, h / 2, 22, 1, false, 1, 0); drawShape(w / 2, h / 2, 22, f, true, 1, 0); drawShape(w - 11, h / 2, 22, 0, false, 1, 0);
       } finally { ctx = main; lookOverride = null; }
     }
   }
