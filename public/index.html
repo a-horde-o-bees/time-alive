@@ -848,9 +848,10 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   // twelve places, twelve at the top, each holding two blocks: an outer block with a hole in it and an inner
   // block inside the hole. The inner blocks are the first to appear and the last to go: filling fills them
   // from midnight to noon and then the outer ones, draining empties the outer ones first.
-  // The inner block is the outer one scaled by 1/φ, so the outer block shows φ times the inner one's area.
+  // The hole is the outer block scaled by 1/φ, and the inner block is as large as lets the outside of its
+  // outline keep NEST_GAP from the hole's edge.
   // Returns the radius of the ring's inner edge, which everything inside is measured from.
-  const NEST = 2 / (1 + Math.sqrt(5));
+  const NEST = 2 / (1 + Math.sqrt(5)), NEST_GAP = 1.5;
   function drawHours(cx, cy, D, gp, h, hf, A) {
     if (!nested()) {
       const fH = 0.76;                                                     // hour cell size as a share of the largest that fits
@@ -861,9 +862,9 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const f12 = 0.32, K12 = TAU / 12;
     const Rh = (D - gp) / (1 + f12 * K12 / 2), S = f12 * K12 * Rh;
     const outerFirst = look() === 'draining';
-    // The hole's edge keeps MIN_GAP from the outside of the inner block's outline. The gap is in outer cells.
-    const sizeOut = S / 0.8, sizeIn = sizeOut * NEST;
-    const hole = { k: NEST, gap: (MIN_GAP + BOX_LW / 2) / sizeOut };
+    // Sizes are cells, of which a box is 0.8, so the box's half side is 0.4 of its cell
+    const sizeOut = S / 0.8, sizeIn = sizeOut * NEST - (NEST_GAP + BOX_LW / 2) / 0.4;
+    const hole = { k: NEST, gap: 0 };
     for (let i = 0; i < 12; i++) {
       const a = -Math.PI / 2 + i / 12 * TAU, x = cx + Rh * Math.cos(a), y = cy + Rh * Math.sin(a), rot = a + Math.PI / 2;
       const ho = outerFirst ? i : i + 12, hi = outerFirst ? i + 12 : i;
