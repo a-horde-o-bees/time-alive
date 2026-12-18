@@ -658,6 +658,15 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     dpr = Math.min(window.devicePixelRatio || 1, 3);
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   }
+  // Two line weights. A frame is one CSS pixel, set on the device's pixel grid so it is as sharp as the border
+  // round the unit slider. Every box that stands for a unit of time has the same outline, BOX_LW, at any size.
+  const BOX_LW = 1.5;
+  const frameLW = () => Math.max(1, Math.round(dpr)) / dpr;
+  function snapRect(F) {
+    const L = frameLW() * dpr, s = v => (Math.round(v * dpr - L / 2) + L / 2) / dpr;
+    const x = s(F.x), y = s(F.y);
+    return { x, y, w: s(F.x + F.w) - x, h: s(F.y + F.h) - y };
+  }
   const outerRect = () => ({ x: 2, y: 8, w: W - 4, h: H - 10 });
   const rootInner = p => { const o = outerRect(), pad = Math.max(7, p); return { x: o.x + pad, y: o.y + pad + 6, w: o.w - 2 * pad, h: o.h - 2 * pad - 6 }; };
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -789,7 +798,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     ctx.font = `500 ${d.fs}px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = C.muted;
     if (d.fs >= 6.5) for (const m of d.labels) ctx.fillText(m.label, m.x, m.y + 0.5);
     // same outline as a real box: the unit box fills the middle 80% of its cell
-    for (const q of d.ghosts) if (q.s >= 2) { ctx.lineWidth = Math.max(1, q.s * 0.075); rrPath(q.x - q.s * 0.4, q.y - q.s * 0.4, q.s * 0.8, q.s * 0.8, q.s * 0.15); ctx.stroke(); }
+    for (const q of d.ghosts) if (q.s >= 2) { ctx.lineWidth = BOX_LW; rrPath(q.x - q.s * 0.4, q.y - q.s * 0.4, q.s * 0.8, q.s * 0.8, q.s * 0.15); ctx.stroke(); }
     ctx.restore();
   }
 
@@ -834,10 +843,10 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const f12 = 0.32, K12 = TAU / 12;
     const Rh = (D - gp) / (1 + f12 * K12 / 2), S = f12 * K12 * Rh;
     const outerFirst = look() === 'draining';
-    // The hole follows the inner block's outline at a gap as wide as that outline, so a full block and a
-    // full block inside it stay apart the way two blocks side by side do. Sizes are in outer cells.
-    const sizeOut = S / 0.8, sizeIn = sizeOut * NEST, lineIn = Math.max(1, sizeIn * 0.075) / sizeOut;
-    const hole = { k: NEST, gap: 1.5 * lineIn };
+    // The hole follows the inner block's outline one outline's width away, so a full block and a full block
+    // inside it stay apart the way two blocks side by side do. The gap is in outer cells.
+    const sizeOut = S / 0.8, sizeIn = sizeOut * NEST;
+    const hole = { k: NEST, gap: BOX_LW / sizeOut };
     for (let i = 0; i < 12; i++) {
       const a = -Math.PI / 2 + i / 12 * TAU, x = cx + Rh * Math.cos(a), y = cy + Rh * Math.sin(a), rot = a + Math.PI / 2;
       const ho = outerFirst ? i : i + 12, hi = outerFirst ? i + 12 : i;
@@ -931,7 +940,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   }
 
   // The hourglass is the Seconds frame: its outline carries the label and, like every frame, is drawn
-  // in the full line when Seconds is selected (strong = 1) and the light month line otherwise.
+  // in the dark line when Seconds is selected (strong = 1) and the light one otherwise.
   // time: seconds into the current minute. One square drops each second; in second 59 the glass turns over.
   function drawHourglass(cx, cy, room, time, A, strong) {
     // The glass is derived from the sand and nothing in it is tuned by eye. (The icon is drawn by the
@@ -972,8 +981,8 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     roundedPath([[-xs, -yt], [xs, -yt], [xs, -ys], [xw, 0], [xs, ys], [xs, yt], [-xs, yt], [-xs, ys], [-xw, 0], [-xs, -ys]],
       new Array(10).fill(rb));
     ctx.lineJoin = 'round';
-    ctx.globalAlpha = A; ctx.lineWidth = 1; ctx.strokeStyle = C.line; ctx.stroke();
-    if (strong > 0.01) { ctx.globalAlpha = A * strong; ctx.lineWidth = 1.25; ctx.strokeStyle = C.ink; ctx.stroke(); }
+    ctx.globalAlpha = A; ctx.lineWidth = frameLW(); ctx.strokeStyle = C.line; ctx.stroke();
+    if (strong > 0.01) { ctx.globalAlpha = A * strong; ctx.strokeStyle = C.ink; ctx.stroke(); }
 
     if (still) {
       // Motion off: nothing travels. Each square fades out where it was and in where it belongs.
@@ -1052,7 +1061,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
 
   // Today, in one of three faces. Fb is the square holding the outer (Hours) circle. e runs 0..2 as you
   // move from Hours to Minutes to Seconds. Nothing changes size: the frame of the unit in focus takes
-  // the full frame line and the others drop back to the light line used round a month.
+  // the dark frame line and the others drop back to the light one.
   // outer: draw the Hours circle too (while today is still opening, drawMorph draws that outline).
   //   hourglass  hours and minutes as rings, seconds as sand, each frame labelled
   //   analog   three rings round a twelve-hour dial, with a red second hand that ticks
@@ -1083,8 +1092,8 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const w0 = clamp01(1 - e), w2 = clamp01(e - 1), w1 = 1 - w0 - w2;
     const circle = (r, w) => {
       ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU);
-      ctx.globalAlpha = A; ctx.lineWidth = 1; ctx.strokeStyle = C.line; ctx.stroke();
-      if (w > 0.01) { ctx.globalAlpha = A * w; ctx.lineWidth = 1.25; ctx.strokeStyle = C.ink; ctx.stroke(); }
+      ctx.globalAlpha = A; ctx.lineWidth = frameLW(); ctx.strokeStyle = C.line; ctx.stroke();
+      if (w > 0.01) { ctx.globalAlpha = A * w; ctx.strokeStyle = C.ink; ctx.stroke(); }
     };
     ctx.save();
     if (outer) circle(D, w0);
@@ -1169,7 +1178,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   // A hundred years lived, as one block with its number in it. It is time passed, so it is drawn the way
   // a passed box is in the chosen Shape: an outline, faint when draining, or a solid block when filling.
   function drawCentury(x, y, size, alpha) {
-    const w = size * 0.8, lw = Math.max(1, size * 0.5 * 0.075), sh = look();
+    const w = size * 0.8, lw = BOX_LW, sh = look();
     if (w < 3 || alpha <= 0.01) return;
     ctx.save();
     ctx.globalAlpha = alpha * (sh === 'draining' ? 0.42 : 1);
@@ -1227,7 +1236,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       if (still || (fade && !isCur)) { ctx.globalAlpha = alpha * f; drawX(0, 0, 1, 1, 1); } else drawX(0, 0, 1, 1, f);
       ctx.restore();
     }
-    ctx.lineWidth = Math.max(1, size * 0.075) / scale;
+    ctx.lineWidth = BOX_LW / scale;
     ctx.lineJoin = 'round';
     ctx.strokeStyle = col;
     if (pulse > 0.03) { ctx.shadowColor = C.pulse; ctx.shadowBlur = pulse * Math.min(20, size * 0.7) * dpr; }
@@ -1249,7 +1258,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     return out;
   }
   // round: the frame is the circle inside F rather than a rounded rectangle
-  // strong: 1 draws the full frame line and a dark label (the selected unit), 0 the light month line
+  // strong: 1 draws the dark frame line and a dark label (the selected unit), 0 the light one
   const HOLLOW_BY = 0.05;                                 // the share of a step by which the opening unit has emptied
   function drawMorph(B, F, t, f, pulse, label, round, strong = 1) {
     if (pulse > 0) {
@@ -1258,6 +1267,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     }
     const sh = shapeFor(true);
     const unit = UNITM[sh];
+    if (t >= 1 && !round) F = snapRect(F);
     const rr = Math.min(FRAME_R, F.w / 5, F.h / 5);
     const tgt = round ? circPts(F, NM) : samplePoly(rrPts(F.x, F.y, F.w, F.h, rr), NM);
     const exact = t >= 1 ? (round ? tgt : rrPts(F.x, F.y, F.w, F.h, rr)) : null;
@@ -1293,7 +1303,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     ctx.restore();
 
     ctx.lineJoin = 'round';
-    ctx.lineWidth = lerp(Math.max(1, B.w * 0.075), 1.25, t);
+    ctx.lineWidth = lerp(BOX_LW, frameLW(), t);
     if (t < 1) {
       ctx.save();
       if (pulse > 0.03) { ctx.shadowColor = C.pulse; ctx.shadowBlur = pulse * 18 * dpr; }
@@ -1301,7 +1311,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       ctx.restore();
     }
     if (t > 0) {
-      if (strong < 1) { ctx.save(); ctx.globalAlpha = t; ctx.lineWidth = 1; ctx.strokeStyle = C.line; ctx.stroke(path); ctx.restore(); }
+      if (strong < 1) { ctx.save(); ctx.globalAlpha = t; ctx.strokeStyle = C.line; ctx.stroke(path); ctx.restore(); }
       if (strong > 0.01) { ctx.globalAlpha = t * strong; ctx.strokeStyle = C.ink; ctx.stroke(path); }
     }
 
