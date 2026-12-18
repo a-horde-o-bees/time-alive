@@ -288,6 +288,14 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       </div>
     </div>
     <div class="field">
+      <span class="label" id="hoursLabel">Hours ring</span>
+      <div class="seg" data-setting="hours" role="group" aria-labelledby="hoursLabel">
+        <button data-value="24">24 round</button>
+        <button data-value="out">Outside first</button>
+        <button data-value="in">Inside first</button>
+      </div>
+    </div>
+    <div class="field">
       <span class="label" id="fontLabel">Typeface</span>
       <div class="stack">
         <div class="seg" data-setting="family" role="group" aria-label="Typeface family">
@@ -388,7 +396,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const hue = (Math.atan2(B, A) * 180 / Math.PI + 360) % 360, away = k => { const d = Math.abs(COLOURS[k].hue - hue); return Math.min(d, 360 - d); };
     return Object.keys(COLOURS).reduce((best, k) => away(k) < away(best) ? k : best);
   }
-  const DEFAULTS = { weekStart: '0', family: 'roboto', style: 'sans', face: 'hourglass', shape: 'cross', slider: true, fade: true, motion: null, theme: 'auto', colour: 'red', clock: prefers12 ? '12' : '24' };
+  const DEFAULTS = { weekStart: '0', family: 'roboto', style: 'sans', face: 'hourglass', shape: 'cross', slider: true, fade: true, motion: null, theme: 'auto', colour: 'red', clock: prefers12 ? '12' : '24', hours: '24' };
   // The typefaces on offer: three families, each with a sans serif, a serif and a monospaced face. The
   // family and the style are chosen separately, and one choice sets every number and every word in the
   // app, and the picture too.
@@ -438,6 +446,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       // older saves held a freely picked now colour; it becomes the nearest of the eight
       if (COLOURS[s.colour]) state.colour = s.colour; else if (/^#[0-9a-f]{6}$/i.test(s.accentColor || '')) state.colour = nearestColour(s.accentColor);
       if (['12', '24'].includes(s.clock)) state.clock = s.clock;
+      if (['24', 'out', 'in'].includes(s.hours)) state.hours = s.hours;
     }
   } catch (e) {}
   if (addedZone) save();
@@ -445,7 +454,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     try {
       localStorage.setItem(STORE, JSON.stringify({
         bday: state.bday, btime: state.btime, bzone: state.bzone,
-        weekStart: state.weekStart, family: state.family, style: state.style, face: state.face, shape: state.shape, fade: state.fade, slider: state.slider, motion: state.motion, theme: state.theme, colour: state.colour, clock: state.clock
+        weekStart: state.weekStart, family: state.family, style: state.style, face: state.face, shape: state.shape, fade: state.fade, slider: state.slider, motion: state.motion, theme: state.theme, colour: state.colour, clock: state.clock, hours: state.hours
       }));
     } catch (e) {}
   }
@@ -808,6 +817,32 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     }
   }
 
+  // The hours ring, drawn one of two ways. '24': the 24 hours round the ring, midnight at the top.
+  // 'out' and 'in': twelve positions, twelve at the top, each holding two nested blocks: a larger block with
+  // a hole in it and a smaller one inside the hole. One of them is the morning's hour and the other the
+  // afternoon's; 'out' has the outer blocks run through first (midnight to noon), 'in' the inner ones.
+  // Returns the radius of the ring's inner edge, which everything inside is measured from.
+  const HOLE = 0.22, NEST = (2 * HOLE - 0.1) / 0.8;   // hole half-width in a cell; inner box as a share of the outer
+  function drawHours(cx, cy, D, gp, h, hf, A) {
+    if (state.hours !== 'out' && state.hours !== 'in') {
+      const fH = 0.76;                                                     // hour cell size as a share of the largest that fits
+      const Rh = (D - gp) / (1 + fH * K24 / 2), sH = fH * K24 * Rh;
+      drawRing(cx, cy, Rh, 24, sH, h, hf, A);
+      return Rh - sH / 2;
+    }
+    const f12 = 0.32, K12 = TAU / 12;
+    const Rh = (D - gp) / (1 + f12 * K12 / 2), S = f12 * K12 * Rh;
+    const outerFirst = state.hours === 'out';
+    for (let i = 0; i < 12; i++) {
+      const a = -Math.PI / 2 + i / 12 * TAU, x = cx + Rh * Math.cos(a), y = cy + Rh * Math.sin(a), rot = a + Math.PI / 2;
+      const ho = outerFirst ? i : i + 12, hi = outerFirst ? i + 12 : i;
+      const ko = Math.sign(ho - h), ki = Math.sign(hi - h);
+      drawShape(x, y, S / 0.8, ko === 0 ? hf : ko < 0 ? 1 : 0, ko === 0, A, 0, { rot, hole: HOLE });
+      drawShape(x, y, S * NEST / 0.8, ki === 0 ? hf : ki < 0 ? 1 : 0, ki === 0, A, 0, { rot });
+    }
+    return Rh - S / 2;
+  }
+
   // Sixty squares of sand, simulated once for a whole minute and replayed against the clock.
   // Each bulb is SHW columns either side of centre and SROWS rows deep. Row 0 is at the neck; rows widen
   // by one column a side until they reach the chamber, then stay 2 * SHW + 1 wide. Ten rows hold 70
@@ -1041,8 +1076,6 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const mf = sec / 60, hf = (m + mf) / 60;
     const cx = Fb.x + Fb.w / 2, cy = Fb.y + Fb.h / 2, gp = D * 0.052;
     const w0 = clamp01(1 - e), w2 = clamp01(e - 1), w1 = 1 - w0 - w2;
-    const fH = 0.76;                                                       // hour cell size as a share of the largest that fits
-    const Rh = (D - gp) / (1 + fH * K24 / 2), sH = fH * K24 * Rh;
     const circle = (r, w) => {
       ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU);
       ctx.globalAlpha = A; ctx.lineWidth = 1; ctx.strokeStyle = C.line; ctx.stroke();
@@ -1050,10 +1083,10 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     };
     ctx.save();
     if (outer) circle(D, w0);
-    drawRing(cx, cy, Rh, 24, sH, h, hf, A);
+    const Rin = drawHours(cx, cy, D, gp, h, hf, A);
 
     if (state.face === 'hourglass') {
-      const R1 = Rh - sH / 2 - gp;                                         // the Minutes frame
+      const R1 = Rin - gp;                                         // the Minutes frame
       const R2 = D * 0.585;                                                // room for the hourglass
       const Rm = (R1 + R2) / 2, sM = Math.min(K60 * Rm, R1 - R2 - 2 * gp);
       drawRing(cx, cy, Rm, 60, sM, m, mf, A);
@@ -1069,7 +1102,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     // The clock faces: three plain rings set closer together, with no labels or inner frames
     const g = D * 0.062;
     const fM = 1, fS = 0.9;
-    const Rm = (Rh - sH / 2 - g) / (1 + fM * K60 / 2), sM = fM * K60 * Rm;
+    const Rm = (Rin - g) / (1 + fM * K60 / 2), sM = fM * K60 * Rm;
     const Rs = (Rm - sM / 2 - g) / (1 + fS * K60 / 2), sS = fS * K60 * Rs;
     const free = Rs - sS / 2 - g;                                          // radius left for the dial or the digits
     drawRing(cx, cy, Rm, 60, sM, m, mf, A);
@@ -1164,6 +1197,13 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     ctx.translate(x, y);
     if (rot) ctx.rotate(rot);
     ctx.scale(scale * (opt && opt.sx || 1), scale * (opt && opt.sy || 1)); ctx.translate(-0.5, -0.5);
+    if (opt && opt.hole) {
+      // a square hole in the middle, left clear for a smaller unit nested inside this one
+      const hw = opt.hole;
+      ctx.beginPath(); ctx.rect(-1, -1, 3, 3);
+      ctx.moveTo(0.5 - hw, 0.5 - hw); ctx.lineTo(0.5 - hw, 0.5 + hw); ctx.lineTo(0.5 + hw, 0.5 + hw); ctx.lineTo(0.5 + hw, 0.5 - hw); ctx.closePath();
+      ctx.clip('evenodd');
+    }
     ctx.globalAlpha = alpha;
     ctx.fillStyle = col;
     const fl = sh === 'cross' ? 0 : (inv ? 1 - f : f);
