@@ -658,18 +658,11 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     dpr = Math.min(window.devicePixelRatio || 1, 3);
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   }
-  // One line weight for everything drawn: one CSS pixel, rounded to whole device pixels. A frame is also set
-  // on the device's pixel grid, so it is as sharp as the border round the unit slider.
+  // Two line weights. A frame is one CSS pixel, rounded to whole device pixels and set on the device's pixel grid,
+  // so it is as sharp as the border round the unit slider. Every box that stands for a unit of time has the same
+  // outline, BOX_LW, at any size, and is left where it falls, so its edges stay soft.
   const lineW = () => Math.max(1, Math.round(dpr)) / dpr;
-  // An upright box (a cell of `size`, its box the middle 80%) moved onto the device's pixel grid, so its straight
-  // edges are sharp too. Boxes in a row can differ by a device pixel. Under any turn or squash it is left as is.
-  function snapBox(x, y, size) {
-    const m = ctx.getTransform();
-    if (Math.abs(m.b) > 1e-9 || Math.abs(m.c) > 1e-9 || Math.abs(m.a - m.d) > 1e-9) return { x, y, size };
-    const L = lineW() * dpr, h = 0.4 * size, e = v => Math.round(v - L / 2) + L / 2;
-    const l = e(m.a * (x - h) + m.e), t = e(m.d * (y - h) + m.f), side = Math.max(2 * L, e(m.a * (x + h) + m.e) - l);
-    return { x: (l + side / 2 - m.e) / m.a, y: (t + side / 2 - m.f) / m.d, size: side / m.a / 0.8 };
-  }
+  const BOX_LW = 1.25;
   function snapRect(F) {
     const L = lineW() * dpr, s = v => (Math.round(v * dpr - L / 2) + L / 2) / dpr;
     const x = s(F.x), y = s(F.y);
@@ -806,7 +799,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     ctx.font = `500 ${d.fs}px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = C.muted;
     if (d.fs >= 6.5) for (const m of d.labels) ctx.fillText(m.label, m.x, m.y + 0.5);
     // same outline as a real box: the unit box fills the middle 80% of its cell
-    for (const g of d.ghosts) if (g.s >= 2) { const q = snapBox(g.x, g.y, g.s), c = q.size; ctx.lineWidth = lineW(); rrPath(q.x - c * 0.4, q.y - c * 0.4, c * 0.8, c * 0.8, c * 0.15); ctx.stroke(); }
+    for (const q of d.ghosts) if (q.s >= 2) { ctx.lineWidth = BOX_LW; rrPath(q.x - q.s * 0.4, q.y - q.s * 0.4, q.s * 0.8, q.s * 0.8, q.s * 0.15); ctx.stroke(); }
     ctx.restore();
   }
 
@@ -854,13 +847,13 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     // The hole follows the inner block's outline one outline's width away, so a full block and a full block
     // inside it stay apart the way two blocks side by side do. The gap is in outer cells.
     const sizeOut = S / 0.8, sizeIn = sizeOut * NEST;
-    const hole = { k: NEST, gap: lineW() / sizeOut };
+    const hole = { k: NEST, gap: BOX_LW / sizeOut };
     for (let i = 0; i < 12; i++) {
       const a = -Math.PI / 2 + i / 12 * TAU, x = cx + Rh * Math.cos(a), y = cy + Rh * Math.sin(a), rot = a + Math.PI / 2;
       const ho = outerFirst ? i : i + 12, hi = outerFirst ? i + 12 : i;
       const ko = Math.sign(ho - h), ki = Math.sign(hi - h);
-      drawShape(x, y, sizeOut, ko === 0 ? hf : ko < 0 ? 1 : 0, ko === 0, A, 0, { rot, hole, free: true });
-      drawShape(x, y, sizeIn, ki === 0 ? hf : ki < 0 ? 1 : 0, ki === 0, A, 0, { rot, free: true });
+      drawShape(x, y, sizeOut, ko === 0 ? hf : ko < 0 ? 1 : 0, ko === 0, A, 0, { rot, hole });
+      drawShape(x, y, sizeIn, ki === 0 ? hf : ki < 0 ? 1 : 0, ki === 0, A, 0, { rot });
     }
     return Rh - S / 2;
   }
@@ -1180,14 +1173,13 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const span = fadeEnd - fadeNow;
     if (span <= 0) return 1;
     const u = Math.min(1, Math.max(0, (lv.s[i] - fadeNow) / span));
-    return 1 - 0.9 * Math.pow(u, 0.75);
+    return 1 - 0.75 * Math.pow(u, 0.75);                    // down to a quarter by the last year shown
   }
 
   // A hundred years lived, as one block with its number in it. It is time passed, so it is drawn the way
   // a passed box is in the chosen Shape: an outline, faint when draining, or a solid block when filling.
   function drawCentury(x, y, size, alpha) {
-    ({ x, y, size } = snapBox(x, y, size));
-    const w = size * 0.8, lw = lineW(), sh = look();
+    const w = size * 0.8, lw = BOX_LW, sh = look();
     if (w < 3 || alpha <= 0.01) return;
     ctx.save();
     ctx.globalAlpha = alpha * (sh === 'draining' ? 0.42 : 1);
@@ -1208,8 +1200,6 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   // opt.sx and opt.sy squash it.
   function drawShape(x, y, size, f, isCur, alpha, pulse, opt) {
     if (size < 1.2 || alpha <= 0.01) return;
-    // Upright boxes sit on the pixel grid. Nested blocks (free) do not, so the hole stays even round the inner one.
-    if (!(pulse > 0) && !(opt && (opt.sx || opt.sy || opt.free)) && Math.abs(Math.sin(2 * (opt && opt.rot || 0))) < 1e-6) ({ x, y, size } = snapBox(x, y, size));
     const scale = size * (pulse > 0 ? 1 + 0.12 * pulse : 1);
     const col = isCur ? C.pulse : C.ink;
     const sh = shapeFor(isCur);
@@ -1247,7 +1237,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       if (still || (fade && !isCur)) { ctx.globalAlpha = alpha * f; drawX(0, 0, 1, 1, 1); } else drawX(0, 0, 1, 1, f);
       ctx.restore();
     }
-    ctx.lineWidth = lineW() / scale;
+    ctx.lineWidth = BOX_LW / scale;
     ctx.lineJoin = 'round';
     ctx.strokeStyle = col;
     if (pulse > 0.03) { ctx.shadowColor = C.pulse; ctx.shadowBlur = pulse * Math.min(20, size * 0.7) * dpr; }
@@ -1314,7 +1304,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     ctx.restore();
 
     ctx.lineJoin = 'round';
-    ctx.lineWidth = lineW();
+    ctx.lineWidth = lerp(BOX_LW, lineW(), t);
     if (t < 1) {
       ctx.save();
       if (pulse > 0.03) { ctx.shadowColor = C.pulse; ctx.shadowBlur = pulse * 18 * dpr; }
