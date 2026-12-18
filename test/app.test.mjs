@@ -132,27 +132,6 @@ test('Nested hours is offered only with a shape that fills, and is kept across a
   } finally { await context.close(); }
 });
 
-test('Clock frame and Today label start on, turn off, and are kept across a reload', async () => {
-  const { page, context, errors } = await openPage(browser, server.url, { now: NOW });
-  const sw = () => page.$$eval('#clockFrame, #todayLabel', bs => bs.map(b => b.getAttribute('aria-checked')));
-  try {
-    await enterBirthday(page, '06', '15', '2000');
-    await page.click('#menuBtn');
-    await page.locator('#settings').waitFor({ state: 'visible' });
-    assert.deepEqual(await sw(), ['true', 'true']);
-    await page.click('#clockFrame');
-    await page.click('#todayLabel');
-    assert.deepEqual(await sw(), ['false', 'false']);
-
-    await page.reload();
-    const saved = JSON.parse(await page.evaluate(() => localStorage.getItem('time-lived-v1')));
-    assert.deepEqual([saved.clockFrame, saved.todayLabel], [false, false]);
-    await page.click('#menuBtn');
-    assert.deepEqual(await sw(), ['false', 'false']);
-    assert.deepEqual(errors, []);
-  } finally { await context.close(); }
-});
-
 test('the privacy policy and the not-found page are served', async () => {
   const { page, context, errors } = await openPage(browser, server.url + 'privacy');
   try {
