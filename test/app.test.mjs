@@ -103,6 +103,35 @@ test('the birthday is kept across a reload, and the settings show it', async () 
   } finally { await context.close(); }
 });
 
+test('Nested hours is offered only with a shape that fills, and is kept across a reload', async () => {
+  const { page, context, errors } = await openPage(browser, server.url, { now: NOW });
+  const sw = () => page.$eval('#nested', b => [b.disabled, b.getAttribute('aria-checked')]);
+  try {
+    await enterBirthday(page, '06', '15', '2000');
+    await page.click('#menuBtn');
+    await page.locator('#settings').waitFor({ state: 'visible' });
+    // crossing off is the default shape, and an X across the outer block would cross the inner one
+    assert.deepEqual(await sw(), [true, 'false']);
+
+    await page.click('.look[data-value="draining"]');
+    assert.deepEqual(await sw(), [false, 'false']);
+    await page.click('#nested');
+    assert.deepEqual(await sw(), [false, 'true']);
+
+    // back to crossing off: the hours show as 24 round, and the choice waits for a shape that fills
+    await page.click('.look[data-value="cross"]');
+    assert.deepEqual(await sw(), [true, 'false']);
+    await page.click('.look[data-value="filling"]');
+    assert.deepEqual(await sw(), [false, 'true']);
+
+    await page.reload();
+    assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem('time-lived-v1'))).nested, true);
+    await page.click('#menuBtn');
+    assert.deepEqual(await sw(), [false, 'true']);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 test('the privacy policy and the not-found page are served', async () => {
   const { page, context, errors } = await openPage(browser, server.url + 'privacy');
   try {

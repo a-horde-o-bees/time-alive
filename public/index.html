@@ -25,6 +25,8 @@
 :root{
   --bg:#EFEFEF; --surface:#F9F9F9; --ink:#2A2A2A; --muted:#6A6A6A; --line:#D1D1D1; --pulse:#FA001C;
   --maxw:600px;
+  /* Every control in a row is one height: an item (a tab, a choice, a swatch) sits 4px inside its group's border */
+  --ctl:38px; --item:30px;
   color-scheme:light;
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);
@@ -59,13 +61,13 @@ main{max-width:var(--maxw);margin:0 auto;padding:14px max(16px,env(safe-area-ins
   touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
 .stage:active{cursor:grabbing}
 .tabs{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--surface);
-  border:1px solid var(--line);border-radius:10px;padding:4px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+  border:1px solid var(--line);border-radius:10px;padding:3px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .tabs[hidden]{display:none}
-.tabs button{position:relative;z-index:1;appearance:none;background:none;border:0;padding:10px 0;font:inherit;min-width:0;
+.tabs button{position:relative;z-index:1;appearance:none;background:none;border:0;height:var(--item);padding:0;font:inherit;min-width:0;
   font-size:.82rem;font-weight:500;color:var(--muted);cursor:pointer;border-radius:10px;transition:color .15s}
 .tabs button[aria-selected="true"]{color:var(--bg)}
-.indicator{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:7px;background:var(--ink);will-change:transform,width}
-body.has-tabs .stage{height:clamp(320px,calc(100svh - 270px),740px)}
+.indicator{position:absolute;top:3px;bottom:3px;left:0;width:0;border-radius:7px;background:var(--ink);will-change:transform,width}
+body.has-tabs .stage{height:clamp(320px,calc(100svh - 263px),747px)}
 canvas{display:block;width:100%;height:100%}
 .hint{color:var(--muted);font-size:.88rem;margin:10px 2px 0;text-align:center}
 
@@ -81,7 +83,7 @@ canvas{display:block;width:100%;height:100%}
 .primary{font:inherit;font-weight:500;width:100%;border:0;border-radius:12px;padding:12px;background:var(--ink);color:var(--bg);cursor:pointer}
 
 .settings{position:fixed;z-index:20;top:calc(env(safe-area-inset-top,0px) + 58px);right:max(12px,calc((100vw - var(--maxw)) / 2 + 12px));
-  width:min(360px,calc(100vw - 24px));max-height:calc(100svh - 80px);overflow:auto;background:var(--surface);
+  width:min(376px,calc(100vw - 24px));max-height:calc(100svh - 80px);overflow:auto;background:var(--surface);
   border:1px solid var(--line);border-radius:16px;padding:4px 16px;box-shadow:0 14px 36px -14px rgba(20,22,50,.4)}
 .settings[hidden]{display:none}
 .settings:focus{outline:none}
@@ -101,11 +103,11 @@ canvas{display:block;width:100%;height:100%}
 .parts{display:inline-flex;gap:6px;align-items:flex-end}
 .field>.parts{margin-left:auto}
 .parts label{display:flex;flex-direction:column;gap:2px;font-size:.68rem;font-weight:400;color:var(--muted)}
-.parts input{font:inherit;font-size:1rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 0;min-height:40px;width:46px;text-align:center}
+.parts input{font:inherit;font-size:1rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:0;height:var(--ctl);width:46px;text-align:center}
 .parts input.wide{width:66px}
 .parts input::placeholder{color:var(--muted);opacity:.6}
 .parts input[aria-invalid="true"]{border-color:var(--pulse)}
-.parts .ampm{font:inherit;font-size:.9rem;font-weight:500;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:40px;width:48px;padding:0;cursor:pointer}
+.parts .ampm{font:inherit;font-size:.9rem;font-weight:500;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;height:var(--ctl);width:48px;padding:0;cursor:pointer}
 .parts-err{flex-basis:100%;margin:0;min-height:0;text-align:right}
 .parts-err[hidden]{display:none}
 .setup-card .parts{display:flex;justify-content:center;margin-bottom:12px}
@@ -117,7 +119,7 @@ canvas{display:block;width:100%;height:100%}
 .zone{display:flex;justify-content:flex-end;min-width:0;max-width:100%}
 .field>.zone{flex-basis:100%}
 .zone-in{display:flex;flex-direction:column;gap:2px;min-width:0;max-width:100%;font-size:.68rem;font-weight:400;color:var(--muted);text-align:left}
-.zone-btn{position:relative;display:flex;align-items:center;min-width:0;max-width:100%;min-height:40px;padding:8px 32px 8px 12px;font:inherit;font-size:1rem;
+.zone-btn{position:relative;display:flex;align-items:center;min-width:0;max-width:100%;height:var(--ctl);padding:0 32px 0 12px;font:inherit;font-size:1rem;
   color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;white-space:nowrap;text-align:left;cursor:pointer}
 .zone-btn .zn{overflow:hidden;text-overflow:ellipsis;min-width:0}
 .zone-btn .zo,.zlist .zo{color:var(--muted);flex:none;font-variant-numeric:tabular-nums}
@@ -156,26 +158,26 @@ canvas{display:block;width:100%;height:100%}
 .seg{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
 .seg[hidden]{display:none}
 .stack{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
-.seg button{font:inherit;font-size:.86rem;border:0;background:none;color:var(--muted);padding:7px 11px;border-radius:7px;cursor:pointer}
+.seg button{font:inherit;font-size:.86rem;border:0;background:none;color:var(--muted);height:var(--item);padding:0 11px;border-radius:7px;cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .seg button:disabled{opacity:.4;cursor:not-allowed}
-.stepper{display:inline-flex;align-items:stretch;background:var(--bg);border:1px solid var(--line);border-radius:10px;overflow:hidden;height:42px}
+.stepper{display:inline-flex;align-items:stretch;background:var(--bg);border:1px solid var(--line);border-radius:10px;overflow:hidden;height:var(--ctl)}
 .stepper-value{display:grid;place-items:center;min-width:6.4em;white-space:nowrap;padding:0 6px;font-size:.92rem;border-left:1px solid var(--line);border-right:1px solid var(--line)}
-.stepper button{appearance:none;border:0;background:none;color:var(--muted);width:42px;padding:0;display:grid;place-items:center;cursor:pointer}
+.stepper button{appearance:none;border:0;background:none;color:var(--muted);width:var(--ctl);padding:0;display:grid;place-items:center;cursor:pointer}
 .stepper button:hover,.stepper button:active{color:var(--ink);background:var(--surface)}
-.looks{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
-.look{appearance:none;display:block;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer}
-.look[aria-checked="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
-.look canvas{display:block;width:132px;height:36px}
+.looks,.colours{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+.look{appearance:none;display:block;height:var(--item);padding:0 8px;border:0;border-radius:7px;background:none;cursor:pointer}
+.look[aria-checked="true"]{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.look canvas{display:block;width:66px;height:30px}
 /* The now colour: eight to choose from, in spectrum order. The chosen one is ringed. */
-.colours{display:flex;gap:8px;width:100%}
-.colour{-webkit-appearance:none;appearance:none;position:relative;flex:1;height:36px;padding:0;border:0;border-radius:10px;cursor:pointer}
-.colour[aria-checked="true"]::after{content:"";position:absolute;inset:-5px;border:2px solid var(--ink);border-radius:14px}
-.textbtn{font:inherit;font-size:.86rem;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 13px;border-radius:10px;cursor:pointer}
+.colour{-webkit-appearance:none;appearance:none;width:var(--item);height:var(--item);padding:0;border:0;border-radius:7px;cursor:pointer}
+.colour[aria-checked="true"]{box-shadow:inset 0 0 0 2px var(--ink),inset 0 0 0 4px var(--bg)}
+.textbtn{font:inherit;font-size:.86rem;border:1px solid var(--line);background:var(--bg);color:var(--ink);height:var(--ctl);padding:0 13px;border-radius:10px;cursor:pointer}
 .switch{width:48px;height:28px;border-radius:14px;border:0;background:var(--line);position:relative;cursor:pointer;flex:none}
 .switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--surface);transition:transform .2s}
 .switch[aria-checked="true"]{background:var(--pulse)}
 .switch[aria-checked="true"]::after{transform:translateX(20px)}
+.switch:disabled{opacity:.4;cursor:not-allowed}
 button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-visible{outline:2px solid var(--pulse);outline-offset:2px}
 .about{padding:16px 0 12px;color:var(--muted);font-size:.9rem}
 .about h2{color:var(--ink);margin:0 0 6px}
@@ -186,7 +188,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
 /* Tablets: a wider column and a taller picture */
 @media (min-width:720px) and (min-height:820px){
   :root{--maxw:720px}
-  .stage,body.has-tabs .stage{height:min(calc(100svh - 270px),960px)}
+  .stage,body.has-tabs .stage{height:min(calc(100svh - 263px),960px)}
 }
 /* Short and wide, such as a phone on its side: text and tabs on the left, the picture on the right at full height */
 @media (orientation:landscape) and (max-height:560px) and (min-width:560px){
@@ -195,7 +197,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   .topbar{grid-column:1;grid-row:1}
   .hero{grid-column:1;grid-row:2}
   .tabs{grid-column:1;grid-row:3;align-self:start}
-  .tabs button{font-size:.76rem;padding:9px 0}
+  .tabs button{font-size:.76rem}
   #count{font-size:clamp(1.5rem,4.4vw,2.4rem)}
   .stage,body.has-tabs .stage{grid-column:2;grid-row:1 / -1;margin-top:0;
     height:calc(100svh - 28px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
@@ -286,6 +288,10 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
           <button data-value="24">24-hour</button>
         </div>
       </div>
+    </div>
+    <div class="field">
+      <span class="label" id="nestedLabel">Nested hours</span>
+      <button class="switch" id="nested" role="switch" aria-checked="false" aria-labelledby="nestedLabel"></button>
     </div>
     <div class="field">
       <span class="label" id="fontLabel">Typeface</span>
@@ -388,7 +394,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const hue = (Math.atan2(B, A) * 180 / Math.PI + 360) % 360, away = k => { const d = Math.abs(COLOURS[k].hue - hue); return Math.min(d, 360 - d); };
     return Object.keys(COLOURS).reduce((best, k) => away(k) < away(best) ? k : best);
   }
-  const DEFAULTS = { weekStart: '0', family: 'roboto', style: 'sans', face: 'hourglass', shape: 'cross', slider: true, fade: true, motion: null, theme: 'auto', colour: 'red', clock: prefers12 ? '12' : '24' };
+  const DEFAULTS = { weekStart: '0', family: 'roboto', style: 'sans', face: 'hourglass', shape: 'cross', slider: true, fade: true, motion: null, theme: 'auto', colour: 'red', clock: prefers12 ? '12' : '24', nested: false };
   // The typefaces on offer: three families, each with a sans serif, a serif and a monospaced face. The
   // family and the style are chosen separately, and one choice sets every number and every word in the
   // app, and the picture too.
@@ -414,6 +420,9 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   // lookOverride lets the settings draw the other two.
   let lookOverride = null;
   const look = () => lookOverride || state.shape;
+  // Nested hours draws the hours as twelve pairs of blocks, one inside the other. It needs a shape that fills:
+  // an X across the outer block would run across the inner one, so with crossing off the hours stay 24 round.
+  const nested = () => look() !== 'cross' && state.nested;
   Object.defineProperty(state, 'invert', { get: () => look() === 'draining' });
   let addedZone = false;
   try {
@@ -438,6 +447,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       // older saves held a freely picked now colour; it becomes the nearest of the eight
       if (COLOURS[s.colour]) state.colour = s.colour; else if (/^#[0-9a-f]{6}$/i.test(s.accentColor || '')) state.colour = nearestColour(s.accentColor);
       if (['12', '24'].includes(s.clock)) state.clock = s.clock;
+      if (typeof s.nested === 'boolean') state.nested = s.nested;
     }
   } catch (e) {}
   if (addedZone) save();
@@ -445,7 +455,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     try {
       localStorage.setItem(STORE, JSON.stringify({
         bday: state.bday, btime: state.btime, bzone: state.bzone,
-        weekStart: state.weekStart, family: state.family, style: state.style, face: state.face, shape: state.shape, fade: state.fade, slider: state.slider, motion: state.motion, theme: state.theme, colour: state.colour, clock: state.clock
+        weekStart: state.weekStart, family: state.family, style: state.style, face: state.face, shape: state.shape, fade: state.fade, slider: state.slider, motion: state.motion, theme: state.theme, colour: state.colour, clock: state.clock, nested: state.nested
       }));
     } catch (e) {}
   }
@@ -649,6 +659,32 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     dpr = Math.min(window.devicePixelRatio || 1, 3);
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   }
+  // Two line weights, each the same at any size: a frame's outline, FRAME_LW, and the outline of every box that
+  // stands for a unit of time, BOX_LW. Nothing is set on the device's pixel grid, so a frame moves as smoothly
+  // as a box.
+  const FRAME_LW = 1, BOX_LW = 1.25;
+  // Blocks never come closer than MIN_GAP, measured between the nearest points of their outlines, corners
+  // included, and a block's size follows from the gap. Small blocks packed in rows and rings, the strips
+  // beside a frame and the rings of sixty, keep exactly MIN_GAP: each takes all the gap leaves (boxTight,
+  // ringFit). Large blocks, the frame's own grid and the hours, keep their usual share of the cell for a
+  // roomier spacing, and MIN_GAP only where that would bring them closer (boxIn, ringBox). The sand, a dense
+  // pile, is packed closer still, at CLOSE_GAP.
+  // Sizes here are of the box drawn, which drawShape is given as a cell of box / 0.8.
+  const MIN_GAP = 2, CLOSE_GAP = 1;
+  const boxTight = (p, span = 1) => Math.max(0, span * p - MIN_GAP - BOX_LW);
+  const boxIn = (p, span = 1) => Math.min((span - 1) * p + 0.624 * p, boxTight(p, span));
+  // The closest two neighbours on a ring of n come is at their inner corners, which lean together
+  function ringGap(R, n, b) {
+    const h = (b + BOX_LW) / 2, r = 0.1875 * b + BOX_LW / 2, a = R - h + r, t = h - r;
+    return 2 * Math.hypot(a, t) * Math.sin(Math.PI / n - Math.atan2(t, a)) - 2 * r;
+  }
+  function ringBox(R, n, b) {
+    if (ringGap(R, n, b) >= MIN_GAP) return b;
+    let lo = 0, hi = b;
+    for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (ringGap(R, n, m) >= MIN_GAP) lo = m; else hi = m; }
+    return lo;
+  }
+  const ringFit = (R, n) => ringBox(R, n, 2 * Math.PI * R / n);
   const outerRect = () => ({ x: 2, y: 8, w: W - 4, h: H - 10 });
   const rootInner = p => { const o = outerRect(), pad = Math.max(7, p); return { x: o.x + pad, y: o.y + pad + 6, w: o.w - 2 * pad, h: o.h - 2 * pad - 6 }; };
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -665,9 +701,9 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   }
   // A hundred years folded into one block: two cells square, so its outline runs from the outer edge of
   // one small box to the outer edge of the next. (A box is drawn at 80% of the size it is given.)
-  function bigCells(count, perRow, ox, oy, p) {
+  function bigCells(count, perRow, ox, oy, p, box = boxIn) {
     const out = [];
-    for (let i = 0; i < (count || 0); i++) out.push({ x: ox + (i % perRow * 2 + 1) * p, y: oy + (Math.floor(i / perRow) * 2 + 1) * p, s: (p + 0.8 * 0.78 * p) / 0.8 });
+    for (let i = 0; i < (count || 0); i++) out.push({ x: ox + (i % perRow * 2 + 1) * p, y: oy + (Math.floor(i / perRow) * 2 + 1) * p, s: box(p, 2) / 0.8 });
     return out;
   }
   // The Years grid when there are hundreds to show: they take rows of their own above it, and the grid
@@ -681,7 +717,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const p = Math.max(0, Math.min(r.w / best.c, r.h / best.rows));
     const ox = r.x + (r.w - p * best.c) / 2, oy = r.y + (r.h - p * best.rows) / 2;
     const cells = new Array(lv.n);
-    for (let i = 0; i < lv.n; i++) cells[i] = { x: ox + (i % best.c + 0.5) * p, y: oy + (best.top + Math.floor(i / best.c) + 0.5) * p, s: p * 0.78 };
+    for (let i = 0; i < lv.n; i++) cells[i] = { x: ox + (i % best.c + 0.5) * p, y: oy + (best.top + Math.floor(i / best.c) + 0.5) * p, s: boxIn(p) / 0.8 };
     return { cells, bigs: bigCells(lv.big, best.per, ox, oy, p) };
   }
   function gridCells(n, r, cols) {
@@ -689,7 +725,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const p = Math.max(0, Math.min(r.w / cols, r.h / rows));
     const ox = r.x + (r.w - p * cols) / 2, oy = r.y + (r.h - p * rows) / 2;
     const out = new Array(n);
-    for (let i = 0; i < n; i++) out[i] = { x: ox + (i % cols + 0.5) * p, y: oy + (Math.floor(i / cols) + 0.5) * p, s: p * 0.78 };
+    for (let i = 0; i < n; i++) out[i] = { x: ox + (i % cols + 0.5) * p, y: oy + (Math.floor(i / cols) + 0.5) * p, s: boxIn(p) / 0.8 };
     return out;
   }
   // A level shown as a frame: earlier units stream above it, later units below, the current unit is the frame.
@@ -711,12 +747,12 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const cells = new Array(lv.n);
     for (let i = 0; i < lv.cur; i++) {
       const [r, c] = slot(i);
-      cells[i] = { x: ox + (c + 0.5) * p, y: R.y + (r + 0.5) * p, s: p * 0.78 };
+      cells[i] = { x: ox + (c + 0.5) * p, y: R.y + (r + 0.5) * p, s: boxTight(p) / 0.8 };
     }
-    const bigs = bigCells(big, bigRow, ox, R.y, p);
+    const bigs = bigCells(big, bigRow, ox, R.y, p, boxTight);
     for (let i = lv.cur + 1; i < lv.n; i++) {
       const j = i - lv.cur - 1;
-      cells[i] = { x: ox + (j % perRow + 0.5) * p, y: F.y + F.h + g + (Math.floor(j / perRow) + 0.5) * p, s: p * 0.78 };
+      cells[i] = { x: ox + (j % perRow + 0.5) * p, y: F.y + F.h + g + (Math.floor(j / perRow) + 0.5) * p, s: boxTight(p) / 0.8 };
     }
     const pad = Math.max(7, p);
     const inner = { x: F.x + pad, y: F.y + pad + 6, w: Math.max(10, F.w - 2 * pad), h: Math.max(10, F.h - 2 * pad - 6) };
@@ -761,7 +797,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const oy = R.y + (R.h - rows * lab - q * (sum + (rows - 1) * gy)) / 2;
     const bx = c => ox + c * (7 + gx) * q, yTop = [oy];
     for (let r = 1; r < rows; r++) yTop.push(yTop[r - 1] + lab + (weeks[r - 1] + gy) * q);
-    const pos = d => ({ x: bx(d.g % cols) + (d.c + 0.5) * q, y: yTop[Math.floor(d.g / cols)] + lab + (d.r + 0.5) * q, s: q * 0.78 });
+    const pos = d => ({ x: bx(d.g % cols) + (d.c + 0.5) * q, y: yTop[Math.floor(d.g / cols)] + lab + (d.r + 0.5) * q, s: boxIn(q) / 0.8 });
     const labels = G.map((g, i) => ({ label: g.label, x: bx(i % cols) + q * 0.11, y: yTop[Math.floor(i / cols)] + lab * 0.45 }));
 
     return { cells: lv.day.map(pos), days: { fs, labels, ghosts: lv.ghosts.map(pos), w: R.w } };
@@ -780,13 +816,13 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     ctx.font = `500 ${d.fs}px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = C.muted;
     if (d.fs >= 6.5) for (const m of d.labels) ctx.fillText(m.label, m.x, m.y + 0.5);
     // same outline as a real box: the unit box fills the middle 80% of its cell
-    for (const q of d.ghosts) if (q.s >= 2) { ctx.lineWidth = Math.max(1, q.s * 0.075); rrPath(q.x - q.s * 0.4, q.y - q.s * 0.4, q.s * 0.8, q.s * 0.8, q.s * 0.15); ctx.stroke(); }
+    for (const q of d.ghosts) if (q.s >= 2) { ctx.lineWidth = BOX_LW; rrPath(q.x - q.s * 0.4, q.y - q.s * 0.4, q.s * 0.8, q.s * 0.8, q.s * 0.15); ctx.stroke(); }
     ctx.restore();
   }
 
   /* ---------- hours and minutes as rings, seconds as an hourglass ---------- */
   const FRAME_R = 8;                                      // corner radius shared by the frames and the hourglass
-  const TAU = Math.PI * 2, K24 = TAU / 24 * 0.7, K60 = TAU / 60 * 0.76;  // ring cell size as a share of ring radius
+  const TAU = Math.PI * 2, K24 = TAU / 24 * 0.7;     // hour cell size as a share of ring radius
   const clamp01 = v => Math.max(0, Math.min(1, v));
   function rrPath(x, y, w, h, r) {
     ctx.beginPath();
@@ -802,10 +838,42 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     drawShape(x, y, s / 0.8, kind === 0 ? f : kind < 0 ? 1 : 0, kind === 0, A, 0, { rot });
   }
   function drawRing(cx, cy, R, n, s, cur, f, A) {
+    s = ringBox(R, n, s);
     for (let i = 0; i < n; i++) {
       const a = -Math.PI / 2 + i / n * TAU;
       ringCell(cx + R * Math.cos(a), cy + R * Math.sin(a), s, a + Math.PI / 2, Math.sign(i - cur), f, A);
     }
+  }
+
+  // The hours ring. Normally the 24 hours run round it with midnight at the top. With Nested hours there are
+  // twelve places, twelve at the top, each holding two blocks: an outer block with a hole in it and an inner
+  // block inside the hole. The inner blocks are the first to appear and the last to go: filling fills them
+  // from midnight to noon and then the outer ones, draining empties the outer ones first.
+  // The hole is the outer block scaled by 1/φ, and the inner block is as large as lets the outside of its
+  // outline keep NEST_GAP from the hole's edge.
+  // Returns the radius of the ring's inner edge, which everything inside is measured from.
+  const NEST = 2 / (1 + Math.sqrt(5)), NEST_GAP = 1.5;
+  function drawHours(cx, cy, D, gp, h, hf, A) {
+    if (!nested()) {
+      const fH = 0.76;                                                     // hour cell size as a share of the largest that fits
+      const Rh = (D - gp) / (1 + fH * K24 / 2), sH = fH * K24 * Rh;
+      drawRing(cx, cy, Rh, 24, sH, h, hf, A);
+      return Rh - sH / 2;
+    }
+    const f12 = 0.32, K12 = TAU / 12;
+    const Rh = (D - gp) / (1 + f12 * K12 / 2), S = f12 * K12 * Rh;
+    const outerFirst = look() === 'draining';
+    // Sizes are cells, of which a box is 0.8, so the box's half side is 0.4 of its cell
+    const sizeOut = S / 0.8, sizeIn = sizeOut * NEST - (NEST_GAP + BOX_LW / 2) / 0.4;
+    const hole = { k: NEST, gap: 0 };
+    for (let i = 0; i < 12; i++) {
+      const a = -Math.PI / 2 + i / 12 * TAU, x = cx + Rh * Math.cos(a), y = cy + Rh * Math.sin(a), rot = a + Math.PI / 2;
+      const ho = outerFirst ? i : i + 12, hi = outerFirst ? i + 12 : i;
+      const ko = Math.sign(ho - h), ki = Math.sign(hi - h);
+      drawShape(x, y, sizeOut, ko === 0 ? hf : ko < 0 ? 1 : 0, ko === 0, A, 0, { rot, hole });
+      drawShape(x, y, sizeIn, ki === 0 ? hf : ki < 0 ? 1 : 0, ki === 0, A, 0, { rot });
+    }
+    return Rh - S / 2;
   }
 
   // Sixty squares of sand, simulated once for a whole minute and replayed against the clock.
@@ -890,13 +958,12 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     ctx.restore();
   }
 
-  // The hourglass is the Seconds frame: its outline carries the label and, like every frame, is drawn
-  // in the full line when Seconds is selected (strong = 1) and the light month line otherwise.
+  // The hourglass holds the seconds. It is drawn in the light line: the clock's one frame is the circle round it.
   // time: seconds into the current minute. One square drops each second; in second 59 the glass turns over.
-  function drawHourglass(cx, cy, room, time, A, strong) {
-    // The glass is derived from the sand and nothing in it is tuned by eye. (The icon is drawn by the
-    // same rules: packaging/store/make-icon.cjs.)
-    //   - A square fills BOXK of its cell, so two squares sit 1 - BOXK of a cell apart.
+  function drawHourglass(cx, cy, room, time, A) {
+    // The glass is derived from the sand and nothing in it is tuned by eye.
+    //   - The glass's room sets the cell, and the squares take what CLOSE_GAP leaves of it (BOXK, at most
+    //     the 0.8 every box has). The two depend on each other, so they are settled together below.
     //   - The glass keeps one clearance from the sand everywhere, twice that gap: along the chamber
     //     walls, at the flat ends and beside the slopes.
     //   - Each bulb's rows step out one cell per row from the neck, so the slopes run at 45 degrees.
@@ -905,11 +972,18 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     //   - Every bend has one radius: a square's own corner radius plus the clearance. A corner or a
     //     shoulder therefore curves round the square that sits in it about the centre of that
     //     square's own rounded corner.
-    const BOXK = 0.8, NECKK = 0.6, CLEARK = 2 * (1 - BOXK), CORNERK = 0.15;   // CORNERK: a square's corner radius, in cells (as PATHS.box)
-    const edgeK = (1 - BOXK) / 2;                                             // from a cell's edge to its square's
-    const wallK = SHW + BOXK / 2 + CLEARK, endK = NECKK / 2 + SROWS - edgeK + CLEARK;
+    const NECKK = 0.6;
+    let BOXK = 0.8, CLEARK, CORNERK, edgeK, wallK, endK, cs;
+    const measure = () => {
+      CLEARK = 2 * (1 - BOXK); CORNERK = 0.15 / 0.8 * BOXK;                 // CORNERK: a square's corner radius, in cells (PATHS.box's, scaled to the square)
+      edgeK = (1 - BOXK) / 2;                                               // from a cell's edge to its square's
+      wallK = SHW + BOXK / 2 + CLEARK; endK = NECKK / 2 + SROWS - edgeK + CLEARK;
+      cs = room / Math.hypot(wallK, endK);
+    };
+    for (let i = 0; i < 8; i++) { measure(); BOXK = Math.max(0.3, Math.min(0.8, (cs - CLOSE_GAP - BOX_LW) / cs)); }
+    measure();
     const waistK = BOXK / 2 - (NECKK / 2 + edgeK) - 2 * CORNERK + (CLEARK + CORNERK) * Math.SQRT2;
-    const cs = room / Math.hypot(wallK, endK), s = cs * BOXK;
+    const s = cs * BOXK;
     if (s < 1.2) return;
     const neck = NECKK * cs;
     const k = Math.min(59, Math.floor(time)), u = time - k;
@@ -922,8 +996,6 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const still = !motionOn();
     const flip = k === 59 && !still ? clamp01((u - 0.3) / 0.7) : 0, turn = easeInOut(flip);
     const xs = wallK * cs, yt = endK * cs, xw = waistK * cs, ys = xs - xw;
-    // The label keeps its place at the top and steps aside while the glass turns
-    const label = () => edgeLabel(cx, cy - yt, SPEC.seconds.name, strong > 0.5, A * Math.max(0, 1 - 4 * Math.min(flip, 1 - flip)), Math.min(11, cs * 1.3));
     ctx.save();
     ctx.translate(cx, cy); ctx.rotate(Math.PI * turn);
 
@@ -932,8 +1004,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     roundedPath([[-xs, -yt], [xs, -yt], [xs, -ys], [xw, 0], [xs, ys], [xs, yt], [-xs, yt], [-xs, ys], [-xw, 0], [-xs, -ys]],
       new Array(10).fill(rb));
     ctx.lineJoin = 'round';
-    ctx.globalAlpha = A; ctx.lineWidth = 1; ctx.strokeStyle = C.line; ctx.stroke();
-    if (strong > 0.01) { ctx.globalAlpha = A * strong; ctx.lineWidth = 1.25; ctx.strokeStyle = C.ink; ctx.stroke(); }
+    ctx.globalAlpha = A; ctx.lineWidth = FRAME_LW; ctx.strokeStyle = C.line; ctx.stroke();
 
     if (still) {
       // Motion off: nothing travels. Each square fades out where it was and in where it belongs.
@@ -952,7 +1023,6 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       // at the end of the minute the full glass fades in at the top as the pile fades out
       if (swap > 0) for (const q of SAND.seconds[0].start) square(...topXY(q.r, q.c), false, 0, 1, 1, 0, swap);
       ctx.restore();
-      label();
       return;
     }
 
@@ -1007,14 +1077,13 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     else if (flip > 0) square(dx, dy, false, pileFill, sx, sy, spin);
     else square(dx, dy, true, clamp01((u - 0.6) / 0.4), sx, sy, spin);
     ctx.restore();
-    label();
   }
 
-  // Today, in one of three faces. Fb is the square holding the outer (Hours) circle. e runs 0..2 as you
-  // move from Hours to Minutes to Seconds. Nothing changes size: the frame of the unit in focus takes
-  // the full frame line and the others drop back to the light line used round a month.
-  // outer: draw the Hours circle too (while today is still opening, drawMorph draws that outline).
-  //   hourglass  hours and minutes as rings, seconds as sand, each frame labelled
+  // Today, in one of three faces, inside one frame: the circle round the clock, labelled Today and drawn
+  // in the dark line whichever of its units is selected. Fb is the square holding that circle. Nothing
+  // changes size or place as you move between Hours, Minutes and Seconds.
+  // outer: draw the circle too (while today is still opening, drawMorph draws that outline).
+  //   hourglass  hours and minutes as rings, seconds as sand
   //   analog   three rings round a twelve-hour dial, with a red second hand that ticks
   //   digital  three rings round the time in digits
   // The widest a time can be, and the height of a digit, for a font size of 1: four of the widest digit
@@ -1034,45 +1103,35 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     }
     return digitBoxVal;
   }
-  function drawClock(Fb, A, now, e, outer) {
+  function drawClock(Fb, A, now, outer) {
     const D = Math.min(Fb.w, Fb.h) / 2;
     if (A <= 0.01 || D < 6) return;
     const h = now.getHours(), m = now.getMinutes(), sec = now.getSeconds() + now.getMilliseconds() / 1000, si = Math.floor(sec);
     const mf = sec / 60, hf = (m + mf) / 60;
     const cx = Fb.x + Fb.w / 2, cy = Fb.y + Fb.h / 2, gp = D * 0.052;
-    const w0 = clamp01(1 - e), w2 = clamp01(e - 1), w1 = 1 - w0 - w2;
-    const fH = 0.76;                                                       // hour cell size as a share of the largest that fits
-    const Rh = (D - gp) / (1 + fH * K24 / 2), sH = fH * K24 * Rh;
-    const circle = (r, w) => {
-      ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU);
-      ctx.globalAlpha = A; ctx.lineWidth = 1; ctx.strokeStyle = C.line; ctx.stroke();
-      if (w > 0.01) { ctx.globalAlpha = A * w; ctx.lineWidth = 1.25; ctx.strokeStyle = C.ink; ctx.stroke(); }
-    };
     ctx.save();
-    if (outer) circle(D, w0);
-    drawRing(cx, cy, Rh, 24, sH, h, hf, A);
+    if (outer) {
+      ctx.beginPath(); ctx.arc(cx, cy, D, 0, TAU);
+      ctx.globalAlpha = A; ctx.lineWidth = FRAME_LW; ctx.strokeStyle = C.ink; ctx.stroke();
+    }
+    edgeLabel(cx, cy - D, 'Today', true, A, Math.min(11, gp * 1.4, D * 0.11));
+    const Rin = drawHours(cx, cy, D, gp, h, hf, A);
 
+    // Each ring inside the hours sits g inside the one around it, and its size follows from its radius
+    const g = D * 0.062;
+    let Rm = Rin - g, sM = 0, Rs = 0, sS = 0;
+    for (let i = 0; i < 8; i++) { sM = ringFit(Rm, 60); Rm = Rin - g - sM / 2; }
+    drawRing(cx, cy, Rm, 60, sM, m, mf, A);
     if (state.face === 'hourglass') {
-      const R1 = Rh - sH / 2 - gp;                                         // the Minutes frame
-      const R2 = D * 0.585;                                                // room for the hourglass
-      const Rm = (R1 + R2) / 2, sM = Math.min(K60 * Rm, R1 - R2 - 2 * gp);
-      drawRing(cx, cy, Rm, 60, sM, m, mf, A);
-      circle(R1, w1);
-      drawHourglass(cx, cy, R2, sec, A, w2);
-      const fs = Math.min(11, gp * 1.4);
-      edgeLabel(cx, cy - D, SPEC.hours.name, w0 > 0.5, A, Math.min(fs, D * 0.11));
-      edgeLabel(cx, cy - R1, SPEC.minutes.name, w1 > 0.5, A, Math.min(fs, R1 * 0.11));
+      drawHourglass(cx, cy, Rm - sM / 2 - g, sec, A);
       ctx.restore();
       return;
     }
 
-    // The clock faces: three plain rings set closer together, with no labels or inner frames
-    const g = D * 0.062;
-    const fM = 1, fS = 0.9;
-    const Rm = (Rh - sH / 2 - g) / (1 + fM * K60 / 2), sM = fM * K60 * Rm;
-    const Rs = (Rm - sM / 2 - g) / (1 + fS * K60 / 2), sS = fS * K60 * Rs;
+    // The clock faces: a third ring for the seconds, round a dial or the time in digits
+    Rs = Rm - sM / 2 - g;
+    for (let i = 0; i < 8; i++) { sS = ringFit(Rs, 60); Rs = Rm - sM / 2 - g - sS / 2; }
     const free = Rs - sS / 2 - g;                                          // radius left for the dial or the digits
-    drawRing(cx, cy, Rm, 60, sM, m, mf, A);
     drawRing(cx, cy, Rs, 60, sS, si, sec - si, A);
     ctx.globalAlpha = A;
     if (free > 8 && state.face === 'digital') {
@@ -1125,13 +1184,13 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     const span = fadeEnd - fadeNow;
     if (span <= 0) return 1;
     const u = Math.min(1, Math.max(0, (lv.s[i] - fadeNow) / span));
-    return 1 - 0.9 * Math.pow(u, 0.75);
+    return 1 - 0.75 * Math.pow(u, 0.75);                    // down to a quarter by the last year shown
   }
 
   // A hundred years lived, as one block with its number in it. It is time passed, so it is drawn the way
   // a passed box is in the chosen Shape: an outline, faint when draining, or a solid block when filling.
   function drawCentury(x, y, size, alpha) {
-    const w = size * 0.8, lw = Math.max(1, size * 0.5 * 0.075), sh = look();
+    const w = size * 0.8, lw = BOX_LW, sh = look();
     if (w < 3 || alpha <= 0.01) return;
     ctx.save();
     ctx.globalAlpha = alpha * (sh === 'draining' ? 0.42 : 1);
@@ -1164,6 +1223,13 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     ctx.translate(x, y);
     if (rot) ctx.rotate(rot);
     ctx.scale(scale * (opt && opt.sx || 1), scale * (opt && opt.sy || 1)); ctx.translate(-0.5, -0.5);
+    if (opt && opt.hole) {
+      // A hole for a smaller unit nested inside this one: that unit's box (this box scaled by k) grown by gap
+      const { k, gap } = opt.hole, e = 0.4 * k + gap;
+      rrPath(0.5 - e, 0.5 - e, 2 * e, 2 * e, 0.15 * k + gap);
+      ctx.rect(-1, -1, 3, 3);
+      ctx.clip('evenodd');
+    }
     ctx.globalAlpha = alpha;
     ctx.fillStyle = col;
     const fl = sh === 'cross' ? 0 : (inv ? 1 - f : f);
@@ -1177,12 +1243,12 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     }
     if (sh === 'cross' && f > 0) {
       ctx.save();
-      ctx.lineCap = 'round'; ctx.lineWidth = Math.max(0.128, 1.2 / scale);
+      ctx.lineCap = 'round'; ctx.lineWidth = Math.max(0.128, 1.2 / scale);   // the X is drawn in proportion to its box
       ctx.strokeStyle = col;
       if (still || (fade && !isCur)) { ctx.globalAlpha = alpha * f; drawX(0, 0, 1, 1, 1); } else drawX(0, 0, 1, 1, f);
       ctx.restore();
     }
-    ctx.lineWidth = Math.max(1, size * 0.075) / scale;
+    ctx.lineWidth = BOX_LW / scale;
     ctx.lineJoin = 'round';
     ctx.strokeStyle = col;
     if (pulse > 0.03) { ctx.shadowColor = C.pulse; ctx.shadowBlur = pulse * Math.min(20, size * 0.7) * dpr; }
@@ -1203,8 +1269,8 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + i / n * TAU; out.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
     return out;
   }
-  // round: the frame is the circle inside F rather than a rounded rectangle
-  // strong: 1 draws the full frame line and a dark label (the selected unit), 0 the light month line
+  // round: the frame is today's circle inside F rather than a rounded rectangle
+  // strong: 1 draws the dark frame line and a dark label (the selected unit), 0 the light one
   const HOLLOW_BY = 0.05;                                 // the share of a step by which the opening unit has emptied
   function drawMorph(B, F, t, f, pulse, label, round, strong = 1) {
     if (pulse > 0) {
@@ -1248,7 +1314,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     ctx.restore();
 
     ctx.lineJoin = 'round';
-    ctx.lineWidth = lerp(Math.max(1, B.w * 0.075), 1.25, t);
+    ctx.lineWidth = lerp(BOX_LW, FRAME_LW, t);
     if (t < 1) {
       ctx.save();
       if (pulse > 0.03) { ctx.shadowColor = C.pulse; ctx.shadowBlur = pulse * 18 * dpr; }
@@ -1256,7 +1322,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       ctx.restore();
     }
     if (t > 0) {
-      if (strong < 1) { ctx.save(); ctx.globalAlpha = t; ctx.lineWidth = 1; ctx.strokeStyle = C.line; ctx.stroke(path); ctx.restore(); }
+      if (strong < 1) { ctx.save(); ctx.globalAlpha = t; ctx.strokeStyle = C.line; ctx.stroke(path); ctx.restore(); }
       if (strong > 0.01) { ctx.globalAlpha = t * strong; ctx.strokeStyle = C.ink; ctx.stroke(path); }
     }
 
@@ -1486,7 +1552,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
 
     // Active level: a grid, turning into stream + frame as you zoom in
     const lv = data.L[k];
-    if (lv.rings) { drawClock(clockBox, 1, now, Math.max(0, z - CLOCK), true); updateText(Math.round(z), data, now); return; }
+    if (lv.rings) { drawClock(clockBox, 1, now, true); updateText(Math.round(z), data, now); return; }
     const lay = layoutLevel(k, lv, R, R);
     const G = lay.cells;
     drawDaysDeco(lay, 1 - t);
@@ -1510,7 +1576,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
       const a0 = Math.min(1, t / 0.5), am = a0 * a0 * (3 - 2 * a0);
       const clay = ch.rings ? { cells: [] } : layoutLevel(k + 1, ch, Rc, fl.inner);
       const cells = clay.cells;
-      if (ch.rings) drawClock(Rc, am, now, 0, false);
+      if (ch.rings) drawClock(Rc, am, now, false);
       drawDaysDeco(clay, am);
       const pulseC = t >= 0.5 ? b * (2 * t - 1) : 0;
       for (let i = 0; i < cells.length; i++) {
@@ -1858,6 +1924,7 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   });
   $('fade').addEventListener('click', () => { state.fade = !state.fade; save(); syncUI(); });
   $('slider').addEventListener('click', () => { state.slider = !state.slider; save(); syncUI(); });
+  $('nested').addEventListener('click', () => { state.nested = !state.nested; save(); syncUI(); });
   /* ---------- colour ---------- */
   const setColour = k => { state.colour = k; save(); applyTheme(); };
   coloursEl.addEventListener('click', e => { const b = e.target.closest('.colour'); if (b) setColour(b.dataset.value); });
@@ -1875,14 +1942,14 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
   const lookBtns = [...document.querySelectorAll('.look')];
   lookBtns.forEach(bt => bt.addEventListener('click', () => { state.shape = bt.dataset.value; save(); syncUI(); }));
   function drawLooks() {
-    const f = (Date.now() % 1000) / 1000, main = ctx, w = 132, h = 36;
+    const f = (Date.now() % 1000) / 1000, main = ctx, w = 66, h = 30;
     for (const bt of lookBtns) {
       const cvs = bt.firstElementChild;
       if (cvs.width !== Math.round(w * dpr)) { cvs.width = Math.round(w * dpr); cvs.height = Math.round(h * dpr); }
       ctx = cvs.getContext('2d'); lookOverride = bt.dataset.value;
       try {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
-        drawShape(22, h / 2, 40, 1, false, 1, 0); drawShape(w / 2, h / 2, 40, f, true, 1, 0); drawShape(w - 22, h / 2, 40, 0, false, 1, 0);
+        drawShape(11, h / 2, 22, 1, false, 1, 0); drawShape(w / 2, h / 2, 22, f, true, 1, 0); drawShape(w - 11, h / 2, 22, 0, false, 1, 0);
       } finally { ctx = main; lookOverride = null; }
     }
   }
@@ -1910,6 +1977,8 @@ button:focus-visible,input:focus-visible,.stage:focus-visible,.stepper:focus-vis
     $('fade').setAttribute('aria-checked', state.fade ? 'true' : 'false');
     $('slider').setAttribute('aria-checked', state.slider ? 'true' : 'false');
     $('clockSeg').hidden = state.face !== 'digital';
+    $('nested').disabled = state.shape === 'cross';
+    $('nested').setAttribute('aria-checked', state.shape !== 'cross' && state.nested ? 'true' : 'false');
     lookBtns.forEach(bt => bt.setAttribute('aria-checked', bt.dataset.value === state.shape ? 'true' : 'false'));
     tabsEl.hidden = !state.slider;
     document.body.classList.toggle('has-tabs', state.slider);
