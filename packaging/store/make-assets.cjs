@@ -17,6 +17,7 @@ const SHOTS = [
   ['3-hours', 2, 'light', {}],
   ['4-analog', 3, 'dark', { face: 'analog' }],
   ['5-digital', 4, 'dark', { face: 'digital' }],
+  ['6-settings', 2, 'light', {}, true],
 ];
 (async () => {
   const browser = await chromium.launch();
@@ -38,11 +39,7 @@ const SHOTS = [
     await page.screenshot({ path: path.join(OUT, name + '.png') });
     await ctx.close();
   }
-  const ctx = await browser.newContext({ viewport: { width: 1024, height: 500 }, deviceScaleFactor: 1 });
-  const page = await ctx.newPage();
-  await page.goto('file://' + path.join(__dirname, 'feature-graphic.html'));
-  await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(300);
-  await page.screenshot({ path: path.join(__dirname, 'feature-graphic.png') });
   await browser.close();
+  await (await import('./make-feature-graphic.mjs')).makeFeatureGraphic();
   console.log('Wrote', SHOTS.length, 'screenshots and the feature graphic.');
 })();

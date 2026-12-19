@@ -19,8 +19,8 @@ The words live in `text/`, one file per field, so there is one copy and the work
 | Asset | Play's requirement | File |
 |---|---|---|
 | App icon | 512 × 512 PNG | `public/icons/icon-512.png`, drawn by `make-icon.cjs` |
-| Feature graphic | 1024 × 500 PNG or JPEG | `feature-graphic.png` |
-| Phone screenshots | 2 to 8, 9:16, at least 1080 px on the short side | The five in `screenshots/` (1080 × 1920): Years, Days and Hours in light appearance, then the Analog and Digital displays in dark, all in the default colours |
+| Feature graphic | 1024 × 500 PNG or JPEG | `feature-graphic.png`, drawn by `make-feature-graphic.mjs` from `feature-graphic.html` and the title and short description in `text/`. The listing workflow draws it before every send, so it is not kept in the repo |
+| Phone screenshots | 2 to 8, 9:16, at least 1080 px on the short side | The six in `screenshots/` (1080 × 1920): Years, Days and Hours in light appearance, then the Analog and Digital displays in dark, then the settings open over the Hours tab in light, all in the default colours |
 
 Tablet screenshots are optional. The app has a tablet layout, so they can be added by running the script at a tablet size.
 
