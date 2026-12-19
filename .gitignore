@@ -20,3 +20,5 @@ packaging/android-twa/app/src/main/res/drawable/widget_minute_clock_*.xml
 packaging/android-twa/app/src/main/res/layout/widget_time_circle_cross.xml
 packaging/android-twa/app/src/main/res/layout/widget_time_circle_draining.xml
 packaging/android-twa/app/src/main/res/layout/widget_time_circle_filling.xml
+# Drawn by packaging/store/make-feature-graphic.mjs, which the Play listing workflow runs before each send
+packaging/store/feature-graphic.png

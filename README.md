@@ -112,7 +112,7 @@ Work happens on a branch. Nothing reaches anyone until it is pushed to `main`, a
 | What changed | What runs | Where it ends up |
 |---|---|---|
 | The app itself (`public/`, the Worker) | Cloudflare builds and deploys the site | The live site, within a minute. The installed Android app is a shell round the site, so it picks the change up by itself, usually on its second opening, since the first still shows the saved copy |
-| The store listing (`packaging/store/text/`, the screenshots, the banner, the icon) | `.github/workflows/play-listing.yml` | The app's page on Google Play |
+| The store listing (`packaging/store/text/`, the screenshots, the banner's page and script, the icon) | `.github/workflows/play-listing.yml` | The app's page on Google Play |
 | The Android package (`packaging/android-twa/`, READMEs aside): widgets, launcher icon, splash colours, name | `.github/workflows/android-release.yml` checks the version is new, builds the bundle, signs it and uploads it | Play's internal testing track |
 
 **Whatever is on `main` is the version people should have.** A change to the Android package therefore goes to `main` with its version already raised, in the same push. If it does not, the release workflow fails and says so, instead of quietly leaving phones on the old package. A change to the app alone needs no version and no upload.

@@ -8,7 +8,8 @@ on:
     paths:
       - 'packaging/store/text/**'
       - 'packaging/store/screenshots/**'
-      - 'packaging/store/feature-graphic.png'
+      - 'packaging/store/feature-graphic.html'
+      - 'packaging/store/make-feature-graphic.mjs'
       - 'public/icons/icon-512.png'
   workflow_dispatch:
     inputs:
@@ -40,6 +41,16 @@ jobs:
       PLAY_ICON: public/icons/icon-512.png
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      # The banner is drawn here, from the listing's text, so it always says what the text says.
+      # It uses the runner's own Google Chrome, as the tests do.
+      - name: Draw the feature graphic
+        run: node packaging/store/make-feature-graphic.mjs
 
       - name: Send the listing to Play
         run: |
